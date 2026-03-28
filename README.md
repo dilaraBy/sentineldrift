@@ -35,17 +35,60 @@ sentineldrift/
 
 ## Setup
 
+> **Workstation note:** Anaconda is pre-installed. Direct `pip` is blocked by Group Policy — use `python -m pip` or `conda run` as shown below.
+
+### 1. Create and activate the environment
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+conda create -n sentineldrift python=3.11 -y
+conda activate sentineldrift
+```
+
+If `conda activate` leaves you on base Python in VS Code PowerShell, run the hook manually each session:
+
+```powershell
+& "C:\ProgramData\anaconda3\shell\condabin\conda-hook.ps1"
+conda activate sentineldrift
+```
+
+Or use `conda run` to bypass activation entirely (see steps below).
+
+> If `conda create` fails with permission errors, redirect cache to your user space first:
+> ```bash
+> conda config --add pkgs_dirs C:\Users\<your_username>\.conda\pkgs
+> conda config --add envs_dirs C:\Users\<your_username>\.conda\envs
+> ```
+
+### 2. Install packages
+
+```bash
+conda run -n sentineldrift python -m pip install -r requirements.txt
+```
+
+### 3. Sanity check
+
+```bash
+conda run -n sentineldrift python -c "import torch, transformers, pyabsa, streamlit; print('All imports OK')"
+```
+
+### 4. Launch Jupyter
+
+In Anaconda Navigator: **Home tab → select `sentineldrift` from the "Applications on" dropdown → Launch Jupyter Notebook.**
+
+Or from the terminal:
+
+```bash
+conda run -n sentineldrift jupyter notebook
 ```
 
 ## Usage
 
 ```bash
-# Run the Streamlit dashboard
-streamlit run dashboard/app.py
+# Streamlit dashboard
+conda run -n sentineldrift streamlit run dashboard/streamlit/app.py
+
+# React dashboard (choose one)
+cd dashboard/react && npm install && npm run dev
 ```
 
 ## Pipeline Overview
