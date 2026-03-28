@@ -1,6 +1,7 @@
 # Data — raw CSVs never committed
 data/raw/*.csv
 data/raw/*.json
+data/raw/*.gz
 
 # Model weights
 models/*.pt
