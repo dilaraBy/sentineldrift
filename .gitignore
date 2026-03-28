@@ -33,6 +33,10 @@ Thumbs.db
 .vscode/
 .idea/
 
+# React / Node
+dashboard/react/node_modules/
+dashboard/react/dist/
+
 # Secrets / credentials
 .env
 *.key
