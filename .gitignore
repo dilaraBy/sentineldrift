@@ -1,0 +1,38 @@
+# Data — raw CSVs never committed
+data/raw/*.csv
+data/raw/*.json
+
+# Model weights
+models/*.pt
+models/*.bin
+models/*.pkl
+models/*.ckpt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Secrets / credentials
+.env
+*.key

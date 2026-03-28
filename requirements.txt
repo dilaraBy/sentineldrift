@@ -1,0 +1,27 @@
+# Core
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+
+# NLP / ABSA
+pyabsa>=2.3
+transformers>=4.35
+torch>=2.1
+
+# Drift detection
+ruptures>=1.1        # PELT
+bayesian-changepoint-detection>=0.4  # BOCPD
+
+# Explainability
+captum>=0.7
+
+# Visualisation / Dashboard
+streamlit>=1.30
+plotly>=5.18
+matplotlib>=3.7
+seaborn>=0.13
+
+# Utilities
+tqdm>=4.66
+python-dotenv>=1.0
+scipy>=1.11
