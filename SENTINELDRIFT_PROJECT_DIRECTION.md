@@ -1,0 +1,230 @@
+# SentinelDrift -- Project Direction
+
+> WM9B7 AI & Deep Learning | IntelliSys Ltd. | Due: WC 20 April 2026
+> Last updated: 30 March 2026
+
+---
+
+## The Problem
+
+Mobile phone manufacturers discover product quality issues too late -- after return spikes or social media blowups. SentinelDrift detects **when** product sentiment shifts, **which aspects** (battery, camera, screen, software) drive it, and surfaces this through an interactive dashboard.
+
+**The core question:** Does a deep-learning drift detector (LSTM-Autoencoder) outperform classical statistical methods (PELT, CUSUM) at detecting sentiment shifts in review time series?
+
+---
+
+## Data Pipeline Contract
+
+All downstream work consumes these files. Regenerate by rerunning `00_eda.ipynb`.
+
+| File | Path | Content |
+|------|------|---------|
+| Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 259,545 rows, 13 cols. Canonical dataset. |
+| Clean reviews | `data/processed/cellphone_reviews_clean.csv.gz` | Same data, compressed CSV. |
+| Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics. |
+| Drift scores | `data/processed/drift_scores.csv` | 84 dense products with drift statistics. |
+| Case study ASINs | `data/processed/case_study_asins.txt` | 5 products selected for deep analysis. |
+
+**Schema:** `user_id`, `review_text`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`
+
+**Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, null/empty/short text removed, deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection.
+
+**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months. 84 products pass. Full 1,501-product dataset exported for all downstream use.
+
+---
+
+## Scope
+
+This document covers the sentiment-drift pipeline. RAG and dashboard implementation choices are handled separately.
+
+| Component | Role |
+|-----------|------|
+| **PyABSA** (FAST-LCF-ATEPC) | Extract aspect-level sentiment from review text |
+| **TF-IDF + Logistic Regression** | ML baseline for ABSA comparison |
+| **LSTM-Autoencoder** | Primary DL drift detector -- the architecture we showcase |
+| **PELT** (ruptures, CostRank) | Statistical baseline for drift detection (offline, optimal) |
+| **CUSUM** | Statistical baseline for drift detection (sequential, online) |
+| **Captum IntegratedGradients** | Token-level explainability on PyABSA |
+| **Aspect delta ranking** | Post-hoc explanation of detected drift events |
+
+---
+
+## Pipeline
+
+```
+Phase 0: EDA & Cleaning .............. DONE  (00_eda.ipynb)
+Phase 1: ABSA ........................ NEXT  (01_absa.ipynb)
+Phase 2: Temporal Aggregation ........ TODO  (02_aggregation.ipynb)
+Phase 3: Drift Detection ............. TODO  (03_drift_detection.ipynb)
+Phase 4: Attribution ................. TODO  (04_explainability.ipynb)
+Phase 5: Dashboard + Presentation .... TODO
+```
+
+---
+
+### Phase 0: EDA & Cleaning -- DONE
+
+Go/no-go gate passed: 54 of 84 dense products show statistically significant drift.
+
+Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
+
+---
+
+### Phase 1: ABSA
+
+**Goal:** Extract per-aspect sentiment from review text. Compare DL (PyABSA) vs ML (TF-IDF+LR). These aspect scores become the multivariate input for all Phase 3 drift detectors.
+
+**Tasks:**
+- [ ] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
+- [ ] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
+- [ ] Label 400+ review-aspect-sentiment triplets for evaluation (shared across team)
+- [ ] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data
+- [ ] Build TF-IDF + Logistic Regression baseline on same test set
+- [ ] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
+- [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
+
+**Aspect seed list:** battery, camera, display/screen, software/OS, build quality, 5G, fingerprint sensor, charging, speaker
+
+**Why it matters:** ABSA produces the multivariate sentiment signals that feed into Phase 2 aggregation and Phase 3 drift detection. Without reliable aspect scores, the LSTM-AE has nothing meaningful to learn from.
+
+**What to avoid:**
+- Do NOT assume zero-shot will work -- PyABSA is trained on restaurant/laptop data, expect 15-30pt F1 drop on smartphones
+- Do NOT skip the TF-IDF baseline -- ML-vs-DL comparison is required by the rubric
+- Do NOT use `ast.literal_eval()` on the features column -- it's pipe-separated text
+- Test the aspect lexicon on ~20 reviews manually before batch processing -- bad keywords propagate through the entire pipeline
+
+**Fallback:** InstructABSA (Scaria et al., NAACL 2024) if PyABSA is fundamentally unsuitable after fine-tuning.
+
+---
+
+### Phase 2: Temporal Aggregation
+
+**Goal:** Build multivariate time series per product. These become the input sequences for the LSTM-AE and the comparable series for PELT/CUSUM.
+
+**Tasks:**
+- [ ] Group by `parent_asin` + 30-day window
+- [ ] Compute per window: mean sentiment, std, review count, per-aspect means, verified purchase ratio
+- [ ] Build TWO signal sets: (a) raw star ratings, (b) PyABSA aspect scores
+- [ ] Interpolate single-month gaps (linear). Mask gaps >2 months -- do NOT interpolate
+- [ ] Z-score normalize per feature, per product (NOT globally)
+- [ ] Output to `data/timeseries/`
+- [ ] Spot-check 3-5 products against raw data
+
+**Why it matters:** The LSTM-AE needs fixed-length multivariate sequences. PELT and CUSUM need comparable univariate/multivariate series. Both consume what this phase produces.
+
+**What to avoid:**
+- Do NOT normalize globally across products -- high-volume products dominate
+- Do NOT interpolate gaps >2 months -- creates misleading aggregates
+- Check for products where review volume drops to near-zero mid-series
+
+**Stationarity note:** Product aging creates natural downward trends. Run PELT on both raw and differenced series as sensitivity check. Run ADF test on case study products.
+
+---
+
+### Phase 3: Drift Detection -- Core Evaluation
+
+**Goal:** Detect sentiment drift using the LSTM-Autoencoder as the primary DL detector, and compare against statistical baselines (PELT, CUSUM). This comparison is the centrepiece of the project.
+
+**Tasks:**
+- [ ] Build sliding window sequences from Phase 2 aspect-sentiment time series for LSTM-AE input
+- [ ] Implement LSTM-AE in `src/drift/lstm_ae.py`: encoder (2-layer LSTM, hidden=64, dropout=0.2) → 32-dim latent → decoder (mirror)
+- [ ] Train LSTM-AE on NORMAL data only -- if a product is already drifting during training, the AE learns drift as "normal"
+- [ ] Train with MSE reconstruction loss. Fit distribution to training reconstruction errors, set threshold (e.g. 95th percentile)
+- [ ] Log per-dimension reconstruction errors -- this tells you which aspect the AE struggled to reconstruct (feeds Phase 4)
+- [ ] Implement PELT via `ruptures` (CostRank, nonparametric) in `src/drift/pelt.py`
+- [ ] Implement CUSUM in `src/drift/cusum.py` as sequential baseline
+- [ ] Validate all three methods on synthetic signals first (ruptures has built-in generators)
+- [ ] Tune LSTM-AE window length, hidden size, and anomaly threshold on validation set
+- [ ] Tune PELT penalty and CUSUM threshold/drift parameters on same validation products
+- [ ] Build comparison table: LSTM-AE vs PELT vs CUSUM -- precision, recall, F1, detection delay, agreement/disagreement
+- [ ] Inspect disagreement cases with aspect deltas and sample reviews
+
+**The "money comparison":** Where does the LSTM-AE detect drift that PELT/CUSUM miss? Where are the statistical baselines cleaner? This is the critical evaluation the rubric rewards.
+
+**Why it matters:** This directly addresses LO4 -- "design and evaluate deep learning models." The LSTM-AE is the DL model; PELT/CUSUM are the baselines. Honest comparison of where DL helps and where it doesn't demonstrates the critical reflection markers want to see.
+
+**What to avoid:**
+- Do NOT use CostL2 for PELT -- sentiment scores are bounded and multimodal. Use CostRank.
+- Do NOT train the LSTM-AE on data that already contains drift -- it learns drift as "normal"
+- Too-low PELT penalty = false positives. Too-high = misses real drifts. Cross-validate.
+- Sliding window stride=1 (shift by 1 month). Stride=W gives choppy results.
+- If sequence length 6 (monthly, W=6) gives weak LSTM-AE results, try biweekly aggregation (sequence length 12) or 12-month windows.
+- Document all hyperparameters explicitly: LSTM-AE threshold, PELT penalty, CUSUM drift/threshold.
+
+---
+
+### Phase 4: Attribution & Explainability
+
+**Goal:** Explain what aspects drove each detected drift event. Provide token-level attribution.
+
+**Tasks:**
+- [ ] At each detected drift: compute mean aspect sentiment in [t-3, t] vs [t, t+3]
+- [ ] Rank aspects by absolute delta
+- [ ] Cross-reference with LSTM-AE per-dimension reconstruction error -- do they agree on which aspect drove the drift?
+- [ ] Pull 5-10 sample reviews from drift window as sanity check
+- [ ] Run Captum IntegratedGradients on PyABSA for per-token attribution
+- [ ] Visualise as heatmaps over input tokens
+- [ ] Handle edge cases: drifts near timeline start/end need shorter comparison windows
+
+**Why it matters:** Attribution makes drift detections actionable. "Battery sentiment dropped 0.9" means nothing without a quote like "battery dies after 2 hours now." Captum heatmaps make excellent presentation visuals.
+
+**What to avoid:**
+- If multiple aspects drift simultaneously, they may be correlated (e.g., battery + charger). Discuss this rather than treating as independent.
+- Do NOT oversell attribution -- no ground-truth aspect labels exist. Call it weakly supervised.
+- If LSTM-AE per-dimension error and aspect delta disagree, that's interesting -- discuss why rather than hiding it.
+
+---
+
+### Phase 5: Dashboard & Presentation
+
+**Goal:** Interactive dashboard + 15-minute presentation with backup video.
+
+**Tasks:**
+- [ ] Pre-compute ALL predictions as CSVs -- dashboard loads results, NOT live inference
+- [ ] Include a model comparison view (LSTM-AE vs PELT vs CUSUM) -- this exists for the markers
+- [ ] Record backup video. Never rely on live demo alone.
+- [ ] Test on presentation machine beforehand.
+
+**Presentation narrative:** "Products drift. Star ratings are too coarse to tell you why. We built a system that extracts aspect-level sentiment, aggregates it over time, and detects drift using both statistical and deep-learning methods. Here is how they compare."
+
+- Every chart slide: one-sentence takeaway in the title
+- End with 3-4 specific deployment recommendations for IntelliSys
+
+---
+
+## Evaluation Targets
+
+| Component | Metric | Target |
+|-----------|--------|--------|
+| ABSA (PyABSA) | Per-aspect F1 | > 0.65 after fine-tuning |
+| ABSA baseline | TF-IDF+LR same metrics | Show DL improvement margin |
+| LSTM-AE | Precision/Recall/F1 on synthetic + real | Compare against PELT/CUSUM |
+| PELT | Precision/Recall/F1 on synthetic | Statistical baseline |
+| CUSUM | Same + detection delay | Sequential baseline |
+| Overall | Qualitative case studies | 5-10 products validated against known events |
+
+---
+
+## Ethics Checklist
+
+- [ ] **Privacy:** Aggregate product-level signals only, no individual profiling. GDPR compliant.
+- [ ] **Bias:** Report verified vs unverified sentiment separately. Acknowledge Amazon demographic skew.
+- [ ] **Misuse:** Fake reviews could trigger false alerts. Mitigate with volume thresholds + surge detection.
+- [ ] **Transparency:** All detections explainable via aspect attribution. No black-box predictions.
+- [ ] **Reliability:** Weakly supervised -- human review before business action.
+- [ ] **Environment:** All inference local. BERT ~110M params. LSTM-AE lightweight. PELT/CUSUM CPU-only.
+
+---
+
+## Key References
+
+| Reference | Use |
+|-----------|-----|
+| Yang & Li (2023). PyABSA. arXiv:2208.01368 | ABSA framework |
+| Killick et al. (2012). PELT. JASA 107(500) | Statistical changepoint baseline |
+| Page (1954). CUSUM. Biometrika 41(1/2) | Sequential baseline |
+| Hou et al. (2024). Amazon Reviews 2023. arXiv:2403.03952 | Dataset |
+| Truong et al. (2020). Offline CPD survey. Signal Processing 167 | Justifies method choices |
+| Kokhlikyan et al. (2020). Captum. arXiv:2009.07896 | Explainability |
+| Sundararajan et al. (2017). Integrated Gradients. ICML 2017 | Attribution method |
+| Scaria et al. (2024). InstructABSA. NAACL 2024 | ABSA fallback |

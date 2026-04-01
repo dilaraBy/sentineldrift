@@ -40,4 +40,24 @@ dashboard/react/dist/
 
 # Secrets / credentials
 .env
+.env.example
 *.key
+.mcp.json
+
+# Large data formats — blanket safety net
+*.jsonl
+*.csv.gz
+*.parquet
+*.h5
+*.hdf5
+
+# Data directories — catch-all beyond raw/
+data/**/*.csv
+data/**/*.json
+data/**/*.jsonl
+
+# Alex's personal AIDL workspace — local only, never committed
+AIDL-WM9B7-DeepLearning/
+
+# Claude Code local config
+.claude/
