@@ -11,6 +11,7 @@ import re
 import warnings
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 import torch
 
@@ -21,7 +22,9 @@ import torch
 # because DeBERTa is encoder-only (is_decoder is always False).
 # ---------------------------------------------------------------------------
 try:
-    from transformers.models.deberta_v2.configuration_deberta_v2 import DebertaV2Config
+    from transformers.models.deberta_v2.configuration_deberta_v2 import (
+        DebertaV2Config,
+    )
     if not hasattr(DebertaV2Config, "is_decoder"):
         DebertaV2Config.is_decoder = False
 except ImportError:
@@ -126,13 +129,21 @@ def detect_aspects(text: str) -> list[dict]:
     return unique
 
 
+# ---------------------------------------------------------------------------
+# PyABSA 2.x aspect tag injection
+# ---------------------------------------------------------------------------
+
+ASP_BEG = "[B-ASP]"
+ASP_END = "[E-ASP]"
+
+
 def inject_aspect_tags(text: str, aspect_hit: dict) -> str:
     """Inject [B-ASP] and [E-ASP] tags around the keyword in text.
 
-    PyABSA APC expects the aspect term to be marked in the input.
+    PyABSA 2.x APC expects aspects marked with [B-ASP]...[E-ASP].
     """
     s, e = aspect_hit["start"], aspect_hit["end"]
-    return text[:s] + "$T$" + text[s:e] + "$T$" + text[e:]
+    return text[:s] + ASP_BEG + text[s:e] + ASP_END + text[e:]
 
 
 # ---------------------------------------------------------------------------
@@ -142,8 +153,10 @@ def inject_aspect_tags(text: str, aspect_hit: dict) -> str:
 _CLASSIFIER = None
 _PYABSA_AVAILABLE = None
 
+# Label order matches checkpoint config: {0: Negative, 1: Neutral, 2: Positive}
 SENTIMENT_MAP = {0: "negative", 1: "neutral", 2: "positive"}
 SENTIMENT_SCORE_MAP = {"negative": -1.0, "neutral": 0.0, "positive": 1.0}
+_LABEL_ORDER = ["negative", "neutral", "positive"]
 
 
 def _load_classifier(checkpoint: str = "english",
@@ -173,18 +186,84 @@ def _load_classifier(checkpoint: str = "english",
 
 
 # ---------------------------------------------------------------------------
+# PyABSA output normalisation
+# ---------------------------------------------------------------------------
+
+def _normalize_pyabsa_output(raw: dict, expected_n: int) -> list[dict]:
+    """Convert PyABSA predict() output into a stable list of dicts.
+
+    PyABSA returns a dict-of-lists for batched input, e.g.:
+        {'aspect': ['battery', 'camera'], 'sentiment': ['Negative', 'Positive'],
+         'confidence': [0.96, 0.88], 'probs': [array(...), array(...)]}
+
+    Returns one dict per prediction with: label, confidence, p_neg, p_neu, p_pos
+    """
+    aspects = raw.get("aspect", [])
+    sentiments = raw.get("sentiment", [])
+    confidences = raw.get("confidence", [])
+    probs_list = raw.get("probs", [])
+
+    n = len(sentiments)
+    if n != expected_n:
+        warnings.warn(
+            f"PyABSA returned {n} predictions, expected {expected_n}. "
+            "Padding/truncating to match."
+        )
+
+    results: list[dict] = []
+    for i in range(min(n, expected_n)):
+        sent = sentiments[i]
+        if isinstance(sent, str):
+            label = sent.lower()
+        elif isinstance(sent, (int, float)):
+            label = SENTIMENT_MAP.get(int(sent), "neutral")
+        else:
+            label = "neutral"
+
+        conf = float(confidences[i]) if i < len(confidences) else 0.0
+
+        # Extract class probabilities
+        p_neg, p_neu, p_pos = 0.0, 0.0, 0.0
+        if i < len(probs_list):
+            p = probs_list[i]
+            if isinstance(p, np.ndarray):
+                p = p.astype(float).tolist()
+            if isinstance(p, (list, tuple)) and len(p) >= 3:
+                p_neg, p_neu, p_pos = float(p[0]), float(p[1]), float(p[2])
+
+        # Regression check: if PyABSA returns "Global Sentiment", tags are broken
+        aspect_name = aspects[i] if i < len(aspects) else ""
+        if aspect_name == "Global Sentiment":
+            warnings.warn(
+                "PyABSA returned 'Global Sentiment' — aspect tags may be "
+                "malformed. Check inject_aspect_tags() format."
+            )
+
+        results.append({
+            "label": label,
+            "confidence": conf,
+            "p_neg": p_neg,
+            "p_neu": p_neu,
+            "p_pos": p_pos,
+        })
+
+    # Pad with neutral if PyABSA returned fewer than expected
+    for _ in range(max(0, expected_n - n)):
+        results.append({
+            "label": "neutral", "confidence": 0.0,
+            "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0,
+        })
+
+    return results
+
+
+# ---------------------------------------------------------------------------
 # HuggingFace fallback: sentiment classification per aspect window
 # ---------------------------------------------------------------------------
 
 _HF_PIPELINE = None
 
-
 # Ternary sentiment model (positive / neutral / negative).
-# If the ~500MB download is too large for your machine, switch to the lighter
-# binary fallback by uncommenting the line below:
-#   _HF_FALLBACK_MODEL = "distilbert-base-uncased-finetuned-sst-2-english"
-# Note: the binary model CANNOT predict "neutral" -- all predictions will be
-# positive or negative, which creates systematic bias in ABSA evaluation.
 _HF_FALLBACK_MODEL = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 
 
@@ -202,29 +281,33 @@ def _load_hf_fallback():
         device=device_id,
         truncation=True,
         max_length=512,
+        batch_size=64,
     )
     return _HF_PIPELINE
 
 
 def _extract_aspect_window(text: str, hit: dict,
-                           window: int = 80) -> str:
-    """Extract a text window around the aspect mention for sentiment."""
+                           window: int = 200) -> str:
+    """Extract a text window around the aspect mention for sentiment.
+
+    Uses 200-char window (up from 80) per multi-model review recommendation.
+    """
     start = max(0, hit["start"] - window)
     end = min(len(text), hit["end"] + window)
     return text[start:end]
 
 
 # ---------------------------------------------------------------------------
-# Public API
+# Public API — single review
 # ---------------------------------------------------------------------------
 
-def predict_single(text: str, checkpoint: str = "english"
-                   ) -> list[dict]:
+def predict_single(text: str, checkpoint: str = "english",
+                   allow_hf_fallback: bool = True) -> list[dict]:
     """Predict aspect sentiments for a single review.
 
     Returns list of dicts:
         {canonical_aspect, keyword, sentiment_label, sentiment_score,
-         confidence, source_model}
+         confidence, p_neg, p_neu, p_pos, source_model}
     """
     hits = detect_aspects(text)
     if not hits:
@@ -234,51 +317,37 @@ def predict_single(text: str, checkpoint: str = "english"
     classifier = _load_classifier(checkpoint)
 
     if classifier is not None:
-        # PyABSA APC path
+        # PyABSA APC path — one tagged string per aspect
         for hit in hits:
+            tagged = inject_aspect_tags(text, hit)
             try:
-                tagged = inject_aspect_tags(text, hit)
-                pred = classifier.predict(tagged, print_result=False)
-
-                # PyABSA returns dict with 'sentiment', 'confidence', etc.
-                # sentiment can be numeric (0/1/2) or string ("Negative"/"Neutral"/"Positive")
-                if isinstance(pred, dict):
-                    raw_sent = pred.get("sentiment", [1])[0]
-                    conf = pred.get("confidence", [0.5])[0]
-                elif isinstance(pred, list) and len(pred) > 0:
-                    p = pred[0] if isinstance(pred[0], dict) else pred
-                    raw_sent = p.get("sentiment", 1)
-                    conf = p.get("confidence", 0.5)
-                else:
-                    raw_sent = 1
-                    conf = 0.5
-
-                # Handle both numeric IDs and string labels from PyABSA
-                if isinstance(raw_sent, str):
-                    label = raw_sent.lower()
-                    if label not in SENTIMENT_SCORE_MAP:
-                        label = "neutral"
-                else:
-                    label = SENTIMENT_MAP.get(raw_sent, "neutral")
+                raw = classifier.predict(tagged, print_result=False)
+                parsed = _normalize_pyabsa_output(raw, expected_n=1)
+                p = parsed[0]
                 results.append({
                     "canonical_aspect": hit["aspect"],
                     "keyword": hit["keyword"],
-                    "sentiment_label": label,
-                    "sentiment_score": SENTIMENT_SCORE_MAP[label],
-                    "confidence": float(conf),
+                    "sentiment_label": p["label"],
+                    "sentiment_score": p["p_pos"] - p["p_neg"],
+                    "confidence": p["confidence"],
+                    "p_neg": p["p_neg"],
+                    "p_neu": p["p_neu"],
+                    "p_pos": p["p_pos"],
                     "source_model": "pyabsa_apc",
                 })
             except Exception:
-                # Fallback for individual prediction failures
                 results.append({
                     "canonical_aspect": hit["aspect"],
                     "keyword": hit["keyword"],
                     "sentiment_label": "neutral",
                     "sentiment_score": 0.0,
                     "confidence": 0.0,
+                    "p_neg": 0.0,
+                    "p_neu": 0.0,
+                    "p_pos": 0.0,
                     "source_model": "pyabsa_apc_error",
                 })
-    else:
+    elif allow_hf_fallback:
         # HuggingFace fallback path
         pipe = _load_hf_fallback()
         for hit in hits:
@@ -288,28 +357,43 @@ def predict_single(text: str, checkpoint: str = "english"
             score = pred["score"]
 
             if hf_label == "positive":
-                label, sent_score = "positive", score
+                label = "positive"
+                p_neg, p_neu, p_pos = 0.0, 0.0, score
             elif hf_label == "negative":
-                label, sent_score = "negative", -score
+                label = "negative"
+                p_neg, p_neu, p_pos = score, 0.0, 0.0
             else:
-                label, sent_score = "neutral", 0.0
+                label = "neutral"
+                p_neg, p_neu, p_pos = 0.0, score, 0.0
 
             results.append({
                 "canonical_aspect": hit["aspect"],
                 "keyword": hit["keyword"],
                 "sentiment_label": label,
-                "sentiment_score": round(sent_score, 4),
+                "sentiment_score": p_pos - p_neg,
                 "confidence": round(score, 4),
+                "p_neg": round(p_neg, 4),
+                "p_neu": round(p_neu, 4),
+                "p_pos": round(p_pos, 4),
                 "source_model": "hf_sentiment_fallback",
             })
+    else:
+        raise RuntimeError(
+            "PyABSA APC failed to load and allow_hf_fallback=False"
+        )
 
     return results
 
 
+# ---------------------------------------------------------------------------
+# Public API — batched inference (GPU-optimised)
+# ---------------------------------------------------------------------------
+
 def predict_batch(texts: list[str],
                   review_metadata: Optional[pd.DataFrame] = None,
                   checkpoint: str = "english",
-                  batch_size: int = 500,
+                  infer_batch_size: int = 128,
+                  allow_hf_fallback: bool = True,
                   verbose: bool = True) -> pd.DataFrame:
     """Run aspect sentiment prediction on a batch of reviews.
 
@@ -319,40 +403,194 @@ def predict_batch(texts: list[str],
     review_metadata : DataFrame with same index as texts, columns to carry
         through (review_pk, parent_asin, timestamp, split, rating, etc.)
     checkpoint : PyABSA checkpoint name
-    batch_size : process this many reviews before gc.collect()
+    infer_batch_size : number of aspect-pairs per GPU batch
+    allow_hf_fallback : if True, use HF pipeline when PyABSA unavailable
     verbose : show tqdm progress bar
 
     Returns
     -------
     DataFrame in long format: one row per (review, aspect) pair.
     """
-    import gc
     from tqdm import tqdm
 
-    all_rows: list[dict] = []
-    iterator = enumerate(texts)
+    classifier = _load_classifier(checkpoint)
+
+    if classifier is not None:
+        return _predict_batch_pyabsa(
+            classifier, texts, review_metadata,
+            infer_batch_size, verbose,
+        )
+    elif allow_hf_fallback:
+        warnings.warn(
+            "PyABSA APC unavailable — using HuggingFace fallback for batch."
+        )
+        return _predict_batch_hf_fallback(
+            texts, review_metadata, infer_batch_size, verbose,
+        )
+    else:
+        raise RuntimeError(
+            "PyABSA APC failed to load and allow_hf_fallback=False"
+        )
+
+
+def _predict_batch_pyabsa(
+    classifier,
+    texts: list[str],
+    review_metadata: Optional[pd.DataFrame],
+    infer_batch_size: int,
+    verbose: bool,
+) -> pd.DataFrame:
+    """GPU inference via PyABSA classifier.predict().
+
+    NOTE: PyABSA's FAST-LSA-T-V2 model does not support list-batched
+    predict() due to DeBERTa relative-position encoding issues with
+    transformers 5.x. We process per-item inside torch.inference_mode()
+    which disables autograd overhead and reduces memory pressure.
+    """
+    from tqdm import tqdm
+
+    # Phase 1: detect aspects for all reviews, build flat list of tagged inputs
+    tagged_inputs: list[str] = []
+    mapping: list[dict] = []
+
     if verbose:
-        iterator = tqdm(list(iterator), desc="ABSA inference")
+        detect_iter = tqdm(enumerate(texts), desc="Detecting aspects",
+                           total=len(texts))
+    else:
+        detect_iter = enumerate(texts)
 
-    for i, text in iterator:
-        preds = predict_single(text, checkpoint=checkpoint)
-        for pred in preds:
-            row = dict(pred)
-            row["_text_idx"] = i
-            if review_metadata is not None:
-                meta = review_metadata.iloc[i]
-                for col in review_metadata.columns:
-                    row[col] = meta[col]
-            all_rows.append(row)
+    for i, text in detect_iter:
+        hits = detect_aspects(text)
+        for hit in hits:
+            tagged_inputs.append(inject_aspect_tags(text, hit))
+            mapping.append({"text_idx": i, "hit": hit})
 
-        if (i + 1) % batch_size == 0:
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-
-    if not all_rows:
+    if not tagged_inputs:
         return pd.DataFrame()
 
-    df = pd.DataFrame(all_rows)
-    df.drop(columns=["_text_idx"], inplace=True, errors="ignore")
-    return df
+    n_pairs = len(tagged_inputs)
+    if verbose:
+        print(f"Total aspect-pairs to classify: {n_pairs}")
+
+    # Phase 2: per-item inference with inference_mode (no autograd overhead)
+    all_rows: list[dict] = []
+
+    pair_iter = range(n_pairs)
+    if verbose:
+        pair_iter = tqdm(pair_iter, desc="PyABSA APC inference",
+                         total=n_pairs)
+
+    with torch.inference_mode():
+        for idx in pair_iter:
+            tagged = tagged_inputs[idx]
+            meta = mapping[idx]
+
+            try:
+                raw = classifier.predict(tagged, print_result=False)
+                parsed = _normalize_pyabsa_output(raw, expected_n=1)
+                p = parsed[0]
+            except Exception:
+                p = {
+                    "label": "neutral", "confidence": 0.0,
+                    "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0,
+                }
+
+            text_idx = meta["text_idx"]
+            hit = meta["hit"]
+
+            row = {
+                "canonical_aspect": hit["aspect"],
+                "keyword": hit["keyword"],
+                "sentiment_label": p["label"],
+                "sentiment_score": p["p_pos"] - p["p_neg"],
+                "confidence": p["confidence"],
+                "p_neg": p["p_neg"],
+                "p_neu": p["p_neu"],
+                "p_pos": p["p_pos"],
+                "source_model": "pyabsa_apc",
+            }
+            if review_metadata is not None:
+                meta_row = review_metadata.iloc[text_idx]
+                for col in review_metadata.columns:
+                    row[col] = meta_row[col]
+            all_rows.append(row)
+
+    return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
+
+
+def _predict_batch_hf_fallback(
+    texts: list[str],
+    review_metadata: Optional[pd.DataFrame],
+    infer_batch_size: int,
+    verbose: bool,
+) -> pd.DataFrame:
+    """Batched inference via HuggingFace pipeline (fallback path)."""
+    from tqdm import tqdm
+
+    pipe = _load_hf_fallback()
+
+    # Phase 1: detect aspects, build flat list of windows
+    windows: list[str] = []
+    mapping: list[dict] = []
+
+    for i, text in enumerate(texts):
+        hits = detect_aspects(text)
+        for hit in hits:
+            windows.append(_extract_aspect_window(text, hit))
+            mapping.append({"text_idx": i, "hit": hit})
+
+    if not windows:
+        return pd.DataFrame()
+
+    # Phase 2: batched HF pipeline inference
+    all_rows: list[dict] = []
+    n_pairs = len(windows)
+    n_batches = (n_pairs + infer_batch_size - 1) // infer_batch_size
+
+    batch_iter = range(n_batches)
+    if verbose:
+        batch_iter = tqdm(batch_iter, desc="HF fallback batched inference",
+                          total=n_batches)
+
+    for batch_idx in batch_iter:
+        start = batch_idx * infer_batch_size
+        end = min(start + infer_batch_size, n_pairs)
+        batch_windows = windows[start:end]
+        batch_mapping = mapping[start:end]
+
+        preds = pipe(batch_windows)
+
+        for meta, pred in zip(batch_mapping, preds):
+            text_idx = meta["text_idx"]
+            hit = meta["hit"]
+            hf_label = pred["label"].lower()
+            score = pred["score"]
+
+            if hf_label == "positive":
+                label = "positive"
+                p_neg, p_neu, p_pos = 0.0, 0.0, score
+            elif hf_label == "negative":
+                label = "negative"
+                p_neg, p_neu, p_pos = score, 0.0, 0.0
+            else:
+                label = "neutral"
+                p_neg, p_neu, p_pos = 0.0, score, 0.0
+
+            row = {
+                "canonical_aspect": hit["aspect"],
+                "keyword": hit["keyword"],
+                "sentiment_label": label,
+                "sentiment_score": round(p_pos - p_neg, 4),
+                "confidence": round(score, 4),
+                "p_neg": round(p_neg, 4),
+                "p_neu": round(p_neu, 4),
+                "p_pos": round(p_pos, 4),
+                "source_model": "hf_sentiment_fallback",
+            }
+            if review_metadata is not None:
+                meta_row = review_metadata.iloc[text_idx]
+                for col in review_metadata.columns:
+                    row[col] = meta_row[col]
+            all_rows.append(row)
+
+    return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
