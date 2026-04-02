@@ -1,0 +1,31 @@
+{
+  "dl_macro_f1": 0.5332796564680623,
+  "lr_macro_f1": 0.3907,
+  "dl_per_aspect_f1": {
+    "audio": 0.453,
+    "battery": 0.5619,
+    "build": 0.7222,
+    "camera": 0.3389,
+    "charging": 0.637,
+    "connectivity": 0.35,
+    "display": 0.6018,
+    "performance": 0.4702,
+    "software": 0.5079
+  },
+  "lr_per_aspect_f1": {
+    "audio": 0.575,
+    "battery": 0.4144,
+    "build": 0.0,
+    "camera": 0.5556,
+    "charging": 0.1667,
+    "connectivity": 0.0,
+    "display": 0.325,
+    "performance": 0.4167,
+    "software": 0.0
+  },
+  "dl_spearman": {
+    "rho": 0.7161581041949963,
+    "p": 9.952286908631594e-22
+  },
+  "winner": "DL"
+}

@@ -1,7 +1,7 @@
 # SentinelDrift -- Project Direction
 
 > WM9B7 AI & Deep Learning | IntelliSys Ltd. | Due: WC 20 April 2026
-> Last updated: 30 March 2026
+> Last updated: 2 April 2026
 
 ---
 
@@ -19,17 +19,17 @@ All downstream work consumes these files. Regenerate by rerunning `00_eda.ipynb`
 
 | File | Path | Content |
 |------|------|---------|
-| Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 259,545 rows, 13 cols. Canonical dataset. |
+| Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 312,100 rows, 16 cols. Canonical dataset. |
 | Clean reviews | `data/processed/cellphone_reviews_clean.csv.gz` | Same data, compressed CSV. |
-| Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics. |
-| Drift scores | `data/processed/drift_scores.csv` | 84 dense products with drift statistics. |
+| Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics + qualifying_months. |
+| Drift scores | `data/processed/drift_scores.csv` | 331 dense products with BH-FDR corrected drift statistics. |
 | Case study ASINs | `data/processed/case_study_asins.txt` | 5 products selected for deep analysis. |
 
-**Schema:** `user_id`, `review_text`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`
+**Schema:** `user_id`, `review_text`, `review_title`, `review_text_combined`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`, `is_surge_day`
 
-**Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, null/empty/short text removed, deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection.
+**Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, review_text_combined (title + body concatenation), null/empty/short text removed (<5 tokens on combined text), deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection (flagged, not removed).
 
-**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months. 84 products pass. Full 1,501-product dataset exported for all downstream use.
+**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months (computed on analysis-grade months with >=3 reviews). 331 products pass. Full 1,501-product dataset exported for all downstream use.
 
 ---
 
@@ -39,7 +39,7 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 
 | Component | Role |
 |-----------|------|
-| **PyABSA** (FAST-LCF-ATEPC) | Extract aspect-level sentiment from review text |
+| **PyABSA** (FAST-LSA-T-V2 APC) | Extract aspect-level sentiment from review text |
 | **TF-IDF + Logistic Regression** | ML baseline for ABSA comparison |
 | **LSTM-Autoencoder** | Primary DL drift detector -- the architecture we showcase |
 | **PELT** (ruptures, CostRank) | Statistical baseline for drift detection (offline, optimal) |
@@ -64,9 +64,9 @@ Phase 5: Dashboard + Presentation .... TODO
 
 ### Phase 0: EDA & Cleaning -- DONE
 
-Go/no-go gate passed: 54 of 84 dense products show statistically significant drift.
+Go/no-go gate passed: 102 of 331 dense products show statistically significant drift (BH-FDR corrected monthly Mann-Whitney U, rolling delta >= 0.5, |Cohen's d| >= 0.5).
 
-Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
+Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores + 5 case study ASINs.
 
 ---
 
@@ -83,7 +83,7 @@ Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
 - [ ] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
 - [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
 
-**Aspect seed list:** battery, camera, display/screen, software/OS, build quality, 5G, fingerprint sensor, charging, speaker
+**Canonical aspects (9):** battery, camera, display, software, build, performance, connectivity, audio, charging (defined in `src/absa/pyabsa_runner.py` with full synonym dictionary)
 
 **Why it matters:** ABSA produces the multivariate sentiment signals that feed into Phase 2 aggregation and Phase 3 drift detection. Without reliable aspect scores, the LSTM-AE has nothing meaningful to learn from.
 

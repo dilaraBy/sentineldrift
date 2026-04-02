@@ -59,6 +59,10 @@ data/**/*.jsonl
 # Alex's personal AIDL workspace — local only, never committed
 AIDL-WM9B7-DeepLearning/
 
+# Duplicate PyABSA checkpoints (auto-downloaded in notebook CWD)
+notebooks/checkpoints/
+notebooks/checkpoints.json
+
 # Claude Code local config
 .claude/
 CLAUDE.md
