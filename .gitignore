@@ -50,6 +50,7 @@ dashboard/react/dist/
 *.parquet
 *.h5
 *.hdf5
+*.bak
 
 # Data directories — catch-all beyond raw/
 data/**/*.csv
