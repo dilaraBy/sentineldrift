@@ -256,7 +256,8 @@ class TfidfAspectClassifier:
             else LABELS,
         )
 
-        # Per-aspect F1
+        # Per-aspect F1 -- pin to sentiment labels only (exclude predicted "none")
+        _sentiment_labels = ["positive", "negative", "neutral"]
         aspects_arr = np.array(aspects)
         per_aspect_f1: dict[str, float] = {}
         for asp in CANONICAL_ASPECTS:
@@ -268,11 +269,13 @@ class TfidfAspectClassifier:
                 continue
             per_aspect_f1[asp] = round(f1_score(
                 y_true[asp_mask], y_pred[asp_mask],
+                labels=_sentiment_labels,
                 average="macro", zero_division=0,
             ), 4)
 
         macro_f1 = round(f1_score(
             y_true_filtered, y_pred_filtered,
+            labels=_sentiment_labels,
             average="macro", zero_division=0,
         ), 4)
 

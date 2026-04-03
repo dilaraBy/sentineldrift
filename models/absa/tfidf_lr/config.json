@@ -17,7 +17,7 @@
     "neutral"
   ],
   "sha256": {
-    "clf.joblib": "9e41b74bbd19b62a8e745ac9d72d86e29c21a7597a954d504d8d9af30137283a",
+    "clf.joblib": "b7fb079ccd0f04d0c3253444492b502bc09e76887f4b186f86faa814fb4ad4bf",
     "tfidf_char.joblib": "57afc7826248193888209961f830659c41eb66d484d44fa8ab70aca66b6a008c",
     "tfidf_word.joblib": "fcedd79c9f0f8eb4ae0ff21d6cc53851fa5af80a397b77cb90add02ee14bb137"
   }

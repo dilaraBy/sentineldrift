@@ -14,10 +14,10 @@ Two models are compared:
 
 | Model | Type | Macro F1 | Notes |
 |-------|------|----------|-------|
-| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | 0.445 | Zero-shot, running on CUDA |
-| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.391 | Trained on star-rating proxy labels |
+| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | 0.502 | Zero-shot, sentence-level context, CUDA batched |
+| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.256 | Trained on star-rating proxy labels |
 
-**Status (3 April 2026):** PyABSA APC is running on CUDA (RTX 5070 Ti). Current Macro F1 = 0.445 on star-rating proxy labels. Previous HF fallback scored 0.533, meaning PyABSA APC performs worse on proxy labels -- but proxy labels are noisy (see Section 7), so real performance may differ once human-corrected labels are in place. HuggingFace fallback (`cardiffnlp/twitter-roberta-base-sentiment-latest`) remains available with BF16 if needed.
+**Status (3 April 2026):** PyABSA APC running on CUDA (RTX 5070 Ti) with sentence-level context extraction (NLTK ±1 sentence). Both models evaluated on the **same 44 test-split triplets** (eval split mismatch fixed). Metrics are proxy-label based (star ratings, not human-corrected) -- treat as internal benchmark only. HuggingFace fallback available with BF16 if needed.
 
 ---
 
@@ -44,8 +44,8 @@ The notebook `notebooks/01_absa.ipynb` runs end-to-end in 29 cells:
 ### DL: PyABSA APC (FAST-LSA-T-V2)
 
 - **Model:** FAST-LSA-T-V2 on DeBERTa-v3-base (PyABSA 2.4.2 `english` checkpoint)
-- **Strategy:** For each detected aspect, inject `[B-ASP]...[E-ASP]` tags around the keyword, classify aspect polarity
-- **Runs on GPU:** Yes (CUDA device 0, `torch.inference_mode()`)
+- **Strategy:** For each detected aspect, extract **sentence-level context** (±1 neighbor sentence via NLTK `sent_tokenize`), inject `[B-ASP]...[E-ASP]` tags, classify aspect polarity. Fixes silent truncation of long reviews at DeBERTa's 512-token limit.
+- **Runs on GPU:** Yes (CUDA device 0, `torch.inference_mode()`, batched predict)
 - **Output:** 3-class probabilities (`p_neg`, `p_neu`, `p_pos`) + `sentiment_score = p_pos - p_neg`
 - **Fallback:** HuggingFace `cardiffnlp/twitter-roberta-base-sentiment-latest` (BF16) if PyABSA fails
 - **Source:** `src/absa/pyabsa_runner.py`
@@ -94,31 +94,29 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 
 ### Results at a glance
 
-| Metric | DL (HF RoBERTa) | ML (TF-IDF+LR) |
+| Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
 |--------|-----------------|-----------------|
-| Macro F1 | 0.445 (PyABSA APC) | 0.391 |
-| Positive F1 | 0.63 | 0.53 |
-| Negative F1 | 0.55 | 0.50 |
-| Neutral F1 | 0.15 | 0.00 |
-| Spearman rho | 0.536 (p<0.001) | -- |
+| Macro F1 | **0.502** | 0.256 |
+| Spearman rho | 0.433 (p=0.015) | -- |
+| Eval set | 44 test triplets | 44 test triplets (same) |
 
-> Note: Previous run with HF fallback (RoBERTa) scored Macro F1 = 0.533. PyABSA APC scores lower on proxy labels, likely because it gives more opinionated predictions (fewer neutrals) which clashes with the 3-star=neutral proxy. Real performance will be clearer after human label correction.
+> **Caveat:** Both models evaluated on the same 44 test-split triplets with star-rating proxy labels. With only 44 samples, per-aspect F1 is volatile (some aspects have 1-3 test instances). Treat as an internal benchmark -- real metrics require human-corrected labels.
 
 **Per-aspect F1 (DL / ML):**
 
-| Aspect | DL F1 | ML F1 | DL Wins? |
-|--------|-------|-------|----------|
-| audio | 0.235 | 0.575 | No |
-| battery | 0.506 | 0.414 | Yes |
-| build | 0.444 | 0.000 | Yes* |
-| camera | 0.352 | 0.556 | No |
-| charging | 0.555 | 0.167 | Yes |
-| connectivity | 0.300 | 0.000 | Yes* |
-| display | 0.484 | 0.325 | Yes |
-| performance | 0.344 | 0.417 | No |
-| software | 0.405 | 0.000 | Yes |
+| Aspect | DL F1 | ML F1 | DL Wins? | Test n |
+|--------|-------|-------|----------|--------|
+| audio | 0.222 | 0.222 | Draw | 5 |
+| battery | 0.444 | 0.185 | Yes | 16 |
+| build | 0.333 | 0.000 | Yes* | 2 |
+| camera | 0.333 | 0.333 | Draw | 1 |
+| charging | 0.444 | 0.222 | Yes | 4 |
+| connectivity | 0.000 | 0.000 | Draw | 1 |
+| display | 0.556 | 0.389 | Yes | 10 |
+| performance | 0.333 | 0.000 | Yes* | 3 |
+| software | 0.222 | 0.000 | Yes | 2 |
 
-*Build (n=6) and connectivity (n=9) have very low support -- F1 is unreliable.
+*Aspects with n<5 have unreliable F1. Camera (n=1) and connectivity (n=1) are essentially meaningless.
 
 ---
 
@@ -201,8 +199,8 @@ This is safe because DeBERTa is encoder-only (`is_decoder` is always `False`). *
 
 The following issues were identified during collaborative review:
 
-1. **Evaluation protocol mismatch** (GPT): DL metrics are computed on all 217 proxy triplets, while LR metrics use a different 61-example test split. The "36% advantage" is not an apples-to-apples comparison.
-2. **Aspect window too small** (Gemini): The 80-character window around aspect keywords may miss sentiment words that appear further away. **Fixed:** increased to 200 chars.
+1. **Evaluation protocol mismatch** (GPT): DL metrics were computed on all 217 proxy triplets, while LR used a different 61-example test split. **Fixed:** both models now evaluated on same 44 test-split triplets.
+2. **Aspect window too small** (Gemini): The 80-character window around aspect keywords may miss sentiment words. **Fixed:** replaced with sentence-level context extraction (±1 neighbor sentence via NLTK `sent_tokenize`). Also prevents silent truncation of [B-ASP] tags on long reviews.
 3. **TF-IDF baseline can't do true ABSA** (Gemini): Whole-review TF-IDF + one-hot aspect can't link specific sentiment words to specific aspects. This is an architectural limitation, not a tuning problem.
 4. **Combined export double-count risk** (GPT): If Phase 2 doesn't filter by `source_model`, every review-aspect pair will be counted twice (once for DL, once for LR).
 5. **Score semantics differ** (GPT): DL `sentiment_score` is `p_pos - p_neg` (continuous), LR `sentiment_score` is ordinal {-1, 0, 1}. Phase 2 must not mix them.

@@ -111,6 +111,7 @@ nbconvert==7.17.0
 nbformat==5.10.4
 nest-asyncio==1.6.0
 networkx==3.6.1
+nltk==3.9.4
 notebook==7.5.5
 notebook_shim==0.2.4
 numpy==1.26.4

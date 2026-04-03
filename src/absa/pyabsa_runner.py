@@ -294,10 +294,76 @@ def _extract_aspect_window(text: str, hit: dict,
     """Extract a text window around the aspect mention for sentiment.
 
     Uses 200-char window (up from 80) per multi-model review recommendation.
+    Kept as legacy fallback; prefer _extract_aspect_context() for new code.
     """
     start = max(0, hit["start"] - window)
     end = min(len(text), hit["end"] + window)
     return text[start:end]
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Split text into sentences. Uses NLTK if available, else regex fallback."""
+    try:
+        from nltk.tokenize import sent_tokenize
+        return sent_tokenize(text)
+    except (ImportError, LookupError):
+        # Regex fallback: split on .!? followed by space + uppercase or end
+        parts = re.split(r'(?<=[.!?])\s+(?=[A-Z])', text)
+        return [p.strip() for p in parts if p.strip()]
+
+
+def _extract_aspect_context(text: str, hit: dict,
+                            max_chars: int = 400) -> tuple[str, dict]:
+    """Extract the sentence containing the aspect keyword, plus +/-1 neighbor.
+
+    Fixes the silent truncation problem: long reviews exceed DeBERTa's 512-token
+    limit, potentially cutting off [B-ASP] tags. By extracting only the local
+    sentence context, we stay within the token budget and provide more focused
+    input to the model.
+
+    Returns (context_text, adjusted_hit) where adjusted_hit has start/end
+    offsets relative to context_text.
+    """
+    sentences = _split_sentences(text)
+    if not sentences:
+        return text, hit
+
+    # Find which sentence contains the keyword by tracking character offsets
+    kw_start, kw_end = hit["start"], hit["end"]
+    char_offset = 0
+    target_idx = 0
+
+    for i, sent in enumerate(sentences):
+        sent_start = text.find(sent, char_offset)
+        if sent_start == -1:
+            sent_start = char_offset
+        sent_end = sent_start + len(sent)
+
+        if sent_start <= kw_start < sent_end:
+            target_idx = i
+            break
+        char_offset = sent_end
+
+    # Extract target sentence +/-1 neighbor for context
+    lo = max(0, target_idx - 1)
+    hi = min(len(sentences), target_idx + 2)
+    context_sents = sentences[lo:hi]
+    context_text = " ".join(context_sents)
+
+    # Truncate to max_chars if still too long
+    if len(context_text) > max_chars:
+        context_text = context_text[:max_chars]
+
+    # Find keyword position in the context text
+    kw_text = text[kw_start:kw_end]
+    new_start = context_text.lower().find(kw_text.lower())
+    if new_start == -1:
+        # Fallback: keyword not found in context (rare edge case)
+        return text, hit
+    new_end = new_start + len(kw_text)
+
+    adjusted_hit = {**hit, "start": new_start, "end": new_end}
+    return context_text, adjusted_hit
 
 
 # ---------------------------------------------------------------------------
@@ -322,7 +388,8 @@ def predict_single(text: str, checkpoint: str = "english",
     if classifier is not None:
         # PyABSA APC path — one tagged string per aspect
         for hit in hits:
-            tagged = inject_aspect_tags(text, hit)
+            context, adj_hit = _extract_aspect_context(text, hit)
+            tagged = inject_aspect_tags(context, adj_hit)
             try:
                 raw = classifier.predict(tagged, print_result=False)
                 parsed = _normalize_pyabsa_output(raw, expected_n=1)
@@ -354,7 +421,7 @@ def predict_single(text: str, checkpoint: str = "english",
         # HuggingFace fallback path
         pipe = _load_hf_fallback()
         for hit in hits:
-            window = _extract_aspect_window(text, hit)
+            window, _ = _extract_aspect_context(text, hit)
             pred = pipe(window)[0]
             hf_label = pred["label"].lower()
             score = pred["score"]
@@ -495,7 +562,8 @@ def _predict_batch_pyabsa(
     for i, text in detect_iter:
         hits = detect_aspects(text)
         for hit in hits:
-            tagged_inputs.append(inject_aspect_tags(text, hit))
+            context, adj_hit = _extract_aspect_context(text, hit)
+            tagged_inputs.append(inject_aspect_tags(context, adj_hit))
             mapping.append({"text_idx": i, "hit": hit})
 
     if not tagged_inputs:
@@ -705,7 +773,8 @@ def _predict_batch_hf_fallback(
     for i, text in enumerate(texts):
         hits = detect_aspects(text)
         for hit in hits:
-            windows.append(_extract_aspect_window(text, hit))
+            context, _ = _extract_aspect_context(text, hit)
+            windows.append(context)
             mapping.append({"text_idx": i, "hit": hit})
 
     if not windows:

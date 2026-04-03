@@ -21,15 +21,15 @@ Both branches implement Phase 1 (Aspect-Based Sentiment Analysis) independently.
 | **Stretch Goal** | None | Qwen2.5-7B via Ollama (zero-shot LLM extraction) |
 | **Aspect Count** | 9 (battery, camera, display, software, build, performance, connectivity, audio, charging) | 8 (battery, camera, display, software, build_quality, 5g, fingerprint, speaker) |
 | **Aspect Detection** | Regex longest-match-first on synonym dict, dedup to first mention | Substring matching on keyword lists |
-| **Text Input** | `review_text_combined` (title + body), 200-char aspect window | Sentence-level, truncated at 1500 chars to keep within BERT's 512-token window |
+| **Text Input** | `review_text_combined` (title + body), sentence-level context (±1 neighbor via NLTK) | Sentence-level, truncated at 1500 chars to keep within BERT's 512-token window |
 | **Preprocessing** | Uses Phase 0 clean parquet directly | 8-stage cleaning pipeline in her own EDA notebook |
 | **Gold Labels** | Star-rating proxy (130 reviews evaluated) | Star-rating proxy (planned 400+ manual annotation, not done yet) |
 | **Inference Scope** | Full corpus: 146,669 reviews, all 331 dense products | Case study ASINs only initially; full corpus deferred |
 | **Source Modules** | Fully implemented `pyabsa_runner.py` (359 lines) + `tfidf_baseline.py` (335 lines) | Stubs with `NotImplementedError`; all logic lives in notebook |
 | **Model Artifacts** | Saved: TF-IDF+LR to `models/absa/tfidf_lr/` with SHA256 integrity, PyABSA checkpoints via Git LFS | Saved: `tfidf_lr_asc.joblib` (2.9 MB sklearn pipeline) |
 | **Results** | `results/absa/metrics.json` + 5 PNGs | 3 PNGs (data overview, confusion matrix, model comparison) |
-| **DL Macro F1** | 0.445 (PyABSA APC on proxy labels; prev HF fallback: 0.533) | Not yet computed (awaiting gold labels) |
-| **ML Macro F1** | 0.391 (on proxy labels) | ~0.34 (val set during grid search) |
+| **DL Macro F1** | 0.502 (PyABSA APC, 44 test triplets, proxy labels) | Not yet computed (awaiting gold labels) |
+| **ML Macro F1** | 0.256 (44 test triplets, proxy labels, pinned sentiment labels) | ~0.34 (val set during grid search) |
 
 ---
 
@@ -100,7 +100,7 @@ Our synonym dictionary has more entries per aspect and uses longest-match-first 
 | Decision | Stronger Approach | Why |
 |----------|------------------|-----|
 | Aspect detection method | **Alex** (regex + longest-match) | Dilara's substring matching has no word boundary checks |
-| Text input strategy | **Dilara** (sentence-level) | Narrows context, avoids silent truncation |
+| Text input strategy | **Both** (Alex adopted sentence-level) | Alex now uses ±1 sentence context via NLTK, similar to Dilara's approach |
 | DL model choice | **Draw** | Both use PyABSA variants; both fall back to simpler models |
 | ML baseline architecture | **Draw** | Both have the same fundamental limitation (can't link sentiment to aspect) |
 | Source code modularity | **Alex** (proper modules) | Importable, testable, maintainable |
@@ -116,9 +116,9 @@ Our synonym dictionary has more entries per aspect and uses longest-match-first 
 ### Immediate (Before Phase 2)
 
 1. **Use Alex's branch as the base** -- full inference is done, source modules are importable, output schema is richer
-2. **Increase aspect window** from 80 to 200 chars (or adopt sentence-level in a future pass) -- addresses Gemini's concern about missed sentiment words
+2. ~~**Increase aspect window**~~ **DONE** -- implemented sentence-level context extraction (±1 neighbor sentence via NLTK), surpassing both the 80-char and 200-char window approaches
 3. **Start human annotation** using Dilara's protocol structure -- 50+ per aspect, 2 annotators on a 100-review subset for inter-annotator agreement
-4. **Fix the evaluation protocol** -- GPT found the DL and LR models may be evaluated on different test sets, making the "36% advantage" unreliable
+4. ~~**Fix the evaluation protocol**~~ **DONE** -- both models now evaluated on same 44 test-split triplets
 
 ### For the Report
 
