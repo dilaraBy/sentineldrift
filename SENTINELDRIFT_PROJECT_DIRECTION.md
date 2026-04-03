@@ -1,7 +1,7 @@
 # SentinelDrift -- Project Direction
 
 > WM9B7 AI & Deep Learning | IntelliSys Ltd. | Due: WC 20 April 2026
-> Last updated: 2 April 2026
+> Last updated: 3 April 2026
 
 ---
 
@@ -53,8 +53,8 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 
 ```
 Phase 0: EDA & Cleaning .............. DONE  (00_eda.ipynb)
-Phase 1: ABSA ........................ NEXT  (01_absa.ipynb)
-Phase 2: Temporal Aggregation ........ TODO  (02_aggregation.ipynb)
+Phase 1: ABSA ........................ DONE  (01_absa.ipynb)
+Phase 2: Temporal Aggregation ........ NEXT  (02_aggregation.ipynb)
 Phase 3: Drift Detection ............. TODO  (03_drift_detection.ipynb)
 Phase 4: Attribution ................. TODO  (04_explainability.ipynb)
 Phase 5: Dashboard + Presentation .... TODO

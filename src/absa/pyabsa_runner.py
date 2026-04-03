@@ -7,6 +7,7 @@ with the installed transformers version.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import warnings
 from typing import Optional
@@ -275,10 +276,12 @@ def _load_hf_fallback():
 
     from transformers import pipeline
     device_id = 0 if torch.cuda.is_available() else -1
+    dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
     _HF_PIPELINE = pipeline(
         "sentiment-analysis",
         model=_HF_FALLBACK_MODEL,
         device=device_id,
+        torch_dtype=dtype,
         truncation=True,
         max_length=512,
         batch_size=64,
@@ -480,10 +483,17 @@ def _predict_batch_pyabsa(
         pair_iter = tqdm(pair_iter, desc="PyABSA APC inference",
                          total=n_pairs)
 
+    # Suppress PyABSA per-prediction "reference sentiment" warnings
+    # which would otherwise print ~194K lines and slow inference.
+    _pyabsa_logger = logging.getLogger("pyabsa")
+    _prev_level = _pyabsa_logger.level
+    _pyabsa_logger.setLevel(logging.ERROR)
+
     with torch.inference_mode():
         for idx in pair_iter:
             tagged = tagged_inputs[idx]
             meta = mapping[idx]
+            is_error = False
 
             try:
                 raw = classifier.predict(tagged, print_result=False)
@@ -494,6 +504,7 @@ def _predict_batch_pyabsa(
                     "label": "neutral", "confidence": 0.0,
                     "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0,
                 }
+                is_error = True
 
             text_idx = meta["text_idx"]
             hit = meta["hit"]
@@ -507,13 +518,16 @@ def _predict_batch_pyabsa(
                 "p_neg": p["p_neg"],
                 "p_neu": p["p_neu"],
                 "p_pos": p["p_pos"],
-                "source_model": "pyabsa_apc",
+                "source_model": "pyabsa_apc_error" if is_error else "pyabsa_apc",
             }
             if review_metadata is not None:
                 meta_row = review_metadata.iloc[text_idx]
                 for col in review_metadata.columns:
                     row[col] = meta_row[col]
             all_rows.append(row)
+
+    # Restore PyABSA logging level
+    _pyabsa_logger.setLevel(_prev_level)
 
     return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
 

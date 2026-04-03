@@ -1,6 +1,6 @@
 # Phase 1: Aspect-Based Sentiment Analysis (ABSA) -- Team Guide
 
-> Last updated: 2 April 2026
+> Last updated: 3 April 2026
 > Author: Alex (M1 Data Lead)
 > Reviewed by: Claude Opus 4.6, GPT 5.4, Gemini 3.1 Pro
 
@@ -14,10 +14,10 @@ Two models are compared:
 
 | Model | Type | Macro F1 | Notes |
 |-------|------|----------|-------|
-| **HuggingFace RoBERTa** (DL) | twitter-roberta-base-sentiment-latest | 0.533 | Zero-shot, no fine-tuning |
+| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | TBD (re-run needed) | Zero-shot, running on CUDA |
 | **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.391 | Trained on star-rating proxy labels |
 
-**Important:** The DL model is a HuggingFace fallback, not PyABSA APC. PyABSA failed to load due to a transformers 5.x incompatibility. The DeBERTa monkey-patch exists but is unproven in practice. See Section 8 for details.
+**Status:** PyABSA APC is now loading and running on CUDA (RTX 5070 Ti). The DeBERTa `is_decoder` monkey-patch (Section 8) is tested and working. HuggingFace fallback (`cardiffnlp/twitter-roberta-base-sentiment-latest`) is available with BF16 if PyABSA fails. Previous metrics (Macro F1 = 0.533) were from the HF fallback; re-run needed for PyABSA metrics.
 
 ---
 
@@ -41,12 +41,14 @@ The notebook `notebooks/01_absa.ipynb` runs end-to-end in 29 cells:
 
 ## 3. Model Architecture
 
-### DL: HuggingFace Sentiment Fallback
+### DL: PyABSA APC (FAST-LSA-T-V2)
 
-- **Model:** `cardiffnlp/twitter-roberta-base-sentiment-latest` (RoBERTa fine-tuned on ~124M tweets, ternary: positive/neutral/negative)
-- **Strategy:** For each detected aspect, extract an 80-character window around the keyword, classify the window's sentiment
-- **Runs on GPU:** Yes (CUDA device 0)
-- **Source:** `src/absa/pyabsa_runner.py`, lines 191--306
+- **Model:** FAST-LSA-T-V2 on DeBERTa-v3-base (PyABSA 2.4.2 `english` checkpoint)
+- **Strategy:** For each detected aspect, inject `[B-ASP]...[E-ASP]` tags around the keyword, classify aspect polarity
+- **Runs on GPU:** Yes (CUDA device 0, `torch.inference_mode()`)
+- **Output:** 3-class probabilities (`p_neg`, `p_neu`, `p_pos`) + `sentiment_score = p_pos - p_neg`
+- **Fallback:** HuggingFace `cardiffnlp/twitter-roberta-base-sentiment-latest` (BF16) if PyABSA fails
+- **Source:** `src/absa/pyabsa_runner.py`
 
 ### ML: TF-IDF + Logistic Regression
 
@@ -78,6 +80,8 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 ---
 
 ## 5. Evaluation Strategy
+
+> **Important:** ABSA evaluation uses reviews from all 84 dense products (val+test splits), NOT from the 5 case study ASINs. The case study ASINs have near-zero val/test reviews due to the temporal split. See **Appendix B** for a full explanation of why this is the case and what it means.
 
 ### What was done
 
@@ -189,17 +193,17 @@ if not hasattr(DebertaV2Config, "is_decoder"):
     DebertaV2Config.is_decoder = False
 ```
 
-This is safe because DeBERTa is encoder-only (`is_decoder` is always `False`). However, PyABSA still fails to load in the current environment, so the HF fallback is used instead. **The patch is untested in practice.**
+This is safe because DeBERTa is encoder-only (`is_decoder` is always `False`). **Tested and working** as of 3 April 2026 -- PyABSA APC loads and runs on CUDA with this patch applied.
 
 ### Multi-Model Review Findings (Claude + GPT 5.4 + Gemini 3.1 Pro)
 
 The following issues were identified during collaborative review:
 
 1. **Evaluation protocol mismatch** (GPT): DL metrics are computed on all 217 proxy triplets, while LR metrics use a different 61-example test split. The "36% advantage" is not an apples-to-apples comparison.
-2. **Aspect window too small** (Gemini): The 80-character window around aspect keywords may miss sentiment words that appear further away. Recommend increasing to 200+ chars or full sentence.
+2. **Aspect window too small** (Gemini): The 80-character window around aspect keywords may miss sentiment words that appear further away. **Fixed:** increased to 200 chars.
 3. **TF-IDF baseline can't do true ABSA** (Gemini): Whole-review TF-IDF + one-hot aspect can't link specific sentiment words to specific aspects. This is an architectural limitation, not a tuning problem.
 4. **Combined export double-count risk** (GPT): If Phase 2 doesn't filter by `source_model`, every review-aspect pair will be counted twice (once for DL, once for LR).
-5. **Score semantics differ** (GPT): DL `sentiment_score` is signed confidence (varies), LR `sentiment_score` is ordinal {-1, 0, 1}. Phase 2 must not mix them.
+5. **Score semantics differ** (GPT): DL `sentiment_score` is `p_pos - p_neg` (continuous), LR `sentiment_score` is ordinal {-1, 0, 1}. Phase 2 must not mix them.
 
 ### 9 Statistical Fixes from EDA Review (commit 12ee350)
 
@@ -248,11 +252,16 @@ Each CSV row represents one (review, aspect) prediction:
 | split | str | `train` | train/val/test |
 | rating | int | 4 | Original star rating |
 | canonical_aspect | str | `battery` | One of 9 aspects |
-| keyword | str | `battery life` | The synonym that was matched |
+| keyword | str | `battery life` | The synonym that was matched (empty for TF-IDF) |
 | sentiment_label | str | `positive` | positive/negative/neutral |
-| sentiment_score | float | 0.92 | Signed confidence (DL) or ordinal (LR) |
+| sentiment_score | float | 0.72 | `p_pos - p_neg` (DL) or ordinal {-1,0,1} (LR) |
 | confidence | float | 0.92 | Model confidence |
-| source_model | str | `hf_sentiment_fallback` | Which model produced this |
+| p_neg | float | 0.08 | Negative class probability |
+| p_neu | float | 0.20 | Neutral class probability |
+| p_pos | float | 0.72 | Positive class probability |
+| source_model | str | `pyabsa_apc` | `pyabsa_apc`, `pyabsa_apc_error`, `hf_sentiment_fallback`, or `tfidf_lr` |
+
+**Note:** For TF-IDF rows, `p_neg + p_neu + p_pos < 1` because the 4-class model includes "none" which absorbs the remainder.
 
 **Phase 2 must:**
 - Filter by `source_model` (pick ONE model, don't mix)
@@ -264,8 +273,8 @@ Each CSV row represents one (review, aspect) prediction:
 ## 11. Known Limitations
 
 1. **Proxy labels only** -- all metrics are approximate until human annotation is done
-2. **HF fallback, not PyABSA** -- the "DL" model is a generic sentiment classifier, not a true ABSA model
-3. **80-char aspect window** -- may miss distant sentiment words
+2. **PyABSA is zero-shot** -- trained on restaurant/laptop data, not smartphones; expect domain gap
+3. **200-char aspect window** -- improved from 80, but sentence-level processing would be better
 4. **Noisy synonyms** -- generic words like "fast", "slow", "app", "design" may trigger false positives
 5. **First mention only** -- if a review mentions "battery" three times with different sentiments, only the first is kept
 6. **Neutral class is weak** -- 22% recall, partly due to proxy label definition
@@ -276,38 +285,30 @@ Each CSV row represents one (review, aspect) prediction:
 
 ## 12. GPU Optimization Notes
 
-### Current state
-- Cell 25 (full DL inference on 146,669 reviews): **~30 minutes**
-- `predict_single()` called in a loop, one review at a time
-- `gc.collect()` + `torch.cuda.empty_cache()` every 500 reviews (actually hurts GPU throughput)
+### Current state (as of 3 April 2026)
 
-### Recommended optimizations (multi-model consensus)
+**Implemented:**
+- `torch.inference_mode()` wrapping all inference (no autograd overhead)
+- `gc.collect()` and `torch.cuda.empty_cache()` removed from inner loop (these hurt throughput)
+- Two-phase inference: aspect detection (CPU) then sentiment classification (GPU)
+- PyABSA warning suppression during batch inference (prevents 194K log lines)
+- HuggingFace fallback uses BF16 (`torch.bfloat16`) on RTX 5070 Ti
+- Aspect window increased from 80 to 200 chars
+- Error rows tagged as `pyabsa_apc_error` for Phase 2 filtering
 
-1. **Batch the HF pipeline** (highest impact):
-   - Pre-compute all `(review, aspect, window)` tuples first
-   - Pass the full list to HF pipeline with `batch_size=64-256`
-   - Estimated speedup: **4--15x**
+**PyABSA path:** Processes per-item (DeBERTa relative position encoding prevents true batching under transformers 5.x). Expected runtime: **~1--2 hours** for 146K reviews (~194K aspect pairs).
 
-2. **Remove cache clearing from inner loop:**
-   - Delete `gc.collect()` and `torch.cuda.empty_cache()` from `predict_batch()`
-   - These halt the GPU caching allocator, actively hurting throughput
-   - Estimated speedup: **5--15%**
+**HuggingFace fallback path:** True batched inference with `batch_size=64`. Expected runtime: **~30 minutes** for the same corpus.
 
-3. **Use model directly instead of pipeline** (optional, more work):
-   - Use `AutoTokenizer` + `AutoModelForSequenceClassification` with `torch.inference_mode()`
-   - Enable BF16/FP16 on the RTX 5070 Ti
-   - Estimated additional speedup: **1.3--2x**
+### Deferred optimizations
 
-4. **Precompile aspect regexes** (minor):
-   - Compile regex patterns once at module load, not per call
-   - Or use Aho-Corasick/FlashText for multi-pattern matching
-   - Estimated speedup: **10--30%** on CPU portion
-
-**Combined estimate:** From ~30 minutes to **under 3--5 minutes** with batching + cache removal + BF16.
+1. **Precompile aspect regexes** -- compile once at module load, not per call. Or use Aho-Corasick/FlashText.
+2. **Sentence-level aspect detection** -- Dilara's approach (see BRANCH_COMPARISON_ABSA.md), narrows context window.
+3. **If OOM observed:** add periodic `torch.cuda.empty_cache()` every ~2000 pairs (GPT recommended against adding preemptively).
 
 ---
 
-## Appendix: Case Study ASINs
+## Appendix A: Case Study ASINs
 
 | ASIN | Product | Total Reviews | Train | Val | Test |
 |------|---------|--------------|-------|-----|------|
@@ -316,3 +317,63 @@ Each CSV row represents one (review, aspect) prediction:
 | B0178GE72K | LG Nexus 5X (White 16GB) | 474 | 473 | 1 | 0 |
 | B0178GE4FU | LG Nexus 5X (Black 16GB) | 209 | 207 | 2 | 0 |
 | B00OL4DEMC | LG Tribute (Virgin Prepaid) | 247 | 247 | 0 | 0 |
+
+---
+
+## Appendix B: Why Case Study ASINs Have No Eval Data (READ THIS)
+
+### The short version
+
+Our case study products (Nexus 6P, Nokia 7.1, Nexus 5X, LG Tribute) have **almost zero reviews in the val and test splits**. This is expected behaviour, not a bug. Here is why, and what it means for our work.
+
+### How the data is split
+
+The Amazon Reviews 2023 dataset (Hou et al., 2024) uses a **temporal (chronological) split**, not a random one:
+
+| Split | Date Range | Reviews | % of Dataset |
+|-------|-----------|---------|-------------|
+| **train** | Oct 2003 -- Dec 2021 | 298,269 | 95.6% |
+| **val** | Jan 2022 -- Dec 2022 | 10,242 | 3.3% |
+| **test** | Jan 2023 -- Sep 2023 | 3,589 | 1.1% |
+
+This means every review is assigned to a split based on **when it was posted**, not at random. A review from 2019 is always in train. A review from 2023 is always in test.
+
+### Why our case study products are empty in val/test
+
+Our 5 case study ASINs are **older or discontinued phones**:
+
+- **Nexus 6P** -- released 2015, discontinued ~2017. Famous for bootloop-of-death and battery failures.
+- **LG Nexus 5X** -- released 2015, discontinued ~2017. Same bootloop issues.
+- **Nokia 7.1** -- released 2018, discontinued ~2020.
+- **LG Tribute** -- budget phone, released 2014, discontinued long before 2022.
+
+Nobody reviews these phones in 2022-2023. Their entire review history falls in the **train** period (pre-2022). That is why they have 0-2 val/test reviews.
+
+### Is this a problem?
+
+**For ABSA evaluation: yes, partially.** We cannot evaluate our sentiment model on the exact products we later analyse for drift. The notebook handles this by evaluating on all 84 dense products that DO have val/test reviews (11,348 reviews total, ~200 sampled for gold labelling). This is a valid workaround but means we are testing the model on newer phones (2022-2023 language) and applying it to older phones (2015-2018 language).
+
+**For drift detection (Phase 3): no, this is fine.** Drift detection uses the full chronological time series of each product. The LSTM-AE, PELT, and CUSUM algorithms work on the temporal sequence of aspect sentiments -- they don't need a val/test split in the same way. The case study ASINs were chosen *because* they have known real-world hardware failures (bootloops, battery degradation) that make them ideal for validating drift detection.
+
+### What the team should know
+
+1. **Don't panic** when you see 0 val/test reviews for case study ASINs -- this is expected
+2. **The ABSA evaluation metrics** (Section 5) are computed on the 84 dense products, NOT on the case study ASINs. This is stated in the notebook output.
+3. **There is a domain gap** between what we evaluate on (2022-2023 phones like iPhones, Galaxys) and what we deeply analyse for drift (2015-2018 phones like Nexus 6P). The vocabulary may differ (e.g., "5G" and "refresh rate" vs "bootloop" and "headphone jack").
+4. **We should acknowledge this in the write-up** -- markers reward honest methodology reflection. Frame it as: "ABSA was validated on held-out temporal data; drift case studies use older products where direct held-out evaluation was not possible due to the temporal split."
+5. **Recommended mitigation:** A small manual spot-check (~20 reviews from the case study ASINs' historical period) to verify the ABSA model produces sensible results on older phone language. This is NOT a formal evaluation, just a sanity check.
+
+### Why we kept these case study ASINs anyway
+
+Switching to newer phones (e.g., iPhone 13, Galaxy S21) would fix the eval gap but **destroy the drift narrative**. Those phones haven't been out long enough to experience the kind of dramatic sentiment shifts that make our project interesting. The Nexus 6P bootloop is one of the most well-documented product failures in smartphone history -- it's the perfect ground truth for demonstrating drift detection.
+
+**Bottom line:** The case study selection prioritises *drift detection validity* over *ABSA evaluation convenience*, which is the right trade-off for this project.
+
+### Multi-model consensus (3 April 2026)
+
+This issue was reviewed by Claude Opus 4.6, GPT 5.4, and Gemini 3.1 Pro:
+
+- **All three agreed** the case study ASINs should not be changed
+- **All three agreed** the disconnect should be acknowledged in the write-up
+- **All three agreed** a small manual audit on case study ASIN reviews is recommended
+- **Disagreement:** Gemini argued the temporal split should be abandoned entirely for ABSA eval (use random split instead). GPT and Claude argued the temporal split is defensible if the disconnect is acknowledged and a manual audit is added. **Decision: keep the temporal split** (less risky given the April 20 deadline, and the temporal split is methodologically correct for a drift project)

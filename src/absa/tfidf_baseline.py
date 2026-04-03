@@ -198,14 +198,23 @@ class TfidfAspectClassifier:
 
         score_map = {"none": 0.0, "positive": 1.0,
                      "negative": -1.0, "neutral": 0.0}
+        # Map class names to probability indices (4-class: none/pos/neg/neu)
+        class_to_idx = {cls: j for j, cls in enumerate(self.clf.classes_)}
         results: list[dict] = []
         for i, (aspect, label) in enumerate(zip(aspects, y_pred)):
             conf = float(y_proba[i].max())
+            proba = y_proba[i]
+            p_neg = float(proba[class_to_idx["negative"]]) if "negative" in class_to_idx else 0.0
+            p_neu = float(proba[class_to_idx["neutral"]]) if "neutral" in class_to_idx else 0.0
+            p_pos = float(proba[class_to_idx["positive"]]) if "positive" in class_to_idx else 0.0
             results.append({
                 "canonical_aspect": aspect,
                 "sentiment_label": label,
                 "sentiment_score": score_map.get(label, 0.0),
                 "confidence": round(conf, 4),
+                "p_neg": round(p_neg, 4),
+                "p_neu": round(p_neu, 4),
+                "p_pos": round(p_pos, 4),
                 "source_model": "tfidf_lr",
             })
         return results

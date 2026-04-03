@@ -1,16 +1,16 @@
 {
-  "dl_macro_f1": 0.5332796564680623,
+  "dl_macro_f1": 0.4454419132323976,
   "lr_macro_f1": 0.3907,
   "dl_per_aspect_f1": {
-    "audio": 0.453,
-    "battery": 0.5619,
-    "build": 0.7222,
-    "camera": 0.3389,
-    "charging": 0.637,
-    "connectivity": 0.35,
-    "display": 0.6018,
-    "performance": 0.4702,
-    "software": 0.5079
+    "audio": 0.2349,
+    "battery": 0.5064,
+    "build": 0.4444,
+    "camera": 0.3519,
+    "charging": 0.5551,
+    "connectivity": 0.3,
+    "display": 0.4836,
+    "performance": 0.344,
+    "software": 0.4049
   },
   "lr_per_aspect_f1": {
     "audio": 0.575,
@@ -24,8 +24,8 @@
     "software": 0.0
   },
   "dl_spearman": {
-    "rho": 0.7161581041949963,
-    "p": 9.952286908631594e-22
+    "rho": 0.5356851612520613,
+    "p": 5.128355476323668e-11
   },
   "winner": "DL"
 }

@@ -2,7 +2,7 @@
 
 > Alex's branch (`alexs-branch`) vs Dilara's branch (`feature/absa-phase1`)
 > Reviewed by: Claude Opus 4.6, GPT 5.4, Gemini 3.1 Pro
-> Date: 2 April 2026
+> Date: 3 April 2026
 
 ---
 
@@ -16,12 +16,12 @@ Both branches implement Phase 1 (Aspect-Based Sentiment Analysis) independently.
 
 | Dimension | Alex (`alexs-branch`) | Dilara (`feature/absa-phase1`) |
 |-----------|----------------------|-------------------------------|
-| **DL Model** | FAST-LSA-T-V2 APC (DeBERTa) -- but falls back to HF twitter-roberta-base-sentiment-latest | FAST-LCF-ATEPC (joint extraction + classification), multilingual checkpoint |
+| **DL Model** | FAST-LSA-T-V2 APC (DeBERTa-v3-base) -- running on CUDA, HF fallback available with BF16 | FAST-LCF-ATEPC (joint extraction + classification), multilingual checkpoint |
 | **ML Baseline** | TF-IDF word+char (10K+5K features) + LR pair classifier | TF-IDF (50K features, unigrams+bigrams) + LR |
 | **Stretch Goal** | None | Qwen2.5-7B via Ollama (zero-shot LLM extraction) |
 | **Aspect Count** | 9 (battery, camera, display, software, build, performance, connectivity, audio, charging) | 8 (battery, camera, display, software, build_quality, 5g, fingerprint, speaker) |
 | **Aspect Detection** | Regex longest-match-first on synonym dict, dedup to first mention | Substring matching on keyword lists |
-| **Text Input** | `review_text_combined` (title + body concatenation) | Sentence-level, truncated at 1500 chars to keep within BERT's 512-token window |
+| **Text Input** | `review_text_combined` (title + body), 200-char aspect window | Sentence-level, truncated at 1500 chars to keep within BERT's 512-token window |
 | **Preprocessing** | Uses Phase 0 clean parquet directly | 8-stage cleaning pipeline in her own EDA notebook |
 | **Gold Labels** | Star-rating proxy (130 reviews evaluated) | Star-rating proxy (planned 400+ manual annotation, not done yet) |
 | **Inference Scope** | Full corpus: 146,669 reviews, all 331 dense products | Case study ASINs only initially; full corpus deferred |
@@ -128,8 +128,8 @@ Our synonym dictionary has more entries per aspect and uses longest-match-first 
 
 ### Deferred
 
-8. **Fix PyABSA compatibility** so the actual APC model runs instead of the HF fallback
-9. **Implement GPU batching** to reduce full inference time from 30 min to <5 min (all 3 models agree on this)
+8. ~~**Fix PyABSA compatibility**~~ **DONE** -- PyABSA APC now running on CUDA with DeBERTa `is_decoder` patch
+9. ~~**Implement GPU batching**~~ **DONE** -- `torch.inference_mode()`, warning suppression, BF16 on HF fallback, `gc.collect()` removed
 10. **Explore Dilara's ATEPC approach** for aspect term discovery beyond the synonym dictionary
 
 ---
