@@ -14,10 +14,10 @@ Two models are compared:
 
 | Model | Type | Macro F1 | Notes |
 |-------|------|----------|-------|
-| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | TBD (re-run needed) | Zero-shot, running on CUDA |
+| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | 0.445 | Zero-shot, running on CUDA |
 | **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.391 | Trained on star-rating proxy labels |
 
-**Status:** PyABSA APC is now loading and running on CUDA (RTX 5070 Ti). The DeBERTa `is_decoder` monkey-patch (Section 8) is tested and working. HuggingFace fallback (`cardiffnlp/twitter-roberta-base-sentiment-latest`) is available with BF16 if PyABSA fails. Previous metrics (Macro F1 = 0.533) were from the HF fallback; re-run needed for PyABSA metrics.
+**Status (3 April 2026):** PyABSA APC is running on CUDA (RTX 5070 Ti). Current Macro F1 = 0.445 on star-rating proxy labels. Previous HF fallback scored 0.533, meaning PyABSA APC performs worse on proxy labels -- but proxy labels are noisy (see Section 7), so real performance may differ once human-corrected labels are in place. HuggingFace fallback (`cardiffnlp/twitter-roberta-base-sentiment-latest`) remains available with BF16 if needed.
 
 ---
 
@@ -96,27 +96,29 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 
 | Metric | DL (HF RoBERTa) | ML (TF-IDF+LR) |
 |--------|-----------------|-----------------|
-| Macro F1 | 0.533 | 0.391 |
-| Positive F1 | 0.64 | 0.53 |
-| Negative F1 | 0.63 | 0.50 |
-| Neutral F1 | 0.33 | 0.00 |
-| Spearman rho | 0.716 (p<0.001) | -- |
+| Macro F1 | 0.445 (PyABSA APC) | 0.391 |
+| Positive F1 | 0.63 | 0.53 |
+| Negative F1 | 0.55 | 0.50 |
+| Neutral F1 | 0.15 | 0.00 |
+| Spearman rho | 0.536 (p<0.001) | -- |
+
+> Note: Previous run with HF fallback (RoBERTa) scored Macro F1 = 0.533. PyABSA APC scores lower on proxy labels, likely because it gives more opinionated predictions (fewer neutrals) which clashes with the 3-star=neutral proxy. Real performance will be clearer after human label correction.
 
 **Per-aspect F1 (DL / ML):**
 
 | Aspect | DL F1 | ML F1 | DL Wins? |
 |--------|-------|-------|----------|
-| audio | 0.453 | 0.575 | No |
-| battery | 0.562 | 0.414 | Yes |
-| build | 0.722 | 0.000 | Yes* |
-| camera | 0.339 | 0.556 | No |
-| charging | 0.637 | 0.167 | Yes |
-| connectivity | 0.350 | 0.000 | Yes |
-| display | 0.602 | 0.325 | Yes |
-| performance | 0.470 | 0.417 | Yes |
-| software | 0.508 | 0.000 | Yes |
+| audio | 0.235 | 0.575 | No |
+| battery | 0.506 | 0.414 | Yes |
+| build | 0.444 | 0.000 | Yes* |
+| camera | 0.352 | 0.556 | No |
+| charging | 0.555 | 0.167 | Yes |
+| connectivity | 0.300 | 0.000 | Yes* |
+| display | 0.484 | 0.325 | Yes |
+| performance | 0.344 | 0.417 | No |
+| software | 0.405 | 0.000 | Yes |
 
-*Build F1=0.722 on only 6 samples -- statistically unreliable.
+*Build (n=6) and connectivity (n=9) have very low support -- F1 is unreliable.
 
 ---
 

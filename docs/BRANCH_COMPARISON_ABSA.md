@@ -28,7 +28,7 @@ Both branches implement Phase 1 (Aspect-Based Sentiment Analysis) independently.
 | **Source Modules** | Fully implemented `pyabsa_runner.py` (359 lines) + `tfidf_baseline.py` (335 lines) | Stubs with `NotImplementedError`; all logic lives in notebook |
 | **Model Artifacts** | Saved: TF-IDF+LR to `models/absa/tfidf_lr/` with SHA256 integrity, PyABSA checkpoints via Git LFS | Saved: `tfidf_lr_asc.joblib` (2.9 MB sklearn pipeline) |
 | **Results** | `results/absa/metrics.json` + 5 PNGs | 3 PNGs (data overview, confusion matrix, model comparison) |
-| **DL Macro F1** | 0.533 (on proxy labels) | Not yet computed (awaiting gold labels) |
+| **DL Macro F1** | 0.445 (PyABSA APC on proxy labels; prev HF fallback: 0.533) | Not yet computed (awaiting gold labels) |
 | **ML Macro F1** | 0.391 (on proxy labels) | ~0.34 (val set during grid search) |
 
 ---

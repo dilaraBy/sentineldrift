@@ -75,12 +75,12 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Goal:** Extract per-aspect sentiment from review text. Compare DL (PyABSA) vs ML (TF-IDF+LR). These aspect scores become the multivariate input for all Phase 3 drift detectors.
 
 **Tasks:**
-- [ ] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
-- [ ] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
-- [ ] Label 400+ review-aspect-sentiment triplets for evaluation (shared across team)
-- [ ] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data
-- [ ] Build TF-IDF + Logistic Regression baseline on same test set
-- [ ] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
+- [x] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
+- [x] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
+- [ ] Label 400+ review-aspect-sentiment triplets for evaluation (shared across team) -- 217 pseudo-labels generated, 0/217 human-corrected
+- [x] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data -- PyABSA APC F1=0.445 on proxy labels; fine-tuning not feasible without span annotations
+- [x] Build TF-IDF + Logistic Regression baseline on same test set
+- [x] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
 - [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
 
 **Canonical aspects (9):** battery, camera, display, software, build, performance, connectivity, audio, charging (defined in `src/absa/pyabsa_runner.py` with full synonym dictionary)
