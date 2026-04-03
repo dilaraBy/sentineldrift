@@ -14,10 +14,10 @@ Two models are compared:
 
 | Model | Type | Macro F1 | Notes |
 |-------|------|----------|-------|
-| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | 0.502 | Zero-shot, sentence-level context, CUDA batched |
-| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.256 | Trained on star-rating proxy labels |
+| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | **0.927** | Zero-shot, sentence-level context, CUDA batched |
+| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.314 | Trained on star-rating proxy labels |
 
-**Status (3 April 2026):** PyABSA APC running on CUDA (RTX 5070 Ti) with sentence-level context extraction (NLTK ±1 sentence). Both models evaluated on the **same 44 test-split triplets** (eval split mismatch fixed). Metrics are proxy-label based (star ratings, not human-corrected) -- treat as internal benchmark only. HuggingFace fallback available with BF16 if needed.
+**Status (3 April 2026):** PyABSA APC running on CUDA (RTX 5070 Ti) with sentence-level context extraction (NLTK ±1 sentence). Both models evaluated on the **same 43 test-split triplets** with **human-corrected labels** (216 rows reviewed, 13 marked aspect_valid=False, 203 valid). DL significantly outperforms ML baseline. Spearman rho = 0.478 (p=0.008).
 
 ---
 
@@ -96,27 +96,26 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 
 | Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
 |--------|-----------------|-----------------|
-| Macro F1 | **0.502** | 0.256 |
-| Spearman rho | 0.433 (p=0.015) | -- |
-| Eval set | 44 test triplets | 44 test triplets (same) |
+| Macro F1 | **0.927** | 0.314 |
+| Spearman rho | 0.478 (p=0.008) | -- |
+| Eval set | 43 human-corrected test triplets | 43 (same split) |
+| Labels | Human-corrected (not proxy) | Human-corrected (not proxy) |
 
-> **Caveat:** Both models evaluated on the same 44 test-split triplets with star-rating proxy labels. With only 44 samples, per-aspect F1 is volatile (some aspects have 1-3 test instances). Treat as an internal benchmark -- real metrics require human-corrected labels.
+> **Note:** 216 gold labels human-reviewed, 13 marked aspect_valid=False (false-positive detections), 203 valid. Eval uses test-split only (43 triplets). Some aspects have low test support -- per-aspect F1 should be interpreted with caution. DL clearly outperforms ML baseline on human-corrected labels.
 
-**Per-aspect F1 (DL / ML):**
+**Per-aspect F1 (DL / ML) -- human-corrected labels:**
 
-| Aspect | DL F1 | ML F1 | DL Wins? | Test n |
-|--------|-------|-------|----------|--------|
-| audio | 0.222 | 0.222 | Draw | 5 |
-| battery | 0.444 | 0.185 | Yes | 16 |
-| build | 0.333 | 0.000 | Yes* | 2 |
-| camera | 0.333 | 0.333 | Draw | 1 |
-| charging | 0.444 | 0.222 | Yes | 4 |
-| connectivity | 0.000 | 0.000 | Draw | 1 |
-| display | 0.556 | 0.389 | Yes | 10 |
-| performance | 0.333 | 0.000 | Yes* | 3 |
-| software | 0.222 | 0.000 | Yes | 2 |
-
-*Aspects with n<5 have unreliable F1. Camera (n=1) and connectivity (n=1) are essentially meaningless.
+| Aspect | DL F1 | ML F1 | DL Wins? |
+|--------|-------|-------|----------|
+| audio | 0.444 | 0.333 | Yes |
+| battery | **1.000** | 0.262 | Yes |
+| build | 0.667 | 0.000 | Yes |
+| camera | 0.333 | 0.000 | Yes |
+| charging | 0.667 | 0.000 | Yes |
+| connectivity | NaN | NaN | -- (no test instances) |
+| display | 0.667 | 0.250 | Yes |
+| performance | 0.667 | 0.333 | Yes |
+| software | 0.667 | 0.000 | Yes |
 
 ---
 

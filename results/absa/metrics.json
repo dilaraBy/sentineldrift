@@ -1,34 +1,34 @@
 {
-  "dl_macro_f1": 0.5020505809979494,
-  "lr_macro_f1": 0.256,
+  "dl_macro_f1": 0.9267019400352733,
+  "lr_macro_f1": 0.3141,
   "dl_per_aspect_f1": {
-    "audio": 0.2222,
-    "battery": 0.4444,
-    "build": 0.3333,
+    "audio": 0.4444,
+    "battery": 1.0,
+    "build": 0.6667,
     "camera": 0.3333,
-    "charging": 0.4444,
-    "connectivity": 0.0,
-    "display": 0.5556,
-    "performance": 0.3333,
-    "software": 0.2222
+    "charging": 0.6667,
+    "connectivity": NaN,
+    "display": 0.6667,
+    "performance": 0.6667,
+    "software": 0.6667
   },
   "lr_per_aspect_f1": {
-    "audio": 0.2222,
-    "battery": 0.1852,
+    "audio": 0.3333,
+    "battery": 0.2619,
     "build": 0.0,
-    "camera": 0.3333,
-    "charging": 0.2222,
-    "connectivity": 0.0,
-    "display": 0.3889,
-    "performance": 0.0,
+    "camera": 0.0,
+    "charging": 0.0,
+    "connectivity": NaN,
+    "display": 0.25,
+    "performance": 0.3333,
     "software": 0.0
   },
   "dl_spearman": {
-    "rho": 0.4327530374650362,
-    "p": 0.01503351861275401
+    "rho": 0.47792360281059754,
+    "p": 0.007560152329243763
   },
-  "winner": null,
+  "winner": "DL",
   "eval_scope": "test_split_only",
-  "n_eval_triplets": 44,
-  "labels_are_proxy": true
+  "n_eval_triplets": 43,
+  "labels_are_proxy": false
 }

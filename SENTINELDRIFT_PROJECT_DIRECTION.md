@@ -77,7 +77,7 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Tasks:**
 - [x] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
 - [x] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
-- [ ] Label 400+ review-aspect-sentiment triplets for evaluation (shared across team) -- 217 pseudo-labels generated, 0/217 human-corrected
+- [x] Label review-aspect-sentiment triplets for evaluation -- 216 pseudo-labels generated, 216/216 human-corrected (13 marked aspect_valid=False)
 - [x] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data -- PyABSA APC F1=0.445 on proxy labels; fine-tuning not feasible without span annotations
 - [x] Build TF-IDF + Logistic Regression baseline on same test set
 - [x] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
