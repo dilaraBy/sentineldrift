@@ -6,9 +6,13 @@ with the installed transformers version.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import logging
+import os
 import re
+import sys
 import warnings
 from typing import Optional
 
@@ -436,6 +440,20 @@ def predict_batch(texts: list[str],
         )
 
 
+@contextlib.contextmanager
+def _suppress_stdout():
+    """Suppress stdout to os.devnull. Used to silence PyABSA's print-based
+    warnings (e.g. 'reference sentiment does not exist') which use print()
+    rather than Python's logging module."""
+    with open(os.devnull, "w") as devnull:
+        old_stdout = sys.stdout
+        sys.stdout = devnull
+        try:
+            yield
+        finally:
+            sys.stdout = old_stdout
+
+
 def _predict_batch_pyabsa(
     classifier,
     texts: list[str],
@@ -445,10 +463,9 @@ def _predict_batch_pyabsa(
 ) -> pd.DataFrame:
     """GPU inference via PyABSA classifier.predict().
 
-    NOTE: PyABSA's FAST-LSA-T-V2 model does not support list-batched
-    predict() due to DeBERTa relative-position encoding issues with
-    transformers 5.x. We process per-item inside torch.inference_mode()
-    which disables autograd overhead and reduces memory pressure.
+    Tries list-batched predict() first (much faster). If batching fails
+    (e.g. DeBERTa padding issues with transformers 5.x), falls back to
+    per-item inference automatically.
     """
     from tqdm import tqdm
 
@@ -475,19 +492,127 @@ def _predict_batch_pyabsa(
     if verbose:
         print(f"Total aspect-pairs to classify: {n_pairs}")
 
-    # Phase 2: per-item inference with inference_mode (no autograd overhead)
+    # Phase 2: try batched inference first, fall back to per-item
+    use_batched = _smoke_test_batch(classifier, tagged_inputs[:4], verbose)
+
+    if use_batched:
+        all_rows = _run_batched_pyabsa(
+            classifier, tagged_inputs, mapping, review_metadata,
+            infer_batch_size, n_pairs, verbose,
+        )
+    else:
+        all_rows = _run_per_item_pyabsa(
+            classifier, tagged_inputs, mapping, review_metadata,
+            n_pairs, verbose,
+        )
+
+    return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
+
+
+def _smoke_test_batch(classifier, sample_inputs: list[str],
+                      verbose: bool) -> bool:
+    """Test if classifier.predict() works with a list of strings."""
+    if len(sample_inputs) < 2:
+        return False
+    try:
+        with _suppress_stdout():
+            raw = classifier.predict(sample_inputs, print_result=False)
+        # Verify we got results back
+        sents = raw.get("sentiment", [])
+        if len(sents) == len(sample_inputs):
+            if verbose:
+                print(f"Batched PyABSA predict() works. Using batch_size for speed.")
+            return True
+        if verbose:
+            print(f"Batched predict() returned {len(sents)} results for "
+                  f"{len(sample_inputs)} inputs. Falling back to per-item.")
+        return False
+    except Exception as e:
+        if verbose:
+            print(f"Batched predict() failed ({e}). Falling back to per-item.")
+        return False
+
+
+def _run_batched_pyabsa(
+    classifier,
+    tagged_inputs: list[str],
+    mapping: list[dict],
+    review_metadata: Optional[pd.DataFrame],
+    infer_batch_size: int,
+    n_pairs: int,
+    verbose: bool,
+) -> list[dict]:
+    """Batched inference -- pass chunks of tagged strings to predict()."""
+    from tqdm import tqdm
+
+    all_rows: list[dict] = []
+    n_batches = (n_pairs + infer_batch_size - 1) // infer_batch_size
+
+    batch_iter = range(n_batches)
+    if verbose:
+        batch_iter = tqdm(batch_iter, desc="PyABSA batched inference",
+                          total=n_batches)
+
+    with torch.inference_mode():
+        for batch_idx in batch_iter:
+            start = batch_idx * infer_batch_size
+            end = min(start + infer_batch_size, n_pairs)
+            batch_tagged = tagged_inputs[start:end]
+            batch_mapping = mapping[start:end]
+            batch_n = end - start
+
+            try:
+                with _suppress_stdout():
+                    raw = classifier.predict(batch_tagged, print_result=False)
+                parsed = _normalize_pyabsa_output(raw, expected_n=batch_n)
+            except Exception:
+                # If a batch fails, fill with neutral defaults
+                parsed = [
+                    {"label": "neutral", "confidence": 0.0,
+                     "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0}
+                ] * batch_n
+
+            for i, (p, meta) in enumerate(zip(parsed, batch_mapping)):
+                is_error = p["confidence"] == 0.0 and p["label"] == "neutral"
+                text_idx = meta["text_idx"]
+                hit = meta["hit"]
+                row = {
+                    "canonical_aspect": hit["aspect"],
+                    "keyword": hit["keyword"],
+                    "sentiment_label": p["label"],
+                    "sentiment_score": p["p_pos"] - p["p_neg"],
+                    "confidence": p["confidence"],
+                    "p_neg": p["p_neg"],
+                    "p_neu": p["p_neu"],
+                    "p_pos": p["p_pos"],
+                    "source_model": "pyabsa_apc_error" if is_error else "pyabsa_apc",
+                }
+                if review_metadata is not None:
+                    meta_row = review_metadata.iloc[text_idx]
+                    for col in review_metadata.columns:
+                        row[col] = meta_row[col]
+                all_rows.append(row)
+
+    return all_rows
+
+
+def _run_per_item_pyabsa(
+    classifier,
+    tagged_inputs: list[str],
+    mapping: list[dict],
+    review_metadata: Optional[pd.DataFrame],
+    n_pairs: int,
+    verbose: bool,
+) -> list[dict]:
+    """Per-item fallback when batched predict() is not available."""
+    from tqdm import tqdm
+
     all_rows: list[dict] = []
 
     pair_iter = range(n_pairs)
     if verbose:
-        pair_iter = tqdm(pair_iter, desc="PyABSA APC inference",
+        pair_iter = tqdm(pair_iter, desc="PyABSA APC inference (per-item)",
                          total=n_pairs)
-
-    # Suppress PyABSA per-prediction "reference sentiment" warnings
-    # which would otherwise print ~194K lines and slow inference.
-    _pyabsa_logger = logging.getLogger("pyabsa")
-    _prev_level = _pyabsa_logger.level
-    _pyabsa_logger.setLevel(logging.ERROR)
 
     with torch.inference_mode():
         for idx in pair_iter:
@@ -496,7 +621,8 @@ def _predict_batch_pyabsa(
             is_error = False
 
             try:
-                raw = classifier.predict(tagged, print_result=False)
+                with _suppress_stdout():
+                    raw = classifier.predict(tagged, print_result=False)
                 parsed = _normalize_pyabsa_output(raw, expected_n=1)
                 p = parsed[0]
             except Exception:
@@ -526,10 +652,7 @@ def _predict_batch_pyabsa(
                     row[col] = meta_row[col]
             all_rows.append(row)
 
-    # Restore PyABSA logging level
-    _pyabsa_logger.setLevel(_prev_level)
-
-    return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
+    return all_rows
 
 
 def _predict_batch_hf_fallback(
