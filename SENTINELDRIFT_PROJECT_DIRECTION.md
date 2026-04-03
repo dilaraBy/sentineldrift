@@ -78,7 +78,7 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 - [x] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
 - [x] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
 - [x] Label review-aspect-sentiment triplets for evaluation -- 216 pseudo-labels generated, 216/216 human-corrected (13 marked aspect_valid=False)
-- [x] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data -- PyABSA APC F1=0.445 on proxy labels; fine-tuning not feasible without span annotations
+- [x] Evaluate per-aspect F1: PyABSA APC Macro F1 = **0.927** on 43 human-corrected test triplets (no fine-tuning needed)
 - [x] Build TF-IDF + Logistic Regression baseline on same test set
 - [x] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
 - [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
@@ -196,8 +196,8 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 
 | Component | Metric | Target |
 |-----------|--------|--------|
-| ABSA (PyABSA) | Per-aspect F1 | > 0.65 after fine-tuning |
-| ABSA baseline | TF-IDF+LR same metrics | Show DL improvement margin |
+| ABSA (PyABSA) | Per-aspect F1 | **0.927 achieved** (target exceeded, no fine-tuning needed) |
+| ABSA baseline | TF-IDF+LR same metrics | 0.314 (DL advantage confirmed: +61.3pp) |
 | LSTM-AE | Precision/Recall/F1 on synthetic + real | Compare against PELT/CUSUM |
 | PELT | Precision/Recall/F1 on synthetic | Statistical baseline |
 | CUSUM | Same + detection delay | Sequential baseline |

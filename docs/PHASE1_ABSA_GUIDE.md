@@ -135,47 +135,21 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 
 ---
 
-## 7. Label Status & Human Annotation Guide
+## 7. Label Status -- HUMAN ANNOTATION COMPLETE
 
-### CURRENT STATE: NO HUMAN ANNOTATION HAS BEEN DONE
+- **216 rows** reviewed by project lead (3 April 2026)
+- **13 rows** marked `aspect_valid=False` (false-positive aspect detections: wrong context, previous phone, keyword misfire)
+- **203 valid rows** used for evaluation
+- Evaluation uses **test split only**: 44 raw test rows, **43 evaluated** after aspect_valid filtering
+- All rows have `human_corrected=True`, `source_model`, `generation_timestamp`, and `aspect_valid` columns
+- Proxy-label evaluation is **obsolete** -- all reported metrics are on human-corrected labels
 
-All "gold" labels are **star-rating proxies**. This is a placeholder, not a final evaluation. The metrics above are **approximate** and will change once real human labels exist.
+**Remaining limitations:**
+- Single annotator (no inter-annotator agreement computed due to deadline)
+- Test support is thin for some aspects: camera (1), connectivity (0 after filtering), build (2), software (2)
+- Aspect detection recall not formally measured (classification accuracy is 0.927, but missed aspects are not counted)
 
-### Why proxy labels are problematic
-
-Star ratings are **review-level**, not **aspect-level**. Consider this real example:
-
-> "Great camera, but the battery dies after 2 hours." (3 stars)
-
-The proxy label for BOTH aspects is "neutral" (3 stars). But the true labels are:
-- camera: **positive**
-- battery: **negative**
-
-This means:
-- The DL model gets **penalised** for correctly reading "battery dies" as negative
-- Neutral recall is artificially low (22%) because 3-star reviews are rarely truly neutral -- they're mixed polarity
-- The "36% DL advantage" over TF-IDF+LR may be inflated (GPT 5.4 found the two models may be evaluated on different-sized test sets)
-
-### What needs to be done
-
-**Manual annotation of 400+ (review, aspect, sentiment) triplets.** This is required for the project to have credible evaluation metrics.
-
-**Annotation protocol:**
-1. Sample from the **test split only** (reviews from 2023+)
-2. Minimum **50 annotations per aspect** (currently: battery=63, camera=15, build=6 -- very unbalanced)
-3. Each annotator reads the review and labels each detected aspect as positive/negative/neutral
-4. Use at least 2 annotators on a subset (~100 reviews) to compute inter-annotator agreement (Cohen's kappa)
-5. Resolve disagreements via discussion or majority vote
-
-**Suggested workflow to save time:**
-- Use the DL model's predictions as **pre-labels** (auto-fill, then human-correct)
-- Focus on aspects where DL performed worst: camera (F1=0.34), connectivity (F1=0.35)
-- Aim for ~50 per aspect = 450 total triplets minimum
-
-**Expected impact:**
-- True per-aspect F1 will likely differ significantly from proxy-based numbers
-- The neutral class will likely perform better once properly labelled
-- The DL vs ML gap may narrow or widen -- we don't know until we have real labels
+Detailed annotation process and column definitions are in `docs/ABSA_GOLD_LABELLING_GUIDE.md`.
 
 ---
 
@@ -271,9 +245,9 @@ Each CSV row represents one (review, aspect) prediction:
 
 ## 11. Known Limitations
 
-1. **Proxy labels only** -- all metrics are approximate until human annotation is done
-2. **PyABSA is zero-shot** -- trained on restaurant/laptop data, not smartphones; expect domain gap
-3. **200-char aspect window** -- improved from 80, but sentence-level processing would be better
+1. **Single annotator** -- labels corrected by one reviewer; inter-annotator agreement not computed
+2. **PyABSA is zero-shot** -- trained on restaurant/laptop data, not smartphones; yet achieves 0.927 F1
+3. **Aspect detection recall unmeasured** -- classification accuracy is high but missed aspects are a blind spot
 4. **Noisy synonyms** -- generic words like "fast", "slow", "app", "design" may trigger false positives
 5. **First mention only** -- if a review mentions "battery" three times with different sentiments, only the first is kept
 6. **Neutral class is weak** -- 22% recall, partly due to proxy label definition

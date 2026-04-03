@@ -111,26 +111,51 @@ Our synonym dictionary has more entries per aspect and uses longest-match-first 
 
 ---
 
-## Recommendations for the Team
+## Outcome: Alex's Branch Selected as Canonical Phase 1
 
-### Immediate (Before Phase 2)
+**Decision date:** 3 April 2026 | **Reviewed by:** Claude Opus 4.6, GPT 5.4, Gemini 3.1 Pro
 
-1. **Use Alex's branch as the base** -- full inference is done, source modules are importable, output schema is richer
-2. ~~**Increase aspect window**~~ **DONE** -- implemented sentence-level context extraction (±1 neighbor sentence via NLTK), surpassing both the 80-char and 200-char window approaches
-3. **Start human annotation** using Dilara's protocol structure -- 50+ per aspect, 2 annotators on a 100-review subset for inter-annotator agreement
-4. ~~**Fix the evaluation protocol**~~ **DONE** -- both models now evaluated on same 44 test-split triplets
+### What was adopted from each branch
+
+| Improvement | Origin | Status |
+|-------------|--------|--------|
+| Sentence-level context extraction | Dilara (idea), Alex (implementation via NLTK ±1 sentence) | **DONE** |
+| Annotation protocol structure | Dilara (design) | **DONE** (216 labels, single annotator) |
+| Full corpus inference + modular source code | Alex | **DONE** |
+| PyABSA APC on CUDA with DeBERTa patch | Alex | **DONE** |
+| GPU batched inference + fprint suppression | Alex | **DONE** |
+| Eval split fix (same test set for both models) | Multi-model review finding | **DONE** |
+| Review scaffold export for Phase 2 | Multi-model review recommendation | **DONE** |
+
+### What was NOT adopted
+
+| Idea | Origin | Reason |
+|------|--------|--------|
+| ATEPC joint extraction | Dilara | Too complex for deadline; synonym dict is sufficient |
+| Qwen2.5-7B via Ollama | Dilara | Not worth pipeline complexity; useful only for pre-annotation |
+| Fingerprint as 10th aspect | Dilara | Insufficient coverage in data |
+| 400+ label expansion | Dilara | 216 labels with human correction achieved 0.927 F1 |
+
+### Final Phase 1 Metrics (human-corrected labels)
+
+| Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
+|--------|-----------------|-----------------|
+| Macro F1 | **0.927** | 0.314 |
+| Spearman rho | 0.478 (p=0.008) | -- |
+| Eval set | 43 test triplets | 43 (same) |
+
+### Phase 2 Downstream Contract
+
+- Filter `review_aspect_sentiment.parquet` to `source_model == "pyabsa_apc"` only
+- Use `review_scaffold.parquet` (146,669 reviews) as the full-review denominator
+- Do NOT mix DL and LR signals (`sentiment_score` semantics differ)
+- 9-aspect taxonomy is frozen for all downstream work
 
 ### For the Report
 
-5. **Be transparent** about the HF fallback -- the "DL" model is a generic sentiment classifier, not a true ABSA model. Frame it honestly: "We attempted PyABSA APC but encountered compatibility issues; the HF fallback provides a reasonable zero-shot baseline"
-6. **Note the TF-IDF baseline's architectural limitation** -- it can't link sentiment to specific aspects (Gemini finding). This partially explains its lower F1, not just model quality
-7. **Consider adding "fingerprint" as a 10th aspect** if manual inspection shows sufficient coverage
-
-### Deferred
-
-8. ~~**Fix PyABSA compatibility**~~ **DONE** -- PyABSA APC now running on CUDA with DeBERTa `is_decoder` patch
-9. ~~**Implement GPU batching**~~ **DONE** -- `torch.inference_mode()`, warning suppression, BF16 on HF fallback, `gc.collect()` removed
-10. **Explore Dilara's ATEPC approach** for aspect term discovery beyond the synonym dictionary
+- PyABSA APC is a true ABSA model (aspect-aware via [B-ASP] tags), not a generic sentiment classifier
+- TF-IDF baseline's architectural limitation (can't link sentiment to specific aspects) partially explains its lower F1
+- Single-annotator limitation acknowledged; inter-annotator agreement not computed
 
 ---
 

@@ -32,17 +32,14 @@ These points were debated across 3 rounds. The final resolutions are:
 
 ---
 
-## Priority 1: ABSA Stabilization (Days 1-3)
+## Priority 1: ABSA Stabilization -- COMPLETED (3 April 2026)
 
-### 1a. Fix Evaluation Protocol Mismatch
-**Problem:** DL model evaluated on 217 triplets, LR evaluated on a different 61-example test split. This is not apples-to-apples.
-**Fix:** Evaluate BOTH models on the exact same gold label set.
-
-### 1b. Annotate 217 Gold Labels
-Split among the team (~54 each for 4 people). Takes <1 hour per person. See `docs/ABSA_GOLD_LABELLING_GUIDE.md` for instructions.
-
-### 1c. Rerun Evaluation and Freeze
-Run `01_absa.ipynb` with human-corrected labels. Record final F1 scores. **Freeze the ABSA pipeline entirely.** No more tuning, no more model swapping.
+- [x] **Eval protocol fixed:** Both models evaluated on same 43 test-split triplets
+- [x] **Gold labels annotated:** 216 rows human-corrected, 13 marked `aspect_valid=False`
+- [x] **Sentence-level context:** NLTK `sent_tokenize` ±1 sentence, fixes DeBERTa truncation
+- [x] **Metrics finalized:** DL Macro F1 = **0.927**, LR = 0.314, Spearman rho = 0.478 (p=0.008)
+- [x] **ABSA pipeline FROZEN:** PyABSA APC is the canonical downstream model
+- [x] **Review scaffold exported:** `review_scaffold.parquet` (146,669 dense reviews) for Phase 2 coverage
 
 ---
 
