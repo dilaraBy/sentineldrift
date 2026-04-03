@@ -8,11 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
-import io
-import logging
-import os
 import re
-import sys
 import warnings
 from typing import Optional
 
@@ -441,17 +437,35 @@ def predict_batch(texts: list[str],
 
 
 @contextlib.contextmanager
-def _suppress_stdout():
-    """Suppress stdout to os.devnull. Used to silence PyABSA's print-based
-    warnings (e.g. 'reference sentiment does not exist') which use print()
-    rather than Python's logging module."""
-    with open(os.devnull, "w") as devnull:
-        old_stdout = sys.stdout
-        sys.stdout = devnull
-        try:
-            yield
-        finally:
-            sys.stdout = old_stdout
+def _suppress_pyabsa_output():
+    """Monkey-patch PyABSA's fprint/rprint to suppress print-based warnings.
+
+    PyABSA's fprint() is defined as ``def fprint(..., file=sys.stdout)`` --
+    the ``sys.stdout`` default is bound at **definition time**. Redirecting
+    sys.stdout at runtime therefore has NO effect. We must patch the function
+    references directly in the modules that import them.
+
+    Targets (from GPT 5.4 source trace on PyABSA 2.4.2):
+    - data_utils_for_inference.fprint  (the "reference sentiment" warning)
+    - sentiment_classifier.fprint / .rprint  (batch summary output)
+    """
+    import pyabsa.tasks.AspectPolarityClassification.dataset_utils.__lcf__.data_utils_for_inference as apc_inf
+    import pyabsa.tasks.AspectPolarityClassification.prediction.sentiment_classifier as apc_sc
+
+    old_inf_fprint = apc_inf.fprint
+    old_sc_fprint = apc_sc.fprint
+    old_sc_rprint = apc_sc.rprint
+
+    noop = lambda *a, **k: None
+    apc_inf.fprint = noop
+    apc_sc.fprint = noop
+    apc_sc.rprint = noop
+    try:
+        yield
+    finally:
+        apc_inf.fprint = old_inf_fprint
+        apc_sc.fprint = old_sc_fprint
+        apc_sc.rprint = old_sc_rprint
 
 
 def _predict_batch_pyabsa(
@@ -464,8 +478,7 @@ def _predict_batch_pyabsa(
     """GPU inference via PyABSA classifier.predict().
 
     Tries list-batched predict() first (much faster). If batching fails
-    (e.g. DeBERTa padding issues with transformers 5.x), falls back to
-    per-item inference automatically.
+    (e.g. DeBERTa padding issues), falls back to per-item automatically.
     """
     from tqdm import tqdm
 
@@ -511,21 +524,27 @@ def _predict_batch_pyabsa(
 
 def _smoke_test_batch(classifier, sample_inputs: list[str],
                       verbose: bool) -> bool:
-    """Test if classifier.predict() works with a list of strings."""
+    """Test if classifier.predict() works with a list of strings.
+
+    PyABSA returns list[dict] for list input (one dict per merged text group).
+    """
     if len(sample_inputs) < 2:
         return False
     try:
-        with _suppress_stdout():
+        with _suppress_pyabsa_output():
             raw = classifier.predict(sample_inputs, print_result=False)
-        # Verify we got results back
-        sents = raw.get("sentiment", [])
-        if len(sents) == len(sample_inputs):
-            if verbose:
-                print(f"Batched PyABSA predict() works. Using batch_size for speed.")
-            return True
+        # List input -> list[dict] return
+        if isinstance(raw, list) and len(raw) > 0 and isinstance(raw[0], dict):
+            total_preds = sum(len(r.get("sentiment", [])) for r in raw)
+            if total_preds >= len(sample_inputs):
+                if verbose:
+                    print(f"Batched PyABSA predict() works "
+                          f"({total_preds} predictions from "
+                          f"{len(sample_inputs)} inputs). Using batched mode.")
+                return True
         if verbose:
-            print(f"Batched predict() returned {len(sents)} results for "
-                  f"{len(sample_inputs)} inputs. Falling back to per-item.")
+            print("Batched predict() returned unexpected format. "
+                  "Falling back to per-item.")
         return False
     except Exception as e:
         if verbose:
@@ -542,7 +561,11 @@ def _run_batched_pyabsa(
     n_pairs: int,
     verbose: bool,
 ) -> list[dict]:
-    """Batched inference -- pass chunks of tagged strings to predict()."""
+    """Batched inference -- pass chunks of tagged strings to predict().
+
+    PyABSA returns list[dict] where each dict may contain multiple aspects
+    (due to merge_results). We flatten all predictions and map them back.
+    """
     from tqdm import tqdm
 
     all_rows: list[dict] = []
@@ -553,32 +576,45 @@ def _run_batched_pyabsa(
         batch_iter = tqdm(batch_iter, desc="PyABSA batched inference",
                           total=n_batches)
 
-    with torch.inference_mode():
+    with torch.inference_mode(), _suppress_pyabsa_output():
         for batch_idx in batch_iter:
             start = batch_idx * infer_batch_size
             end = min(start + infer_batch_size, n_pairs)
             batch_tagged = tagged_inputs[start:end]
             batch_mapping = mapping[start:end]
-            batch_n = end - start
 
             try:
-                with _suppress_stdout():
-                    raw = classifier.predict(batch_tagged, print_result=False)
-                parsed = _normalize_pyabsa_output(raw, expected_n=batch_n)
+                raw = classifier.predict(batch_tagged, print_result=False)
+                # raw is list[dict], each dict may have multiple aspects
+                flat_preds: list[dict] = []
+                if isinstance(raw, list):
+                    for r in raw:
+                        n_asp = len(r.get("sentiment", []))
+                        parsed = _normalize_pyabsa_output(r, expected_n=n_asp)
+                        flat_preds.extend(parsed)
+                else:
+                    # Single dict (shouldn't happen but be safe)
+                    n_asp = len(raw.get("sentiment", []))
+                    parsed = _normalize_pyabsa_output(raw, expected_n=n_asp)
+                    flat_preds.extend(parsed)
             except Exception:
-                # If a batch fails, fill with neutral defaults
-                parsed = [
+                flat_preds = [
                     {"label": "neutral", "confidence": 0.0,
                      "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0}
-                ] * batch_n
+                ] * len(batch_tagged)
 
-            for i, (p, meta) in enumerate(zip(parsed, batch_mapping)):
+            # Pad if merge_results caused fewer predictions than inputs
+            while len(flat_preds) < len(batch_mapping):
+                flat_preds.append(
+                    {"label": "neutral", "confidence": 0.0,
+                     "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0}
+                )
+
+            for p, meta in zip(flat_preds[:len(batch_mapping)], batch_mapping):
                 is_error = p["confidence"] == 0.0 and p["label"] == "neutral"
-                text_idx = meta["text_idx"]
-                hit = meta["hit"]
                 row = {
-                    "canonical_aspect": hit["aspect"],
-                    "keyword": hit["keyword"],
+                    "canonical_aspect": meta["hit"]["aspect"],
+                    "keyword": meta["hit"]["keyword"],
                     "sentiment_label": p["label"],
                     "sentiment_score": p["p_pos"] - p["p_neg"],
                     "confidence": p["confidence"],
@@ -588,7 +624,7 @@ def _run_batched_pyabsa(
                     "source_model": "pyabsa_apc_error" if is_error else "pyabsa_apc",
                 }
                 if review_metadata is not None:
-                    meta_row = review_metadata.iloc[text_idx]
+                    meta_row = review_metadata.iloc[meta["text_idx"]]
                     for col in review_metadata.columns:
                         row[col] = meta_row[col]
                 all_rows.append(row)
@@ -614,15 +650,14 @@ def _run_per_item_pyabsa(
         pair_iter = tqdm(pair_iter, desc="PyABSA APC inference (per-item)",
                          total=n_pairs)
 
-    with torch.inference_mode():
+    with torch.inference_mode(), _suppress_pyabsa_output():
         for idx in pair_iter:
             tagged = tagged_inputs[idx]
             meta = mapping[idx]
             is_error = False
 
             try:
-                with _suppress_stdout():
-                    raw = classifier.predict(tagged, print_result=False)
+                raw = classifier.predict(tagged, print_result=False)
                 parsed = _normalize_pyabsa_output(raw, expected_n=1)
                 p = parsed[0]
             except Exception:
@@ -632,12 +667,9 @@ def _run_per_item_pyabsa(
                 }
                 is_error = True
 
-            text_idx = meta["text_idx"]
-            hit = meta["hit"]
-
             row = {
-                "canonical_aspect": hit["aspect"],
-                "keyword": hit["keyword"],
+                "canonical_aspect": meta["hit"]["aspect"],
+                "keyword": meta["hit"]["keyword"],
                 "sentiment_label": p["label"],
                 "sentiment_score": p["p_pos"] - p["p_neg"],
                 "confidence": p["confidence"],
@@ -647,7 +679,7 @@ def _run_per_item_pyabsa(
                 "source_model": "pyabsa_apc_error" if is_error else "pyabsa_apc",
             }
             if review_metadata is not None:
-                meta_row = review_metadata.iloc[text_idx]
+                meta_row = review_metadata.iloc[meta["text_idx"]]
                 for col in review_metadata.columns:
                     row[col] = meta_row[col]
             all_rows.append(row)
