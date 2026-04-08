@@ -64,6 +64,9 @@ data/**/*.jsonl
 !data/processed/review_scaffold.parquet
 !data/processed/drift_scores.csv
 !data/processed/product_density.csv
+!data/timeseries/aspect_sentiment_monthly.parquet
+!data/timeseries/star_rating_monthly.parquet
+!data/timeseries/aggregation_metadata.json
 
 # Alex's personal AIDL workspace — local only, never committed
 AIDL-WM9B7-DeepLearning/

@@ -54,8 +54,8 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 ```
 Phase 0: EDA & Cleaning .............. DONE  (00_eda.ipynb)
 Phase 1: ABSA ........................ DONE  (01_absa.ipynb)
-Phase 2: Temporal Aggregation ........ NEXT  (02_aggregation.ipynb)
-Phase 3: Drift Detection ............. TODO  (03_drift_detection.ipynb)
+Phase 2: Temporal Aggregation ........ DONE  (02_aggregation.ipynb)
+Phase 3: Drift Detection ............. NEXT  (03_drift_detection.ipynb)
 Phase 4: Attribution ................. TODO  (04_explainability.ipynb)
 Phase 5: Dashboard + Presentation .... TODO
 ```
@@ -102,13 +102,13 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Goal:** Build multivariate time series per product. These become the input sequences for the LSTM-AE and the comparable series for PELT/CUSUM.
 
 **Tasks:**
-- [ ] Group by `parent_asin` + 30-day window
-- [ ] Compute per window: mean sentiment, std, review count, per-aspect means, verified purchase ratio
-- [ ] Build TWO signal sets: (a) raw star ratings, (b) PyABSA aspect scores
-- [ ] Interpolate single-month gaps (linear). Mask gaps >2 months -- do NOT interpolate
-- [ ] Z-score normalize per feature, per product (NOT globally)
-- [ ] Output to `data/timeseries/`
-- [ ] Spot-check 3-5 products against raw data
+- [x] Group by `parent_asin` + calendar month (not 30-day windows)
+- [x] Compute per month: raw mean sentiment, mention count, review count, verified ratio per aspect
+- [x] Build TWO signal sets: (a) PyABSA aspect scores with shrinkage+MAD, (b) star ratings baseline
+- [x] Shrinkage (k=5) for sparse months: n=0 masked, n=1-2 shrunk, n>=3 raw
+- [x] Median/MAD normalize per product per aspect (MAD floor=0.1, NOT z-score)
+- [x] Output to `data/timeseries/` (328 eligible products with 24+ months)
+- [x] QC: shrinkage scatter, coverage heatmaps, case study timelines, control ASIN selected
 
 **Why it matters:** The LSTM-AE needs fixed-length multivariate sequences. PELT and CUSUM need comparable univariate/multivariate series. Both consume what this phase produces.
 
