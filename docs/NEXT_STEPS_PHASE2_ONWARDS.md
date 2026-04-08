@@ -37,7 +37,7 @@ These points were debated across 3 rounds. The final resolutions are:
 - [x] **Eval protocol fixed:** Both models evaluated on same 43 test-split triplets
 - [x] **Gold labels annotated:** 216 rows human-corrected, 13 marked `aspect_valid=False`
 - [x] **Sentence-level context:** NLTK `sent_tokenize` ±1 sentence, fixes DeBERTa truncation
-- [x] **Metrics finalized:** DL Macro F1 = **0.927**, LR = 0.314, Spearman rho = 0.478 (p=0.008)
+- [x] **Metrics finalized:** DL CV Macro F1 = **0.883** [0.826, 0.934], LR CV = 0.275. McNemar p < 0.001. (5-fold StratifiedGroupKFold, n=203)
 - [x] **ABSA pipeline FROZEN:** PyABSA APC is the canonical downstream model
 - [x] **Review scaffold exported:** `review_scaffold.parquet` (146,669 dense reviews) for Phase 2 coverage
 

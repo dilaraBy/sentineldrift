@@ -1,6 +1,6 @@
 # Phase 1: Aspect-Based Sentiment Analysis (ABSA) -- Team Guide
 
-> Last updated: 3 April 2026
+> Last updated: 8 April 2026
 > Author: Alex (M1 Data Lead)
 > Reviewed by: Claude Opus 4.6, GPT 5.4, Gemini 3.1 Pro
 
@@ -14,10 +14,10 @@ Two models are compared:
 
 | Model | Type | Macro F1 | Notes |
 |-------|------|----------|-------|
-| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | **0.927** | Zero-shot, sentence-level context, CUDA batched |
-| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.314 | Trained on star-rating proxy labels |
+| **PyABSA APC** (DL) | FAST-LSA-T-V2 on DeBERTa-v3-base | **0.883** | Zero-shot, sentence-level context, CUDA batched |
+| **TF-IDF + Logistic Regression** (ML) | Word+char n-grams, one-hot aspect | 0.275 | 4-class (none/pos/neg/neu), class_weight=balanced |
 
-**Status (3 April 2026):** PyABSA APC running on CUDA (RTX 5070 Ti) with sentence-level context extraction (NLTK ±1 sentence). Both models evaluated on the **same 43 test-split triplets** with **human-corrected labels** (216 rows reviewed, 13 marked aspect_valid=False, 203 valid). DL significantly outperforms ML baseline. Spearman rho = 0.478 (p=0.008).
+**Status (8 April 2026):** Primary evaluation uses **5-fold StratifiedGroupKFold CV** on all 203 valid gold triplets (126 reviews), grouped by review_pk. DL Macro F1 = **0.883** [0.826, 0.934], LR Macro F1 = 0.275 [0.219, 0.332]. McNemar p < 0.001 (models significantly different). DL significantly outperforms ML baseline. Temporal holdout (n=43) retained in notebook Appendix A as secondary check.
 
 ---
 
@@ -85,37 +85,46 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 
 ### What was done
 
-- 130 reviews were sampled and "labelled" using **star-rating proxies**:
-  - 1--2 stars -> negative
-  - 3 stars -> neutral
-  - 4--5 stars -> positive
-- Both models were evaluated against these proxy labels
-- Per-aspect F1, macro F1, Spearman correlation with star rating were computed
+- 216 gold labels human-reviewed (3 April 2026), 13 marked `aspect_valid=False`, 203 valid
+- **Primary evaluation (April 8 update):** Stratified Grouped 5-fold CV on all 203 valid gold triplets
+  - Grouped by `review_pk` (prevents leakage from multi-aspect reviews)
+  - Stratified by aspect+sentiment combination
+  - Both models evaluated on exact same test instances per fold
+  - Review-grouped bootstrap CIs (n=2000) and McNemar's test for significance
+- **Secondary evaluation:** Temporal holdout (train TF-IDF on val/2022, test both on 2023, n=43) -- retained as robustness check
 
-### Results at a glance
+### Primary results: 5-fold cross-validated (n=203)
+
+| Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
+|--------|-----------------|-----------------|
+| CV Macro F1 | **0.883** [0.826, 0.934] | 0.275 [0.219, 0.332] |
+| CV Weighted F1 | **0.906** [0.860, 0.949] | 0.368 [0.298, 0.442] |
+| McNemar p-value | < 0.001 (significant) | -- |
+| Eval set | 203 gold triplets (126 reviews) | 203 (same) |
+
+> 5-fold `StratifiedGroupKFold` with review-grouped bootstrap CIs (n=2000). No review appears in both train and test within the same fold.
+
+### Secondary results: temporal holdout (n=43, underpowered)
 
 | Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
 |--------|-----------------|-----------------|
 | Macro F1 | **0.927** | 0.314 |
 | Spearman rho | 0.478 (p=0.008) | -- |
-| Eval set | 43 human-corrected test triplets | 43 (same split) |
-| Labels | Human-corrected (not proxy) | Human-corrected (not proxy) |
+| Eval set | 43 test-split triplets | 43 (same) |
 
-> **Note:** 216 gold labels human-reviewed, 13 marked aspect_valid=False (false-positive detections), 203 valid. Eval uses test-split only (43 triplets). Some aspects have low test support -- per-aspect F1 should be interpreted with caution. DL clearly outperforms ML baseline on human-corrected labels.
+> **Caveat:** The temporal holdout has only 43 test triplets. Five aspects have fewer than 5 samples (camera=1, connectivity=1). A single misclassification swings Macro F1 by ~11%. This result is directionally valid but should not be the primary reported metric.
 
-**Per-aspect F1 (DL / ML) -- human-corrected labels:**
+### Why we switched from temporal holdout to k-fold CV (multi-model consensus)
 
-| Aspect | DL F1 | ML F1 | DL Wins? |
-|--------|-------|-------|----------|
-| audio | 0.444 | 0.333 | Yes |
-| battery | **1.000** | 0.262 | Yes |
-| build | 0.667 | 0.000 | Yes |
-| camera | 0.333 | 0.000 | Yes |
-| charging | 0.667 | 0.000 | Yes |
-| connectivity | NaN | NaN | -- (no test instances) |
-| display | 0.667 | 0.250 | Yes |
-| performance | 0.667 | 0.333 | Yes |
-| software | 0.667 | 0.000 | Yes |
+**Problem:** The temporal split (val=2022, test=2023) of gold labels created an extremely sparse test set. Camera and connectivity had 1 sample each, making per-aspect F1 meaningless for those aspects.
+
+**Solution:** StratifiedGroupKFold CV on all 203 gold triplets. This is methodologically correct because:
+- ABSA is a text classification task, not a time-series task -- temporal ordering serves no purpose
+- PyABSA is zero-shot (never trained on our data) -- the split does not affect its predictions
+- TF-IDF+LR trains on each fold's training portion independently
+- The temporal split matters only for the LSTM-AE drift detector (Phase 3), which operates on aggregated monthly time series, not individual reviews
+
+**Consensus:** Claude Opus 4.6, GPT 5.4, and Gemini 3.1 Pro all independently recommended this design (April 8 2026).
 
 ---
 
@@ -126,8 +135,10 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 | DL predictions | `results/absa/dl_predictions.csv` | Long-format: one row per (review, aspect) with sentiment |
 | LR predictions | `results/absa/lr_predictions.csv` | Same format for TF-IDF+LR |
 | Metrics | `results/absa/metrics.json` | Per-aspect F1, macro F1, Spearman for both models |
-| Confusion matrices | `results/absa/dl_confusion_matrix.png`, `lr_confusion_matrix.png` | Visual |
-| Model comparison | `results/absa/model_comparison.png` | Side-by-side bar chart |
+| Confusion matrices (temporal) | `results/absa/dl_confusion_matrix.png`, `lr_confusion_matrix.png` | Secondary (n=43) |
+| Confusion matrices (CV) | `results/absa/cv_confusion_matrices.png` | Primary (n=203) |
+| Model comparison (temporal) | `results/absa/model_comparison.png` | Side-by-side bar chart (n=43) |
+| Model comparison (CV) | `results/absa/cv_model_comparison.png` | Side-by-side bar chart (n=203) |
 | Case study coverage | `results/absa/case_study_coverage.png` | Temporal coverage of 5 ASINs |
 | Gold label dist | `results/absa/gold_label_distribution.png` | Label balance |
 | TF-IDF+LR model | `models/absa/tfidf_lr/` | clf.joblib, tfidf_word.joblib, tfidf_char.joblib, config.json |
@@ -147,7 +158,7 @@ Each aspect has a curated synonym list used for regex-based detection (longest-m
 **Remaining limitations:**
 - Single annotator (no inter-annotator agreement computed due to deadline)
 - Test support is thin for some aspects: camera (1), connectivity (0 after filtering), build (2), software (2)
-- Aspect detection recall not formally measured (classification accuracy is 0.927, but missed aspects are not counted)
+- Aspect detection recall not formally measured (classification F1 is 0.883 CV, but missed aspects are not counted)
 
 Detailed annotation process and column definitions are in `docs/ABSA_GOLD_LABELLING_GUIDE.md`.
 
@@ -246,7 +257,7 @@ Each CSV row represents one (review, aspect) prediction:
 ## 11. Known Limitations
 
 1. **Single annotator** -- labels corrected by one reviewer; inter-annotator agreement not computed
-2. **PyABSA is zero-shot** -- trained on restaurant/laptop data, not smartphones; yet achieves 0.927 F1
+2. **PyABSA is zero-shot** -- trained on restaurant/laptop data, not smartphones; yet achieves 0.883 CV Macro F1
 3. **Aspect detection recall unmeasured** -- classification accuracy is high but missed aspects are a blind spot
 4. **Noisy synonyms** -- generic words like "fast", "slow", "app", "design" may trigger false positives
 5. **First mention only** -- if a review mentions "battery" three times with different sentiments, only the first is kept

@@ -28,7 +28,7 @@ Both branches implement Phase 1 (Aspect-Based Sentiment Analysis) independently.
 | **Source Modules** | Fully implemented `pyabsa_runner.py` (359 lines) + `tfidf_baseline.py` (335 lines) | Stubs with `NotImplementedError`; all logic lives in notebook |
 | **Model Artifacts** | Saved: TF-IDF+LR to `models/absa/tfidf_lr/` with SHA256 integrity, PyABSA checkpoints via Git LFS | Saved: `tfidf_lr_asc.joblib` (2.9 MB sklearn pipeline) |
 | **Results** | `results/absa/metrics.json` + 5 PNGs | 3 PNGs (data overview, confusion matrix, model comparison) |
-| **DL Macro F1** | **0.927** (PyABSA APC, 43 test triplets, human-corrected labels) | Not yet computed |
+| **DL Macro F1** | **0.883** CV (PyABSA APC, 203 gold triplets, 5-fold CV) | Not yet computed |
 | **ML Macro F1** | 0.314 (43 test triplets, human-corrected labels) | ~0.34 (val set during grid search) |
 
 ---
@@ -134,13 +134,13 @@ Our synonym dictionary has more entries per aspect and uses longest-match-first 
 | ATEPC joint extraction | Dilara | Too complex for deadline; synonym dict is sufficient |
 | Qwen2.5-7B via Ollama | Dilara | Not worth pipeline complexity; useful only for pre-annotation |
 | Fingerprint as 10th aspect | Dilara | Insufficient coverage in data |
-| 400+ label expansion | Dilara | 216 labels with human correction achieved 0.927 F1 |
+| 400+ label expansion | Dilara | 216 labels with human correction achieved 0.883 CV F1 |
 
 ### Final Phase 1 Metrics (human-corrected labels)
 
 | Metric | DL (PyABSA APC) | ML (TF-IDF+LR) |
 |--------|-----------------|-----------------|
-| Macro F1 | **0.927** | 0.314 |
+| CV Macro F1 | **0.883** [0.826, 0.934] | 0.275 [0.219, 0.332] |
 | Spearman rho | 0.478 (p=0.008) | -- |
 | Eval set | 43 test triplets | 43 (same) |
 

@@ -1,34 +1,51 @@
 {
-  "dl_macro_f1": 0.9267019400352733,
-  "lr_macro_f1": 0.3141,
-  "dl_per_aspect_f1": {
-    "audio": 0.4444,
-    "battery": 1.0,
-    "build": 0.6667,
-    "camera": 0.3333,
-    "charging": 0.6667,
-    "connectivity": NaN,
-    "display": 0.6667,
-    "performance": 0.6667,
-    "software": 0.6667
+  "primary_eval": "stratified_grouped_5fold_cv",
+  "cv_n_triplets": 203,
+  "cv_n_reviews": 126,
+  "cv_n_folds": 5,
+  "cv_dl_macro_f1": 0.8834,
+  "cv_dl_weighted_f1": 0.906,
+  "cv_dl_macro_f1_ci_95": [
+    0.8258,
+    0.9341
+  ],
+  "cv_dl_weighted_f1_ci_95": [
+    0.8602,
+    0.9492
+  ],
+  "cv_lr_macro_f1": 0.2754,
+  "cv_lr_weighted_f1": 0.368,
+  "cv_lr_macro_f1_ci_95": [
+    0.2189,
+    0.3316
+  ],
+  "cv_lr_weighted_f1_ci_95": [
+    0.2977,
+    0.4416
+  ],
+  "cv_dl_per_aspect_f1": {
+    "audio": 0.6041,
+    "battery": 0.9522,
+    "build": 1.0,
+    "camera": 0.5231,
+    "charging": 0.9175,
+    "connectivity": 0.6667,
+    "display": 0.9203,
+    "performance": 0.8495,
+    "software": 0.754
   },
-  "lr_per_aspect_f1": {
-    "audio": 0.3333,
-    "battery": 0.2619,
+  "cv_lr_per_aspect_f1": {
+    "audio": 0.1449,
+    "battery": 0.3662,
     "build": 0.0,
     "camera": 0.0,
     "charging": 0.0,
-    "connectivity": NaN,
-    "display": 0.25,
-    "performance": 0.3333,
+    "connectivity": 0.0,
+    "display": 0.2587,
+    "performance": 0.125,
     "software": 0.0
   },
-  "dl_spearman": {
-    "rho": 0.47792360281059754,
-    "p": 0.007560152329243763
-  },
+  "mcnemar_p": 0.0,
   "winner": "DL",
-  "eval_scope": "test_split_only",
-  "n_eval_triplets": 43,
   "labels_are_proxy": false
 }

@@ -16,7 +16,7 @@
 | Val split (for LR tuning) | 172 raw |
 | Source model | All from `pyabsa_apc` |
 
-**Result:** With human-corrected labels, PyABSA APC achieves Macro F1 = **0.927** on 43 test triplets.
+**Result:** With human-corrected labels, PyABSA APC achieves CV Macro F1 = **0.883** [0.826, 0.934] on 203 gold triplets (5-fold StratifiedGroupKFold). Temporal holdout on 43 test triplets yielded 0.927 (secondary check).
 
 ---
 
