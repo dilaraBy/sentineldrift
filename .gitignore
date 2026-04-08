@@ -57,6 +57,14 @@ data/**/*.csv
 data/**/*.json
 data/**/*.jsonl
 
+# EXCEPTIONS: Small essential files tracked for team access
+# (Team members without GPU cannot regenerate Phase 1 outputs)
+!data/labels/absa_gold_labels.csv
+!data/processed/review_aspect_sentiment.parquet
+!data/processed/review_scaffold.parquet
+!data/processed/drift_scores.csv
+!data/processed/product_density.csv
+
 # Alex's personal AIDL workspace — local only, never committed
 AIDL-WM9B7-DeepLearning/
 
