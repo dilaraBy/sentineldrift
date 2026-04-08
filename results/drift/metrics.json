@@ -1,0 +1,74 @@
+{
+  "phase": "Phase 3 - Drift Detection",
+  "comparison": [
+    {
+      "Method": "LSTM-AE",
+      "Recall": 0.46,
+      "Mean Delay": 0.41304347826086957,
+      "Mean Events/Product": 8.01
+    },
+    {
+      "Method": "PELT",
+      "Recall": 0.225,
+      "Mean Delay": 0.4888888888888889,
+      "Mean Events/Product": 1.165
+    },
+    {
+      "Method": "CUSUM",
+      "Recall": 0.625,
+      "Mean Delay": 0.952,
+      "Mean Events/Product": 5.41
+    },
+    {
+      "Method": "Star Rating",
+      "Recall": 0.025,
+      "Mean Delay": 0.6,
+      "Mean Events/Product": 0.44
+    }
+  ],
+  "by_drift_type": [
+    {
+      "Drift Type": "step",
+      "LSTM-AE": 0.4782608695652174,
+      "PELT": 0.2391304347826087,
+      "CUSUM": 0.7391304347826086,
+      "Star Rating": 0.0
+    },
+    {
+      "Drift Type": "gradual",
+      "LSTM-AE": 0.3617021276595745,
+      "PELT": 0.2127659574468085,
+      "CUSUM": 0.5106382978723404,
+      "Star Rating": 0.0
+    },
+    {
+      "Drift Type": "transient",
+      "LSTM-AE": 0.5,
+      "PELT": 0.12,
+      "CUSUM": 0.42,
+      "Star Rating": 0.04
+    },
+    {
+      "Drift Type": "multi_aspect",
+      "LSTM-AE": 0.49122807017543857,
+      "PELT": 0.3157894736842105,
+      "CUSUM": 0.8070175438596491,
+      "Star Rating": 0.05263157894736842
+    }
+  ],
+  "lstm_ae": {
+    "hidden_dim": 32,
+    "latent_dim": 8,
+    "seq_len": 6,
+    "n_seeds": 3,
+    "best_val_loss": 0.8940303735435009,
+    "threshold": 1.9971942424774178,
+    "anomaly_rate_drift": 0.1885593220338983,
+    "anomaly_rate_normal": 0.13419618528610355
+  },
+  "n_synthetic_cases": 200,
+  "n_normal_train": 158,
+  "n_normal_val": 34,
+  "n_normal_test": 34,
+  "n_drift_products": 102
+}

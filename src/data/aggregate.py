@@ -296,6 +296,104 @@ def normalize_mad(
     return grid
 
 
+def normalize_mad_reference(
+    grid_df: pd.DataFrame,
+    n_baseline: int = 12,
+    min_baseline: int = 6,
+    mad_floor: float = 0.1,
+) -> pd.DataFrame:
+    """Reference-window MAD normalization for drift detection.
+
+    Fits median/MAD on the FIRST n_baseline observed post-warm-up months
+    per product-aspect. This avoids the full-timeline normalization problem
+    where drift periods inflate MAD and compress the drift signal.
+
+    Multi-model consensus (Round 3): full-timeline MAD compresses drift
+    by up to 5x. Reference-window preserves the signal.
+
+    Parameters
+    ----------
+    grid_df : DataFrame with shrunk_score, mention_count, is_warmup columns.
+        Must already have normalize_mad() applied (for norm_score column).
+    n_baseline : Number of first observed months to use as baseline.
+    min_baseline : Minimum observed months required. Products with fewer
+        get baseline_sufficient=False.
+    mad_floor : Minimum MAD (below this, MAD=1.0).
+    """
+    grid = grid_df.copy()
+    if "is_warmup" not in grid.columns:
+        grid = flag_warmup(grid)
+
+    # For each product-aspect, find the first n_baseline observed post-warm-up months
+    observed = grid[
+        (~grid["is_warmup"])
+        & (grid["mention_count"] > 0)
+        & grid["shrunk_score"].notna()
+    ].copy()
+
+    # Rank observed months by time within each product-aspect
+    observed["_obs_rank"] = observed.groupby(
+        ["parent_asin", "canonical_aspect"]
+    )["year_month"].rank(method="dense").astype(int)
+
+    # Keep only the first n_baseline observed months
+    baseline = observed[observed["_obs_rank"] <= n_baseline].copy()
+
+    # Compute baseline median per product-aspect
+    ref_medians = (
+        baseline
+        .groupby(["parent_asin", "canonical_aspect"], as_index=False)
+        .agg(
+            ref_median=("shrunk_score", "median"),
+            ref_n_baseline=("shrunk_score", "size"),
+        )
+    )
+
+    grid = grid.merge(
+        ref_medians, on=["parent_asin", "canonical_aspect"], how="left"
+    )
+
+    # Compute baseline MAD
+    baseline_with_med = baseline.merge(
+        ref_medians[["parent_asin", "canonical_aspect", "ref_median"]],
+        on=["parent_asin", "canonical_aspect"], how="left",
+    )
+    baseline_with_med["_ref_abs_dev"] = (
+        baseline_with_med["shrunk_score"] - baseline_with_med["ref_median"]
+    ).abs()
+
+    ref_mads = (
+        baseline_with_med
+        .groupby(["parent_asin", "canonical_aspect"], as_index=False)
+        .agg(ref_mad=("_ref_abs_dev", "median"))
+    )
+    ref_mads["ref_mad"] = ref_mads["ref_mad"] * 1.4826  # normal consistency
+
+    grid = grid.merge(
+        ref_mads, on=["parent_asin", "canonical_aspect"], how="left"
+    )
+
+    # MAD floor
+    grid["ref_mad"] = np.where(
+        grid["ref_mad"] < mad_floor, 1.0, grid["ref_mad"]
+    )
+
+    # Baseline sufficiency flag
+    grid["baseline_sufficient"] = grid["ref_n_baseline"] >= min_baseline
+
+    # Normalize using reference window
+    grid["norm_score_ref"] = np.where(
+        grid["shrunk_score"].isna() | ~grid["baseline_sufficient"],
+        np.nan,
+        (grid["shrunk_score"] - grid["ref_median"]) / grid["ref_mad"],
+    )
+
+    # Clip for LSTM safety
+    grid["norm_score_ref"] = grid["norm_score_ref"].clip(-5.0, 5.0)
+
+    return grid
+
+
 def build_star_rating_baseline(scaffold_df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate scaffold star ratings to monthly product timeline.
 

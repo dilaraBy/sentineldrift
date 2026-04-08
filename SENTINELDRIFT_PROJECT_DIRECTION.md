@@ -55,7 +55,7 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 Phase 0: EDA & Cleaning .............. DONE  (00_eda.ipynb)
 Phase 1: ABSA ........................ DONE  (01_absa.ipynb)
 Phase 2: Temporal Aggregation ........ DONE  (02_aggregation.ipynb)
-Phase 3: Drift Detection ............. NEXT  (03_drift_detection.ipynb)
+Phase 3: Drift Detection ............. DONE  (03_drift_detection.ipynb)
 Phase 4: Attribution ................. TODO  (04_explainability.ipynb)
 Phase 5: Dashboard + Presentation .... TODO
 ```
@@ -126,18 +126,18 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Goal:** Detect sentiment drift using the LSTM-Autoencoder as the primary DL detector, and compare against statistical baselines (PELT, CUSUM). This comparison is the centrepiece of the project.
 
 **Tasks:**
-- [ ] Build sliding window sequences from Phase 2 aspect-sentiment time series for LSTM-AE input
-- [ ] Implement LSTM-AE in `src/drift/lstm_ae.py`: encoder (2-layer LSTM, hidden=64, dropout=0.2) → 32-dim latent → decoder (mirror)
-- [ ] Train LSTM-AE on NORMAL data only -- if a product is already drifting during training, the AE learns drift as "normal"
-- [ ] Train with MSE reconstruction loss. Fit distribution to training reconstruction errors, set threshold (e.g. 95th percentile)
-- [ ] Log per-dimension reconstruction errors -- this tells you which aspect the AE struggled to reconstruct (feeds Phase 4)
-- [ ] Implement PELT via `ruptures` (CostRank, nonparametric) in `src/drift/pelt.py`
-- [ ] Implement CUSUM in `src/drift/cusum.py` as sequential baseline
-- [ ] Validate all three methods on synthetic signals first (ruptures has built-in generators)
-- [ ] Tune LSTM-AE window length, hidden size, and anomaly threshold on validation set
-- [ ] Tune PELT penalty and CUSUM threshold/drift parameters on same validation products
-- [ ] Build comparison table: LSTM-AE vs PELT vs CUSUM -- precision, recall, F1, detection delay, agreement/disagreement
-- [ ] Inspect disagreement cases with aspect deltas and sample reviews
+- [x] Build sliding window sequences [6, 18] (9 norm_scores + 9 masks) from Phase 2 time series
+- [x] Implement LSTM-AE in `src/drift/lstm_ae.py`: 1-layer LSTM (hidden=32) → 8-dim latent → decoder (mirror)
+- [x] Train on drift=False products only (226 products, 70/15/15 split) with masked MSE loss
+- [x] Threshold tuned on synthetic validation; anomaly scoring = max over last 3 timesteps
+- [x] Implement PELT via `ruptures` (CostRank, per-aspect, min_size=3) in `src/drift/pelt.py`
+- [x] Implement CUSUM (two-sided, per-aspect, cooldown=2) in `src/drift/cusum.py`
+- [x] Semi-synthetic benchmark: 200 cases with 4 drift types, observable injection
+- [x] CUSUM h tuned via grid search {3,4,5}; PELT beta=2.0; LSTM-AE threshold tuned on synthetic val
+- [x] Comparison: CUSUM 62.5% recall, LSTM-AE 46.0%, PELT 22.5%, Star Rating 2.5%
+- [x] LSTM-AE wins on transient detection (50% vs 42%) and fastest delay (0.41 months)
+- [x] CUSUM best overall — per-aspect cumulative monitoring matches persistent drift structure
+- [x] Trinity plots for case studies (Nexus 6P + control), disagreement analysis
 
 **The "money comparison":** Where does the LSTM-AE detect drift that PELT/CUSUM miss? Where are the statistical baselines cleaner? This is the critical evaluation the rubric rewards.
 
@@ -198,7 +198,7 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 |-----------|--------|--------|
 | ABSA (PyABSA) | Per-aspect F1 | **0.883 CV achieved** [0.826, 0.934] (5-fold CV, no fine-tuning needed) |
 | ABSA baseline | TF-IDF+LR same metrics | 0.314 (DL advantage confirmed: +61.3pp) |
-| LSTM-AE | Precision/Recall/F1 on synthetic + real | Compare against PELT/CUSUM |
+| LSTM-AE | Recall on 200 semi-synthetic cases | 46.0% (CUSUM 62.5%, PELT 22.5%) — honest comparison |
 | PELT | Precision/Recall/F1 on synthetic | Statistical baseline |
 | CUSUM | Same + detection delay | Sequential baseline |
 | Overall | Qualitative case studies | 5-10 products validated against known events |
