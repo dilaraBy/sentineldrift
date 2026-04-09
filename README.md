@@ -35,14 +35,54 @@ sentineldrift/
 
 ## Setup
 
-> **Workstation note:** Anaconda is pre-installed. Direct `pip` is blocked by Group Policy — use `python -m pip` or `conda run` as shown below.
+> **Workstation note:** Anaconda is pre-installed. Direct `pip` is blocked by Group Policy — use `python -m pip` or `conda run` as shown below. See `workstation.md` for full details.
 
-### 1. Create and activate the environment
+### Option A: Automated setup (recommended)
 
-```bash
-conda create -n sentineldrift python=3.11 -y
-conda activate sentineldrift
+```powershell
+powershell -ExecutionPolicy Bypass -File setup_env.ps1
 ```
+
+This creates the conda environment, installs PyTorch with CUDA 12.8, downloads NLTK data, and verifies GPU + imports.
+
+### Option B: Manual setup
+
+**1. Create the environment from `environment.yml`:**
+
+```powershell
+conda env create -f environment.yml
+```
+
+> If `conda create` fails with permission errors, redirect cache to your user space first:
+> ```powershell
+> conda config --add pkgs_dirs C:\Users\<your_username>\.conda\pkgs
+> conda config --add envs_dirs C:\Users\<your_username>\.conda\envs
+> ```
+
+**2. Install PyTorch with CUDA 12.8 (required for RTX PRO 5000 / Blackwell):**
+
+```powershell
+conda run -n sentineldrift python -m pip install torch torchvision torchaudio `
+    --index-url https://download.pytorch.org/whl/cu128 `
+    --extra-index-url https://pypi.org/simple
+```
+
+> PyTorch is not in `environment.yml` because the custom `--index-url` would break pip resolution for other packages. This step is mandatory.
+
+**3. Download NLTK data:**
+
+```powershell
+conda run -n sentineldrift python -c "import nltk; nltk.download('punkt_tab')"
+```
+
+**4. Verify GPU and imports:**
+
+```powershell
+conda run -n sentineldrift python -c "import torch; print(torch.__version__, torch.version.cuda); print('GPU:', torch.cuda.get_device_name(0))"
+conda run -n sentineldrift python -c "import torch, transformers, pyabsa, streamlit; print('All imports OK')"
+```
+
+### Activating the environment
 
 If `conda activate` leaves you on base Python in VS Code PowerShell, run the hook manually each session:
 
@@ -51,33 +91,15 @@ If `conda activate` leaves you on base Python in VS Code PowerShell, run the hoo
 conda activate sentineldrift
 ```
 
-Or use `conda run` to bypass activation entirely (see steps below).
+Or bypass activation entirely with `conda run -n sentineldrift <command>`.
 
-> If `conda create` fails with permission errors, redirect cache to your user space first:
-> ```bash
-> conda config --add pkgs_dirs C:\Users\<your_username>\.conda\pkgs
-> conda config --add envs_dirs C:\Users\<your_username>\.conda\envs
-> ```
-
-### 2. Install packages
-
-```bash
-conda run -n sentineldrift python -m pip install -r requirements.txt
-```
-
-### 3. Sanity check
-
-```bash
-conda run -n sentineldrift python -c "import torch, transformers, pyabsa, streamlit; print('All imports OK')"
-```
-
-### 4. Launch Jupyter
+### Launch Jupyter
 
 In Anaconda Navigator: **Home tab → select `sentineldrift` from the "Applications on" dropdown → Launch Jupyter Notebook.**
 
 Or from the terminal:
 
-```bash
+```powershell
 conda run -n sentineldrift jupyter notebook
 ```
 
