@@ -12,6 +12,30 @@
 $ErrorActionPreference = "Stop"
 $EnvName = "sentineldrift"
 
+function Invoke-CondaPythonScript {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Code,
+
+        [Parameter(Mandatory = $true)]
+        [string]$StepName
+    )
+
+    $tmpScript = Join-Path $env:TEMP ("sentineldrift_" + [guid]::NewGuid().ToString("N") + ".py")
+
+    try {
+        Set-Content -Path $tmpScript -Value $Code -Encoding UTF8
+        conda run -n $EnvName python $tmpScript
+
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "ERROR: $StepName failed. Check output above." -ForegroundColor Red
+            exit 1
+        }
+    } finally {
+        Remove-Item $tmpScript -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Host "`n=== SentinelDrift Environment Setup ===" -ForegroundColor Cyan
 
 # ---------------------------------------------------------------
@@ -53,6 +77,7 @@ Write-Host "`n[2/5] Installing PyTorch (cu128 for Blackwell sm_120)..." -Foregro
 
 conda run -n $EnvName python -m pip install `
     torch torchvision torchaudio `
+    --upgrade --force-reinstall `
     --index-url https://download.pytorch.org/whl/cu128 `
     --extra-index-url https://pypi.org/simple
 
@@ -73,7 +98,7 @@ conda run -n $EnvName python -c "import nltk; nltk.download('punkt_tab', quiet=T
 # ---------------------------------------------------------------
 Write-Host "`n[4/5] Verifying GPU setup..." -ForegroundColor Green
 
-conda run -n $EnvName python -c @"
+Invoke-CondaPythonScript -StepName "GPU verification" -Code @"
 import torch
 print(f'PyTorch {torch.__version__}, CUDA {torch.version.cuda}')
 arch_list = torch.cuda.get_arch_list()
@@ -90,17 +115,12 @@ else:
 # ---------------------------------------------------------------
 Write-Host "`n[5/5] Verifying critical imports..." -ForegroundColor Green
 
-conda run -n $EnvName python -c @"
+Invoke-CondaPythonScript -StepName "Critical import verification" -Code @"
 import numpy, pandas, scipy, sklearn, matplotlib, seaborn
 import torch, transformers, pyabsa, ruptures, streamlit
 import statsmodels, h5py, nltk, langdetect, captum
 print('All critical imports OK')
 "@
-
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "`nERROR: Some imports failed. Check output above." -ForegroundColor Red
-    exit 1
-}
 
 Write-Host "`n=== Setup complete! ===" -ForegroundColor Cyan
 Write-Host "Activate with:  conda activate $EnvName"
