@@ -3,12 +3,14 @@ import Portfolio from './pages/Portfolio'
 import TimeSeries from './pages/TimeSeries'
 import DrillDown from './pages/DrillDown'
 import Comparison from './pages/Comparison'
+import Explainability from './pages/Explainability'
 
 const NAV = [
-  { to: '/',           label: 'Portfolio' },
-  { to: '/timeseries', label: 'Time Series' },
-  { to: '/drilldown',  label: 'Drill Down' },
-  { to: '/comparison', label: 'Model Comparison' },
+  { to: '/',                label: 'Portfolio' },
+  { to: '/timeseries',      label: 'Time Series' },
+  { to: '/drilldown',       label: 'Drill Down' },
+  { to: '/comparison',      label: 'Model Comparison' },
+  { to: '/explainability',  label: 'Explainability' },
 ]
 
 export default function App() {
@@ -44,6 +46,7 @@ export default function App() {
           <Route path="/timeseries" element={<TimeSeries />} />
           <Route path="/drilldown"  element={<DrillDown />} />
           <Route path="/comparison" element={<Comparison />} />
+          <Route path="/explainability" element={<Explainability />} />
         </Routes>
       </main>
     </div>
