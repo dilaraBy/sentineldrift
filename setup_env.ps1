@@ -105,7 +105,7 @@ arch_list = torch.cuda.get_arch_list()
 print(f'sm_120 present: {"sm_120" in arch_list}')
 if torch.cuda.is_available():
     print(f'GPU: {torch.cuda.get_device_name(0)}')
-    print(f'VRAM: {torch.cuda.get_device_properties(0).total_mem / 1e9:.1f} GB')
+    print(f'VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB')
 else:
     print('WARNING: No GPU detected -- CUDA ops will fail at runtime')
 "@
