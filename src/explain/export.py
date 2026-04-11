@@ -22,11 +22,16 @@ __all__ = [
 
 
 class _NpEncoder(json.JSONEncoder):
-    """JSON encoder that handles numpy types."""
+    """JSON encoder that handles numpy/pandas types."""
     def default(self, obj):
+        # pd.NaT / pd.NA → null
+        if obj is pd.NaT or (hasattr(pd, "NA") and obj is pd.NA):
+            return None
         if isinstance(obj, (np.integer,)):
             return int(obj)
         if isinstance(obj, (np.floating,)):
+            if np.isnan(obj) or np.isinf(obj):
+                return None
             return round(float(obj), 6)
         if isinstance(obj, (np.bool_,)):
             return bool(obj)
@@ -34,6 +39,8 @@ class _NpEncoder(json.JSONEncoder):
             return obj.tolist()
         if isinstance(obj, pd.Timestamp):
             return str(obj.date())
+        if isinstance(obj, pd.Period):
+            return str(obj)
         if hasattr(obj, "isoformat"):
             return obj.isoformat()
         return super().default(obj)
@@ -80,11 +87,15 @@ def build_product_result(
         em = str(pd.Timestamp(event_row["event_month"]).date())
         detector = event_row.get("detector", "unknown")
 
-        # Get deltas for this event
-        event_deltas = deltas_df[
-            (deltas_df["parent_asin"] == product)
-            & (deltas_df["event_month"].astype(str).str[:10] == em[:10])
-        ] if not deltas_df.empty else pd.DataFrame()
+        # Get deltas for this event — normalize to Period for robust matching
+        em_period = pd.Timestamp(em).to_period("M")
+        if not deltas_df.empty:
+            event_deltas = deltas_df[
+                (deltas_df["parent_asin"] == product)
+                & (pd.to_datetime(deltas_df["event_month"]).dt.to_period("M") == em_period)
+            ]
+        else:
+            event_deltas = pd.DataFrame()
 
         top_aspects_list = []
         if not event_deltas.empty:
@@ -100,7 +111,7 @@ def build_product_result(
                 if recon_df is not None and not recon_df.empty:
                     recon_match = recon_df[
                         (recon_df["parent_asin"] == product)
-                        & (recon_df["event_month"].astype(str).str[:10] == em[:10])
+                        & (pd.to_datetime(recon_df["event_month"]).dt.to_period("M") == em_period)
                         & (recon_df["canonical_aspect"] == d["canonical_aspect"])
                     ]
                     if not recon_match.empty:
@@ -162,8 +173,12 @@ def build_product_result(
             asp_deltas = prod_deltas[prod_deltas["canonical_aspect"] == asp]
             if asp_deltas.empty:
                 continue
-            worst = asp_deltas.loc[asp_deltas["delta"].idxmin()] if asp_deltas["delta"].min() < 0 else None
-            if worst is not None and pd.notna(worst["delta"]) and worst["delta"] < -0.1:
+            delta_vals = pd.to_numeric(asp_deltas["delta"], errors="coerce")
+            min_val = delta_vals.min()
+            if pd.isna(min_val) or min_val >= 0:
+                continue
+            worst = asp_deltas.loc[delta_vals.idxmin()]
+            if pd.notna(worst["delta"]) and worst["delta"] < -0.1:
                 action_items.append({
                     "aspect": asp,
                     "severity": abs(worst["delta"]),
@@ -219,7 +234,7 @@ def export_results(
     for result in all_results:
         asin = result["parent_asin"]
         path = output_dir / f"product_{asin}.json"
-        path.write_text(json.dumps(result, indent=2, cls=_NpEncoder))
+        path.write_text(json.dumps(result, indent=2, cls=_NpEncoder), encoding="utf-8")
         paths[f"product_{asin}"] = path
 
     # Summary JSON
@@ -236,7 +251,7 @@ def export_results(
         ],
     }
     summary_path = output_dir / "summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2, cls=_NpEncoder))
+    summary_path.write_text(json.dumps(summary, indent=2, cls=_NpEncoder), encoding="utf-8")
     paths["summary"] = summary_path
 
     # Detection events parquet
@@ -263,7 +278,7 @@ def export_results(
         "summary": summary,
     }
     dash_path = dashboard_dir / "explainability.json"
-    dash_path.write_text(json.dumps(dashboard_bundle, indent=2, cls=_NpEncoder))
+    dash_path.write_text(json.dumps(dashboard_bundle, indent=2, cls=_NpEncoder), encoding="utf-8")
     paths["dashboard"] = dash_path
 
     return paths

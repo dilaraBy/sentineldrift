@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  LineChart, Line, Legend, ReferenceLine,
+  LineChart, Line, Legend, ReferenceLine, Cell,
 } from 'recharts'
 
 interface AspectEntry {
@@ -80,7 +80,7 @@ export default function Explainability() {
         setData(d)
         if (d.products.length > 0) setSelectedProduct(d.products[0].parent_asin)
       })
-      .catch(e => setError(`Failed to load explainability data: ${e.message}`))
+      .catch(e => setError(`Failed to load explainability data: ${e instanceof Error ? e.message : String(e)}`))
   }, [])
 
   const product = useMemo(
@@ -209,7 +209,7 @@ export default function Explainability() {
                     <Tooltip contentStyle={{ backgroundColor: '#111827', border: '1px solid #374151' }} />
                     <Bar dataKey="delta" radius={[0, 4, 4, 0]}>
                       {event.top_aspects.map((a, i) => (
-                        <rect key={i} fill={a.direction === 'deterioration' ? '#e74c3c' : '#2ecc71'} />
+                        <Cell key={i} fill={a.direction === 'deterioration' ? '#e74c3c' : '#2ecc71'} />
                       ))}
                     </Bar>
                     <ReferenceLine x={0} stroke="#6b7280" strokeDasharray="3 3" />
@@ -260,7 +260,7 @@ export default function Explainability() {
                             {q.aspect}
                           </span>
                           <span className="text-xs text-gray-500">
-                            {'★'.repeat(q.stars)}{'☆'.repeat(5 - q.stars)}
+                            {'★'.repeat(Math.max(0, Math.min(5, Math.round(q.stars))))}{'☆'.repeat(Math.max(0, 5 - Math.max(0, Math.min(5, Math.round(q.stars)))))}
                           </span>
                           <span className="text-xs text-gray-600 ml-auto">{q.month}</span>
                         </div>

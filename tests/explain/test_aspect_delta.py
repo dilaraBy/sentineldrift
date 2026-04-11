@@ -27,6 +27,7 @@ def make_monthly_df(product="TEST", n_months=24, aspects=None):
                 "raw_mean_sentiment": score,
                 "norm_score": score,
                 "mention_count": 10,
+                "aspect_mask": True,
             })
     return pd.DataFrame(rows)
 

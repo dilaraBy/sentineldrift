@@ -6,22 +6,22 @@
   "cv_dl_macro_f1": 0.8187,
   "cv_dl_weighted_f1": 0.8615,
   "cv_dl_macro_f1_ci_95": [
-    0.7369,
-    0.8855
+    0.7426,
+    0.8824
   ],
   "cv_dl_weighted_f1_ci_95": [
-    0.8062,
-    0.9137
+    0.8097,
+    0.9097
   ],
   "cv_lr_macro_f1": 0.3038,
   "cv_lr_weighted_f1": 0.4395,
   "cv_lr_macro_f1_ci_95": [
-    0.2327,
-    0.3791
+    0.2299,
+    0.3783
   ],
   "cv_lr_weighted_f1_ci_95": [
-    0.3512,
-    0.5302
+    0.3523,
+    0.5287
   ],
   "cv_dl_per_aspect_f1": {
     "audio": 0.5556,

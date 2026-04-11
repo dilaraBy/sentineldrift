@@ -78,3 +78,5 @@ notebooks/checkpoints.json
 # Claude Code local config
 .claude/
 CLAUDE.md
+GEMINI.md
+2026-03-11-image-generator-design.md

@@ -86,7 +86,9 @@ def compute_event_delta(
     post_start = event_month  # inclusive
     post_end = event_month + pd.DateOffset(months=window)
 
-    # Check for partial windows
+    # Partial window check: right side adds +1 month because post window uses
+    # half-open [event, event+window) and timeline_max is the last observed
+    # month-start — post_end naturally overshoots by 1 when event IS last month.
     partial = (pre_start < timeline_min) or (post_end > timeline_max + pd.DateOffset(months=1))
 
     results = []
@@ -175,10 +177,11 @@ def rank_aspects(deltas_df: pd.DataFrame) -> pd.DataFrame:
     """
     df = deltas_df.copy()
 
-    # Direction annotation
-    df["direction"] = np.where(
-        df["delta"].isna(), "unknown",
-        np.where(df["delta"] < 0, "deterioration", "improvement"),
+    # Direction annotation (delta == 0 is neutral, not improvement)
+    df["direction"] = np.select(
+        [df["delta"].isna(), df["delta"] < 0, df["delta"] > 0],
+        ["unknown", "deterioration", "improvement"],
+        default="neutral",
     )
 
     # Sort: |delta| descending, then coverage descending, then mentions descending
@@ -244,7 +247,6 @@ def compute_all_events(
 # ---------------------------------------------------------------------------
 
 def bootstrap_delta_ci(
-    reviews_df: pd.DataFrame,
     absa_df: pd.DataFrame,
     product: str,
     event_month: str | pd.Timestamp,
@@ -253,14 +255,13 @@ def bootstrap_delta_ci(
     n_boot: int = 1000,
     ci: float = 0.95,
 ) -> dict:
-    """Bootstrap CI for aspect delta by resampling individual reviews.
+    """Bootstrap CI for aspect delta by resampling ABSA mention-level predictions.
 
-    Resamples reviews within the pre and post windows independently,
+    Resamples sentiment scores within the pre and post windows independently,
     recomputes mean sentiment per window, then computes the delta.
 
     Parameters
     ----------
-    reviews_df : Clean reviews DataFrame (needs parent_asin, timestamp).
     absa_df : ABSA predictions with [review_pk, parent_asin, timestamp,
         canonical_aspect, sentiment_score].
     product : parent_asin to analyze.
@@ -366,19 +367,29 @@ def random_window_null(
     if len(months) < 2 * window + 1:
         return pd.DataFrame(columns=["sample_idx", "canonical_aspect", "delta"])
 
-    # Valid split range: at least `window` months on each side
-    valid_months = months[window: len(months) - window]
+    # Valid split range: at least `window` months chronological buffer on each side
+    timeline_min = months[0]
+    timeline_max = months[-1]
+    valid_start = timeline_min + pd.DateOffset(months=window)
+    valid_end = timeline_max - pd.DateOffset(months=window)
+    valid_months = [m for m in months if valid_start <= m <= valid_end]
     if len(valid_months) == 0:
         return pd.DataFrame(columns=["sample_idx", "canonical_aspect", "delta"])
 
     rng = np.random.default_rng(42)
-    chosen = rng.choice(len(valid_months), size=min(n_samples, len(valid_months) * 3), replace=True)
+    chosen = rng.choice(len(valid_months), size=n_samples, replace=True)
+
+    # Pre-filter aspect data once (avoids n_samples * n_aspects redundant filters)
+    aspect_data_map = {}
+    for asp in aspects:
+        mask = (pdf["canonical_aspect"] == asp) & pdf["aspect_mask"].fillna(False)
+        aspect_data_map[asp] = pdf[mask]
 
     results = []
     for i, idx in enumerate(chosen):
         split_month = valid_months[idx]
         for asp in aspects:
-            asp_data = pdf[(pdf["canonical_aspect"] == asp) & pdf["aspect_mask"]]
+            asp_data = aspect_data_map[asp]
 
             pre = asp_data[
                 (asp_data["year_month"] >= split_month - pd.DateOffset(months=window))

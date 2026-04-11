@@ -41,7 +41,7 @@ def decompose_recon_error(
     event_month: str | pd.Timestamp,
     aspects: list[str],
     seq_len: int = 6,
-    device: str = "cuda",
+    device: str | None = None,
     score_col: str = "norm_score",
 ) -> pd.DataFrame:
     """Extract per-aspect reconstruction error from LSTM-AE at an event.
@@ -52,6 +52,10 @@ def decompose_recon_error(
     3. Compute per-aspect squared error: err[a] = mask[a] * (x[a] - x_hat[a])^2
     4. Use LAST timestep errors (aligned with event month)
 
+    Note: LSTM-AE anomaly scoring uses max error over last 3 timesteps, but
+    this decomposition uses only the last timestep. Suitable for identifying
+    the primary driver but may miss aspects that peaked earlier in the window.
+
     Parameters
     ----------
     model : Trained LSTMAutoencoder (must be in eval mode).
@@ -60,7 +64,7 @@ def decompose_recon_error(
     event_month : Month of the detected event.
     aspects : Ordered list of canonical aspect names.
     seq_len : Window length (must match model training).
-    device : torch device.
+    device : torch device (None = infer from model parameters).
     score_col : Column for normalized scores (default norm_score).
 
     Returns
@@ -125,8 +129,14 @@ def decompose_recon_error(
     input_tensor = np.concatenate([score_mat, mask_mat], axis=1)  # [seq_len, 18]
     x = torch.tensor(input_tensor, dtype=torch.float32).unsqueeze(0)  # [1, seq_len, 18]
 
-    # Forward pass
-    model_device = next(model.parameters()).device
+    # Forward pass — use provided device, fall back to model's device
+    if device is not None:
+        model_device = torch.device(device)
+    else:
+        try:
+            model_device = next(model.parameters()).device
+        except StopIteration:
+            model_device = torch.device("cpu")
     x = x.to(model_device)
 
     model.eval()
@@ -202,28 +212,37 @@ def compare_delta_recon(
     overlap_set = set(top_delta) & set(top_recon)
     overlap = len(overlap_set)
 
-    if overlap >= 2:
-        agreement = "strong"
-        interpretation = (
-            f"Strong agreement: {overlap}/{top_k} top aspects overlap between "
-            f"sentiment delta and LSTM-AE reconstruction error. The model's "
-            f"anomaly detection aligns with the observed sentiment shift."
-        )
-    elif overlap == 1:
-        agreement = "partial"
-        interpretation = (
-            f"Partial agreement: 1/{top_k} top aspects overlap. The LSTM-AE "
-            f"may be detecting anomalies in temporal pattern (shape/volatility) "
-            f"rather than just level shifts."
-        )
-    else:
+    # Evaluate agreement as ratio of actual possible overlap
+    max_possible = min(len(top_delta), len(top_recon))
+    if max_possible == 0:
         agreement = "none"
         interpretation = (
-            f"No agreement: the top-{top_k} aspects differ entirely between "
-            f"delta ranking and LSTM-AE error. The model's anomaly is driven "
-            f"by different features than the raw sentiment change, suggesting "
-            f"it captures temporal dynamics not visible in simple deltas."
+            "No comparison possible: insufficient observed aspects for ranking."
         )
+    else:
+        ratio = overlap / max_possible
+        if ratio >= 0.66:
+            agreement = "strong"
+            interpretation = (
+                f"Strong agreement: {overlap}/{max_possible} top aspects overlap between "
+                f"sentiment delta and LSTM-AE reconstruction error. The model's "
+                f"anomaly detection aligns with the observed sentiment shift."
+            )
+        elif ratio > 0:
+            agreement = "partial"
+            interpretation = (
+                f"Partial agreement: {overlap}/{max_possible} top aspects overlap. The LSTM-AE "
+                f"may be detecting anomalies in temporal pattern (shape/volatility) "
+                f"rather than just level shifts."
+            )
+        else:
+            agreement = "none"
+            interpretation = (
+                f"No agreement: the top-{top_k} aspects differ entirely between "
+                f"delta ranking and LSTM-AE error. The model's anomaly is driven "
+                f"by different features than the raw sentiment change, suggesting "
+                f"it captures temporal dynamics not visible in simple deltas."
+            )
 
     return {
         "top_k_delta": top_delta,

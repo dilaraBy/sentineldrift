@@ -56,8 +56,8 @@ def select_quotes(
     2. Keep only reviews where ABSA detected the aspect
     3. Select:
        - 1 "representative" quote (sentiment closest to window median)
-       - 1 "extreme" quote (most negative sentiment)
-    4. Truncate to max_chars, preserve original casing
+       - 1 "extreme" quote (most negative sentiment, excluding rep)
+    4. Truncate to max_chars on word boundary, preserve original casing
     5. Deduplicate near-identical reviews (cosine > threshold on TF-IDF)
 
     Parameters
@@ -84,25 +84,35 @@ def select_quotes(
     post_start = event_month
     post_end = event_month + pd.DateOffset(months=window)
 
-    # Join reviews to scaffold to get review_pk
+    # Use scaffold_df as bridge: it has review_pk + parent_asin + timestamp.
     scaffold_sub = scaffold_df[scaffold_df["parent_asin"] == product].copy()
     scaffold_sub["timestamp"] = pd.to_datetime(scaffold_sub["timestamp"])
 
     reviews_sub = reviews_df[reviews_df["parent_asin"] == product].copy()
     reviews_sub["timestamp"] = pd.to_datetime(reviews_sub["timestamp"])
 
-    # Join scaffold -> reviews on parent_asin + timestamp
-    joined = scaffold_sub.merge(
-        reviews_sub[["parent_asin", "timestamp", "review_text_combined", "rating"]],
-        on=["parent_asin", "timestamp"],
-        how="inner",
-    )
+    # Join scaffold -> reviews via review_pk if available (unique key),
+    # otherwise fall back to timestamp with dedup to prevent row multiplication.
+    if "review_pk" in reviews_sub.columns:
+        joined = scaffold_sub.merge(
+            reviews_sub[["review_pk", "review_text_combined", "rating"]],
+            on="review_pk",
+            how="inner",
+        )
+    else:
+        reviews_deduped = reviews_sub.drop_duplicates(
+            subset=["parent_asin", "timestamp", "review_text_combined"],
+        )
+        joined = scaffold_sub.merge(
+            reviews_deduped[["parent_asin", "timestamp", "review_text_combined", "rating"]],
+            on=["parent_asin", "timestamp"],
+            how="inner",
+        )
 
-    # Join to ABSA
+    # Join to ABSA predictions via review_pk (unique key)
     absa_sub = absa_df[absa_df["parent_asin"] == product].copy()
     absa_sub["timestamp"] = pd.to_datetime(absa_sub["timestamp"])
 
-    # Merge: reviews with their ABSA predictions
     review_aspects = joined.merge(
         absa_sub[["review_pk", "canonical_aspect", "sentiment_score"]],
         on="review_pk",
@@ -143,14 +153,24 @@ def select_quotes(
         asp_reviews["_dist_to_median"] = (asp_reviews["sentiment_score"] - median_sent).abs()
         rep = asp_reviews.nsmallest(1, "_dist_to_median")
 
-        # Extreme: most negative
-        extreme = asp_reviews.nsmallest(1, "sentiment_score")
+        # Extreme: most negative, excluding rep to avoid duplicate quotes
+        extreme_candidates = asp_reviews[~asp_reviews.index.isin(rep.index)]
+        extreme = (
+            extreme_candidates.nsmallest(1, "sentiment_score")
+            if not extreme_candidates.empty
+            else pd.DataFrame()
+        )
 
+        added_for_asp = 0
         for quote_type, subset in [("representative", rep), ("extreme", extreme)]:
+            if subset.empty:
+                continue
             for _, row in subset.iterrows():
                 text = str(row["review_text_combined"])
                 if len(text) > max_chars:
                     text = text[:max_chars].rsplit(" ", 1)[0] + "..."
+
+                stars = int(row["rating"]) if pd.notna(row["rating"]) else 0
 
                 all_quotes.append({
                     "parent_asin": product,
@@ -160,8 +180,12 @@ def select_quotes(
                     "sentiment_score": row["sentiment_score"],
                     "quote_type": quote_type,
                     "review_month": row["review_month"],
-                    "stars": int(row["rating"]),
+                    "stars": stars,
                 })
+                added_for_asp += 1
+
+            if added_for_asp >= quotes_per_aspect:
+                break
 
         if len(all_quotes) >= n_quotes:
             break
@@ -195,8 +219,8 @@ def _dedup_quotes(quotes_df: pd.DataFrame, threshold: float = 0.9) -> pd.DataFra
                     keep[j] = False
 
         return quotes_df[keep].copy()
-    except Exception:
-        # If TF-IDF fails (e.g., all stop words), return as-is
+    except ValueError:
+        # Empty vocabulary (all stop words / punctuation) — return as-is
         return quotes_df
 
 
@@ -245,11 +269,12 @@ def keyword_evidence(
     for kw in keywords:
         kw_lower = kw.lower()
 
+        # Use regex=False to avoid crashes on keywords with special chars
         pre_hits = pre[
-            pre["review_text_combined"].str.lower().str.contains(kw_lower, na=False)
+            pre["review_text_combined"].str.contains(kw_lower, case=False, regex=False, na=False)
         ]
         post_hits = post[
-            post["review_text_combined"].str.lower().str.contains(kw_lower, na=False)
+            post["review_text_combined"].str.contains(kw_lower, case=False, regex=False, na=False)
         ]
 
         count_pre = len(pre_hits)
@@ -262,7 +287,7 @@ def keyword_evidence(
         sample_quote = ""
         if len(post_hits) > 0:
             text = str(post_hits.iloc[0]["review_text_combined"])
-            sample_quote = text[:300] if len(text) > 300 else text
+            sample_quote = text[:300].rsplit(" ", 1)[0] + "..." if len(text) > 300 else text
 
         results.append({
             "keyword": kw,

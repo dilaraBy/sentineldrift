@@ -30,6 +30,7 @@ def make_monthly_df(product="TEST", n_months=12):
                 "norm_score": float(rng.uniform(0.3, 0.7)),
                 "raw_mean_sentiment": float(rng.uniform(0.3, 0.7)),
                 "mention_count": 5,
+                "aspect_mask": True,
             })
     return pd.DataFrame(rows)
 
@@ -72,6 +73,7 @@ def test_compare_delta_recon_strong_agreement():
     recon = pd.DataFrame({
         "canonical_aspect": ASPECTS,
         "recon_error": [0.5, 0.3, 0.2, 0.1, 0.08, 0.07, 0.05, 0.03, 0.01],
+        "mask": [True] * 9,
     })
     result = compare_delta_recon(deltas, recon, top_k=3)
     assert set(result.keys()) >= {"top_k_delta", "top_k_recon", "overlap", "overlap_aspects", "agreement", "interpretation"}
@@ -88,6 +90,7 @@ def test_compare_delta_recon_no_agreement():
     recon = pd.DataFrame({
         "canonical_aspect": ASPECTS,
         "recon_error": [0.01, 0.02, 0.03, 0.4, 0.5, 0.3, 0.05, 0.04, 0.03],
+        "mask": [True] * 9,
     })
     result = compare_delta_recon(deltas, recon, top_k=3)
     assert result["agreement"] in ("partial", "none")
