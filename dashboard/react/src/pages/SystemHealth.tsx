@@ -119,8 +119,8 @@ export default function SystemHealth() {
                 <YAxis domain={[0, 1]} tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} axisLine={false} />
                 <Tooltip formatter={(v: number) => `${(v * 100).toFixed(1)}%`} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="CUSUM" fill="#2D7D6F" radius={[4, 4, 0, 0]} barSize={20} />
-                <Bar dataKey="LSTM-AE" fill="#D4483B" radius={[4, 4, 0, 0]} barSize={20} />
+                <Bar dataKey="CUSUM" fill="#2D7D6F" radius={[4, 4, 0, 0]} barSize={20} animationDuration={1000} animationBegin={0} animationEasing="ease-out" />
+                <Bar dataKey="LSTM-AE" fill="#D4483B" radius={[4, 4, 0, 0]} barSize={20} animationDuration={1000} animationBegin={200} animationEasing="ease-out" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -197,10 +197,10 @@ export default function SystemHealth() {
                 <XAxis type="number" domain={[0, 1]} tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} />
                 <YAxis type="category" dataKey="aspect" tick={{ fontSize: 11, fill: '#3D3D37' }} width={90} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v: number, name: string) => [`${(v * 100).toFixed(1)}%`, name === 'dl' ? 'PyABSA' : 'TF-IDF+LR']} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="dl" radius={[0, 4, 4, 0]} barSize={12} name="PyABSA">
+                <Bar dataKey="dl" radius={[0, 4, 4, 0]} barSize={12} name="PyABSA" animationDuration={1000} animationBegin={0} animationEasing="ease-out">
                   {perAspectData.map(d => <Cell key={d.aspect} fill={ASPECT_COLORS[d.aspect] ?? '#6B8CA3'} />)}
                 </Bar>
-                <Bar dataKey="lr" radius={[0, 4, 4, 0]} barSize={12} fill="#D4D0C8" name="TF-IDF+LR" />
+                <Bar dataKey="lr" radius={[0, 4, 4, 0]} barSize={12} fill="#D4D0C8" name="TF-IDF+LR" animationDuration={1000} animationBegin={300} animationEasing="ease-out" />
               </BarChart>
             </ResponsiveContainer>
           </div>

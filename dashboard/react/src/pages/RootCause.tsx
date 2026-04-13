@@ -186,7 +186,7 @@ export default function RootCause() {
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} />
                       <YAxis type="category" dataKey="aspect" tick={{ fontSize: 11, fill: '#3D3D37' }} width={85} axisLine={false} tickLine={false} />
                       <Tooltip formatter={(v: number) => v.toFixed(3)} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
-                      <Bar dataKey="delta" radius={[0, 4, 4, 0]} barSize={14}>
+                      <Bar dataKey="delta" radius={[0, 4, 4, 0]} barSize={14} animationDuration={800} animationBegin={200} animationEasing="ease-out">
                         {event.top_aspects.map((a, i) => (
                           <Cell key={i} fill={a.direction === 'deterioration' ? '#D4483B' : '#2D7D6F'} />
                         ))}
@@ -210,7 +210,7 @@ export default function RootCause() {
                       <XAxis type="number" tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} unit="%" />
                       <YAxis type="category" dataKey="aspect" tick={{ fontSize: 11, fill: '#3D3D37' }} width={85} axisLine={false} tickLine={false} />
                       <Tooltip formatter={(v: number) => `${v.toFixed(1)}%`} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
-                      <Bar dataKey="contribution" radius={[0, 4, 4, 0]} barSize={14}>
+                      <Bar dataKey="contribution" radius={[0, 4, 4, 0]} barSize={14} animationDuration={800} animationBegin={400} animationEasing="ease-out">
                         {event.top_aspects.filter(a => a.recon_contrib != null).map((a, i) => (
                           <Cell key={i} fill={ASPECT_COLORS[a.aspect] ?? '#6B8CA3'} />
                         ))}

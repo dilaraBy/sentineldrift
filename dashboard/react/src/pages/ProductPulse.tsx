@@ -172,12 +172,15 @@ export default function ProductPulse() {
                   <Legend wrapperStyle={{ fontSize: 10 }} iconType="plainline" />
                   <ReferenceLine y={0} stroke="#D4D0C8" />
 
-                  {Object.entries(ASPECT_COLORS).map(([asp, color]) => (
+                  {Object.entries(ASPECT_COLORS).map(([asp, color], i) => (
                     <Line
                       key={asp} type="monotone" dataKey={asp}
                       stroke={visibleAspects.has(asp) ? color : 'transparent'}
                       strokeWidth={visibleAspects.has(asp) ? 2 : 0}
-                      dot={false} connectNulls animationDuration={800}
+                      dot={false} connectNulls
+                      animationDuration={1200}
+                      animationBegin={i * 100}
+                      animationEasing="ease-out"
                     />
                   ))}
 
@@ -189,6 +192,14 @@ export default function ProductPulse() {
                       stroke={MARKER_COLORS[alert.state] ?? '#9C9C94'}
                       strokeDasharray={alert.state === 'WATCH' ? '6 3' : undefined}
                       strokeWidth={alert.state === 'CRITICAL' ? 2.5 : 1.5}
+                      label={{
+                        value: alert.state,
+                        position: 'top',
+                        fontSize: 8,
+                        fontWeight: 600,
+                        fontFamily: 'JetBrains Mono',
+                        fill: MARKER_COLORS[alert.state] ?? '#9C9C94',
+                      }}
                     />
                   ))}
                 </LineChart>

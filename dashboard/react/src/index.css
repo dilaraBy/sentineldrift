@@ -67,6 +67,24 @@
     line-height: 1;
   }
 
+  /* Drift marker pulse */
+  @keyframes driftPulse {
+    0%, 100% { r: 4; opacity: 1; }
+    50% { r: 8; opacity: 0.4; }
+  }
+  .drift-pulse {
+    animation: driftPulse 2s ease-in-out infinite;
+  }
+
+  /* Chart entrance fade */
+  @keyframes chartReveal {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .chart-enter {
+    animation: chartReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
