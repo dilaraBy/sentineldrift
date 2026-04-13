@@ -45,6 +45,10 @@ Write-Host "`n=== SentinelDrift Environment Setup ===" -ForegroundColor Cyan
 $UserPkgs = "$env:USERPROFILE\.conda\pkgs"
 $UserEnvs = "$env:USERPROFILE\.conda\envs"
 
+# Some managed installs force tar.bz2-only mode, which hides many modern
+# .conda builds and causes false PackagesNotFound errors during solve.
+conda config --set use_only_tar_bz2 false
+
 if (-not (Test-Path $UserPkgs)) {
     Write-Host "Configuring user-space conda dirs..." -ForegroundColor Yellow
     conda config --add pkgs_dirs $UserPkgs
