@@ -6,6 +6,7 @@ data/raw/*.gz
 # Model weights
 models/*.pt
 models/*.bin
+models/*.ftz
 models/*.pkl
 models/*.ckpt
 
@@ -75,8 +76,14 @@ AIDL-WM9B7-DeepLearning/
 notebooks/checkpoints/
 notebooks/checkpoints.json
 
+# FastText / notebook-local models
+notebooks/models/
+
 # Claude Code local config
 .claude/
 CLAUDE.md
 GEMINI.md
 2026-03-11-image-generator-design.md
+
+# results
+results/explainability/figures/*
