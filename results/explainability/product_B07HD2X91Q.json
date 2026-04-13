@@ -1,7 +1,7 @@
 {
   "parent_asin": "B07HD2X91Q",
   "product_name": "Samsung Galaxy S9+",
-  "n_events": 10,
+  "n_events": 9,
   "events": [
     {
       "event_month": "2018-12-01",
@@ -12,35 +12,35 @@
           "delta": 0.42540137020148994,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.574298
+          "recon_contrib": 0.076033
         },
         {
           "aspect": "camera",
           "delta": 0.37216755087392817,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 9.551811
+          "recon_contrib": 5.841854
         },
         {
           "aspect": "battery",
           "delta": -0.37081154576577924,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 8.198118
+          "recon_contrib": 5.058237
         },
         {
           "aspect": "display",
           "delta": -0.22407339291493417,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 10.962929
+          "recon_contrib": 24.320578
         },
         {
           "aspect": "audio",
           "delta": 0.12444659443262471,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 53.233139
+          "recon_contrib": 45.299236
         }
       ],
       "agreement": "N/A",
@@ -83,74 +83,67 @@
       ]
     },
     {
-      "event_month": "2019-03-01",
+      "event_month": "2019-04-01",
       "detector": "CUSUM",
       "top_aspects": [
         {
           "aspect": "audio",
-          "delta": -0.9807975583818106,
+          "delta": -0.3956914799734174,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.0
-        },
-        {
-          "aspect": "build",
-          "delta": -0.6835111809140977,
-          "direction": "deterioration",
-          "confidence": "high",
-          "recon_contrib": 1.731957
+          "recon_contrib": 2.534653
         },
         {
           "aspect": "charging",
-          "delta": -0.6445923724903776,
+          "delta": -0.3809341058012149,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.587201
+          "recon_contrib": 18.400311
         },
         {
           "aspect": "software",
-          "delta": -0.4862285681306733,
+          "delta": -0.3628856665562212,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 33.020176
+          "recon_contrib": 1.20556
         },
         {
-          "aspect": "battery",
-          "delta": 0.3296758923410784,
+          "aspect": "performance",
+          "delta": 0.3103740826230182,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 5.589291
+          "recon_contrib": 2.123709
+        },
+        {
+          "aspect": "connectivity",
+          "delta": -0.2252719310668504,
+          "direction": "deterioration",
+          "confidence": "high",
+          "recon_contrib": 6.608158
         }
       ],
       "agreement": "N/A",
       "quotes": [
         {
-          "text": "I cant use this for phone calls.. This phone has plagued me with an awful \"phone\" function. When on calls, even with the volume turned to full blast it is barely audible. Putting the call to speaker makes the issue worse, however when listening to music on speaker the volume can go so loud that I can hear clearly through the other room. When using the phone pressed to my ear oh so often will the...",
+          "text": "Good overall, Great screen...but poor battery life. Nice quality phone for the price. I thought it had an excellent screen resolution with vivid color, and a good camera too. I wanted to like this phone (I had a Nokia a few years ago and it was great), and gave it a good chance to win me over...however, what ultimately sunk it for me was the very poor battery life plus a few other quirks. I went...",
           "aspect": "audio",
-          "sentiment": -0.9007450765930116,
-          "stars": 1,
-          "month": "2019-04"
-        },
-        {
-          "text": "Poor audio/call quality and battery life ruins an otherwise great phone. I really, really wanted to like this phone. The build quality is phenomenal for the price, the subtle dark blue looks good, stock Android / Android One / fast updates has become a requirement for me, it has NFC for GPay, has a decent camera (but not great: washed out colors, slow shutter) and it still has a headphone jack....",
-          "aspect": "audio",
-          "sentiment": -0.9866872574202716,
-          "stars": 2,
-          "month": "2019-03"
-        },
-        {
-          "text": "Speaker Phone doesn't work. Speaker phone doesn't work. Purchased the first 7.1 and the people on the other end of the call cannot hear me when on speaker phone. Replaced it thinking it was just that phone, got a new 7.1 and it does the exact same thing. Nokia just wants me to send it back again for them to look at it. Two phones same issue makes you think its a design problem, most likely needs...",
-          "aspect": "build",
-          "sentiment": -0.9908600046765059,
-          "stars": 1,
+          "sentiment": -0.9825679073110223,
+          "stars": 4,
           "month": "2019-05"
         },
         {
-          "text": "Trash. This phone is trash. My phone died and cannot be fixed. The battery charging port will go bad. Not had 6 months now",
+          "text": "Poor quality phone, sound issues, charging port issue after 4 months.. The phone is a mediocre phone at best. Acceptable speed, battery life, screen and camera for casual use. Call quality was terrible using the phone mic, better on speakerphone. I had constant complaints about people not being able to hear me if I was using the handset. Disabling 'Enhanced LTE' features seemed to help a lot....",
+          "aspect": "audio",
+          "sentiment": -0.989463631180115,
+          "stars": 2,
+          "month": "2019-06"
+        },
+        {
+          "text": "Nokia 7.1 phone is pure garbage! UPDATE - dead after two years. UPDATE February 2021 - phone is now completely dead. Worked one day and was dead the next. No longer takes a charge. Reverted back to a much older Motorola phone that still works after four years. I bought this phone mid-January 2019. It is now the beginning of May 2019 and the USB C charging port is failing. I have to send it off to...",
           "aspect": "charging",
-          "sentiment": -0.9814522885717452,
+          "sentiment": -0.979815308470279,
           "stars": 1,
-          "month": "2019-04"
+          "month": "2019-05"
         },
         {
           "text": "Warranty Issues. First day owner, Love the overall quality and system. Camera good, battery live great. Android One means updates every month. The phone is an a truly wonderful value. Now, why one star. The phone has developed a reputation for a poorly designed USB-C port. The Connector gets loose and creates intermittent connections. Mine has developed this condition. I just spent the last hour...",
@@ -158,6 +151,13 @@
           "sentiment": -0.9923453003866598,
           "stars": 1,
           "month": "2019-04"
+        },
+        {
+          "text": "Speaker Phone doesn't work. Speaker phone doesn't work. Purchased the first 7.1 and the people on the other end of the call cannot hear me when on speaker phone. Replaced it thinking it was just that phone, got a new 7.1 and it does the exact same thing. Nokia just wants me to send it back again for them to look at it. Two phones same issue makes you think its a design problem, most likely needs...",
+          "aspect": "software",
+          "sentiment": -0.366264327429235,
+          "stars": 1,
+          "month": "2019-05"
         }
       ]
     },
@@ -170,35 +170,35 @@
           "delta": 0.69471610499305,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.644402
+          "recon_contrib": 2.02459
+        },
+        {
+          "aspect": "battery",
+          "delta": -0.5211583575563226,
+          "direction": "deterioration",
+          "confidence": "high",
+          "recon_contrib": 61.44659
         },
         {
           "aspect": "build",
           "delta": 0.42596978715547945,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 21.147593
-        },
-        {
-          "aspect": "battery",
-          "delta": -0.42376556097874724,
-          "direction": "deterioration",
-          "confidence": "high",
-          "recon_contrib": 61.35936
+          "recon_contrib": 14.09351
         },
         {
           "aspect": "performance",
           "delta": 0.23153159823968528,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 2.402936
+          "recon_contrib": 12.000523
         },
         {
           "aspect": "connectivity",
           "delta": -0.15866599571503076,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.876433
+          "recon_contrib": 0.91015
         }
       ],
       "agreement": "N/A",
@@ -218,20 +218,6 @@
           "month": "2019-08"
         },
         {
-          "text": "bad phone..... I bought this phone in October 2018. I bought it, because I wanted to give Nokia a chance. I used to have one of their super sturdy little brick phones. This one worked well until the new update of google 8.0, the WIFI would turn on and off by itself, the settings would readjust and the screen would turn the autobright adjustment by itself. The experience was sort of medium, it is...",
-          "aspect": "build",
-          "sentiment": 0.9704638319090009,
-          "stars": 1,
-          "month": "2019-07"
-        },
-        {
-          "text": "Great phone. This cellphone is the great return for Nokia, good design and the camera is impressive in this price level.",
-          "aspect": "build",
-          "sentiment": 0.9985789648198988,
-          "stars": 5,
-          "month": "2019-08"
-        },
-        {
           "text": "Warranty not Honored. Do NOT buy Nokia products. From the get go this was a sub par product. Call reception is very bad. I wound up having to use google Hangouts Dialer to make calls over wifi. The main problem came after just a few short months. The phone stopped charging due to a loose USB C port, a known Nokia issue. I sent it in June 11, and I just got it back today, July 11. It sat there for...",
           "aspect": "battery",
           "sentiment": -0.03936658124439418,
@@ -243,6 +229,20 @@
           "aspect": "battery",
           "sentiment": -0.9919643577886745,
           "stars": 1,
+          "month": "2019-08"
+        },
+        {
+          "text": "bad phone..... I bought this phone in October 2018. I bought it, because I wanted to give Nokia a chance. I used to have one of their super sturdy little brick phones. This one worked well until the new update of google 8.0, the WIFI would turn on and off by itself, the settings would readjust and the screen would turn the autobright adjustment by itself. The experience was sort of medium, it is...",
+          "aspect": "build",
+          "sentiment": 0.9704638319090009,
+          "stars": 1,
+          "month": "2019-07"
+        },
+        {
+          "text": "Great phone. This cellphone is the great return for Nokia, good design and the camera is impressive in this price level.",
+          "aspect": "build",
+          "sentiment": 0.9985789648198988,
+          "stars": 5,
           "month": "2019-08"
         }
       ]
@@ -256,35 +256,35 @@
           "delta": 0.8993631164080902,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 60.147964
+          "recon_contrib": 50.485825
         },
         {
           "aspect": "software",
           "delta": -0.5409747455629432,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.909985
+          "recon_contrib": 2.720972
         },
         {
           "aspect": "camera",
           "delta": -0.5303572798930829,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 27.930996
+          "recon_contrib": 27.815338
         },
         {
           "aspect": "build",
           "delta": -0.5059206822902308,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.489495
+          "recon_contrib": 1.761773
         },
         {
           "aspect": "audio",
           "delta": -0.47901303204829065,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.922827
+          "recon_contrib": 14.039406
         }
       ],
       "agreement": "N/A",
@@ -335,35 +335,35 @@
           "delta": -1.1037532523558993,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.01293
+          "recon_contrib": 0.281329
         },
         {
           "aspect": "build",
           "delta": -1.0790832891394126,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 31.6168
+          "recon_contrib": 33.806164
         },
         {
           "aspect": "battery",
           "delta": -1.029779339720133,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.691487
+          "recon_contrib": 0.005534
         },
         {
           "aspect": "camera",
           "delta": 0.7853382048973193,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 1.000731
+          "recon_contrib": 0.735047
         },
         {
           "aspect": "display",
           "delta": 0.667593712574065,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.029959
+          "recon_contrib": 0.49516
         }
       ],
       "agreement": "N/A",
@@ -421,35 +421,35 @@
           "delta": 0.844748853440251,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 18.525766
+          "recon_contrib": 0.0
         },
         {
           "aspect": "audio",
           "delta": -0.6068396129800628,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 38.944633
+          "recon_contrib": 0.335837
         },
         {
           "aspect": "connectivity",
           "delta": 0.4072490443359129,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 2.350296
+          "recon_contrib": 20.904938
         },
         {
           "aspect": "battery",
           "delta": -0.3094349084616018,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.0
+          "recon_contrib": 0.741805
         },
         {
           "aspect": "software",
           "delta": 0.17236082646801754,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 36.619911
+          "recon_contrib": 75.076546
         }
       ],
       "agreement": "N/A",
@@ -493,35 +493,35 @@
           "delta": -0.3840364313252235,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 5.478328
+          "recon_contrib": 7.0069
         },
         {
           "aspect": "camera",
-          "delta": -0.3017572271113339,
+          "delta": -0.30521513019116797,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.128682
+          "recon_contrib": 34.109219
         },
         {
           "aspect": "connectivity",
           "delta": -0.28313944078076425,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.197033
+          "recon_contrib": 0.170132
         },
         {
           "aspect": "display",
           "delta": 0.23002430676955665,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 1.924165
+          "recon_contrib": 10.163837
         },
         {
           "aspect": "charging",
           "delta": -0.18636514513855218,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.044787
+          "recon_contrib": 13.493258
         }
       ],
       "agreement": "N/A",
@@ -572,35 +572,35 @@
           "delta": -0.9881750434688001,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.049777
+          "recon_contrib": 16.020882
         },
         {
           "aspect": "camera",
-          "delta": -0.8774931610673126,
+          "delta": -0.8740352579874785,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 14.026766
+          "recon_contrib": 43.494991
         },
         {
           "aspect": "display",
           "delta": -0.7479450912337698,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.004021
+          "recon_contrib": 17.131792
         },
         {
           "aspect": "performance",
           "delta": -0.4156987470269086,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.422791
+          "recon_contrib": 6.994481
         },
         {
           "aspect": "software",
           "delta": 0.38143339722384034,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.037379
+          "recon_contrib": 1.881658
         }
       ],
       "agreement": "N/A",
@@ -643,167 +643,81 @@
       ]
     },
     {
-      "event_month": "2019-06-01",
+      "event_month": "2019-05-01",
       "detector": "LSTM-AE",
       "top_aspects": [
         {
-          "aspect": "audio",
-          "delta": 0.69471610499305,
-          "direction": "improvement",
-          "confidence": "high",
-          "recon_contrib": 0.644402
-        },
-        {
-          "aspect": "build",
-          "delta": 0.42596978715547945,
-          "direction": "improvement",
-          "confidence": "high",
-          "recon_contrib": 21.147593
-        },
-        {
-          "aspect": "battery",
-          "delta": -0.42376556097874724,
+          "aspect": "software",
+          "delta": -0.3840364313252235,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 61.35936
+          "recon_contrib": 7.0069
         },
         {
-          "aspect": "performance",
-          "delta": 0.23153159823968528,
-          "direction": "improvement",
+          "aspect": "camera",
+          "delta": -0.30521513019116797,
+          "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.402936
+          "recon_contrib": 34.109219
         },
         {
           "aspect": "connectivity",
-          "delta": -0.15866599571503076,
+          "delta": -0.28313944078076425,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.876433
-        }
-      ],
-      "agreement": "N/A",
-      "quotes": [
-        {
-          "text": "Very similar to the pixel 3a for about $150 less. Ditched apple over the headphone jack issue. This phone works well, although I wish Nokia had spent more on the battery and processor and less on aping Apple\u2019s notch and glass back. Almost got the pixel 3a, but it costs $150 more right now and spec comparisons show it to be very similar.",
-          "aspect": "audio",
-          "sentiment": -0.9836502382531762,
-          "stars": 5,
-          "month": "2019-08"
-        },
-        {
-          "text": "Happy With My First Smart Phone. Kicking and screaming into the 21st century! I was finally forced to purchase a smart phone. After days of research, I finally settled on the Nokia 7.1, and I love it! I realized there are \"better\" phones out there, but for someone just transitioning to a smart phone, I highly recommend this one. Battery life isn't too bad, and I am very happy with the screen...",
-          "aspect": "audio",
-          "sentiment": 0.9983361490885727,
-          "stars": 5,
-          "month": "2019-08"
-        },
-        {
-          "text": "bad phone..... I bought this phone in October 2018. I bought it, because I wanted to give Nokia a chance. I used to have one of their super sturdy little brick phones. This one worked well until the new update of google 8.0, the WIFI would turn on and off by itself, the settings would readjust and the screen would turn the autobright adjustment by itself. The experience was sort of medium, it is...",
-          "aspect": "build",
-          "sentiment": 0.9704638319090009,
-          "stars": 1,
-          "month": "2019-07"
-        },
-        {
-          "text": "Great phone. This cellphone is the great return for Nokia, good design and the camera is impressive in this price level.",
-          "aspect": "build",
-          "sentiment": 0.9985789648198988,
-          "stars": 5,
-          "month": "2019-08"
-        },
-        {
-          "text": "Warranty not Honored. Do NOT buy Nokia products. From the get go this was a sub par product. Call reception is very bad. I wound up having to use google Hangouts Dialer to make calls over wifi. The main problem came after just a few short months. The phone stopped charging due to a loose USB C port, a known Nokia issue. I sent it in June 11, and I just got it back today, July 11. It sat there for...",
-          "aspect": "battery",
-          "sentiment": -0.03936658124439418,
-          "stars": 1,
-          "month": "2019-07"
-        },
-        {
-          "text": "Do not buy, especially if you live in a rural area.. I get incredibly poor service with this phone. Signal strength is usually half that of my wife's iPhone. Unfortunately, this usually means between 0 and 1 bar of service. The upload speeds are particularly bad. If I need to send an email at home, I have to go on a walk to find adequate signal. Like others have said, the battery life isn't very...",
-          "aspect": "battery",
-          "sentiment": -0.9919643577886745,
-          "stars": 1,
-          "month": "2019-08"
-        }
-      ]
-    },
-    {
-      "event_month": "2020-01-01",
-      "detector": "LSTM-AE",
-      "top_aspects": [
-        {
-          "aspect": "performance",
-          "delta": -0.9401255773943072,
-          "direction": "deterioration",
-          "confidence": "high",
-          "recon_contrib": 7.314448
-        },
-        {
-          "aspect": "battery",
-          "delta": -0.9388629234324779,
-          "direction": "deterioration",
-          "confidence": "high",
-          "recon_contrib": 8.288856
-        },
-        {
-          "aspect": "camera",
-          "delta": 0.8076301983868083,
-          "direction": "improvement",
-          "confidence": "high",
-          "recon_contrib": 3.597737
+          "recon_contrib": 0.170132
         },
         {
           "aspect": "display",
-          "delta": 0.6915692153440129,
+          "delta": 0.23002430676955665,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 5.360455
+          "recon_contrib": 10.163837
         },
         {
-          "aspect": "software",
-          "delta": -0.5788006700394261,
+          "aspect": "charging",
+          "delta": -0.18636514513855218,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.509298
+          "recon_contrib": 13.493258
         }
       ],
       "agreement": "N/A",
       "quotes": [
         {
-          "text": "Good while it lasted, but died shortly after the end of the warranty period. On the whole, Nokia has a decent phone here, spec-wise. The screen is fine, I didn't have any issues with slowness or reception, the fingerprint reader works well, the buttons are placed where I'd expect them, the price is reasonable, etc. But the specs don't mean much when the phone stops working. I had several issues...",
-          "aspect": "performance",
-          "sentiment": -0.9623194108717144,
-          "stars": 3,
-          "month": "2020-02"
-        },
-        {
-          "text": "Terrible, avoid at all costs!. Many problems: can't receive calls, very low call volume, mic issues, callers cannot hear you, you can barely hear the callers. VOLTE does not work. Phone is very slow as well. Furthermore Nokia support is horrible, every response is handled by a different representative so its like starting over every time, they ask you to repeat useless steps that don't fix...",
-          "aspect": "performance",
-          "sentiment": -0.9933588473359123,
+          "text": "Nokia Does Not Honor Warranty. I bought the Nokia 7.1 through Amazon and made sure that the seller was indeed from Nokia itself. I bought it November of 2018. My understanding is that if the phone is defective it would be covered under Nokia's one-year warranty. So in February, I started noticing that the USB-C port was wobbling side to side which cut off charging. I also noticed it cut off my...",
+          "aspect": "software",
+          "sentiment": -0.3884546556510031,
           "stars": 1,
-          "month": "2020-03"
+          "month": "2019-06"
         },
         {
-          "text": "Worst Phones Ever. I bought this phone at the end of 2018 for $349.00. Within the first few months, a yellow ring developed inside of the screen. Was reading a news article, and all of the sudden, there was a yellow ring in upper right corner. It almost looked like it was burnt from the inside. On top of that, the battery was draining at an insanely fast rate. Even with Battery Saver turned on....",
-          "aspect": "battery",
-          "sentiment": -0.9564527962356806,
+          "text": "Nokia 7.1 phone is pure garbage! UPDATE - dead after two years. UPDATE February 2021 - phone is now completely dead. Worked one day and was dead the next. No longer takes a charge. Reverted back to a much older Motorola phone that still works after four years. I bought this phone mid-January 2019. It is now the beginning of May 2019 and the USB C charging port is failing. I have to send it off to...",
+          "aspect": "software",
+          "sentiment": -0.9792133518494666,
           "stars": 1,
-          "month": "2020-02"
+          "month": "2019-05"
         },
         {
-          "text": "Nokia 7.1 + Android 10 = Big Problems. I researched smartphones for a year before deciding on the Nokia 7.1, mainly for the smaller form factor and the guaranteed Android security updates for 3 years. I received my Nokia 7.1 in mid January, my immediate impressions was of the fantastic quality of manufacturer and the beautiful screen. Upon start up the phone asks to connect to WiFi and begins a...",
-          "aspect": "battery",
-          "sentiment": -0.9897226671455428,
-          "stars": 3,
-          "month": "2020-03"
-        },
-        {
-          "text": "Phone review. Camera is of good quality. Gets extremely hot to hold while using. Let board is extra small. Largest font is small.",
+          "text": "Good overall, Great screen...but poor battery life. Nice quality phone for the price. I thought it had an excellent screen resolution with vivid color, and a good camera too. I wanted to like this phone (I had a Nokia a few years ago and it was great), and gave it a good chance to win me over...however, what ultimately sunk it for me was the very poor battery life plus a few other quirks. I went...",
           "aspect": "camera",
-          "sentiment": 0.9892661892808974,
+          "sentiment": 0.9933054626453668,
           "stars": 4,
-          "month": "2020-01"
+          "month": "2019-05"
+        },
+        {
+          "text": "Worst purchase ever.. UPDATE 1/24/2019: Now I can't make phone calls. An update occurred and all i get is static when I make a phone call. This is the worst phone i've ever had. UPDATE 8/23/2019: They've had my phone for a week. I was emailed by their support claiming my phone was under evaluation, however when I checked the phone repair tracker website it was not under review. So not only are...",
+          "aspect": "camera",
+          "sentiment": -0.9890153626911342,
+          "stars": 1,
+          "month": "2019-07"
+        },
+        {
+          "text": "Warranty not Honored. Do NOT buy Nokia products. From the get go this was a sub par product. Call reception is very bad. I wound up having to use google Hangouts Dialer to make calls over wifi. The main problem came after just a few short months. The phone stopped charging due to a loose USB C port, a known Nokia issue. I sent it in June 11, and I just got it back today, July 11. It sat there for...",
+          "aspect": "connectivity",
+          "sentiment": -0.9920278959907591,
+          "stars": 1,
+          "month": "2019-07"
         }
       ]
     }
@@ -924,9 +838,9 @@
       "month": "2019-06-01",
       "aspects": {
         "audio": -0.0012805145815946162,
-        "battery": -0.17030004173284397,
+        "battery": -0.4624784314655699,
         "build": 0.9981421440897975,
-        "camera": 0.9672425820572244,
+        "camera": 0.9568688728177221,
         "charging": -0.5640711583546363,
         "connectivity": 0.5622896574786864,
         "display": 0.5825649028003681,
@@ -1294,8 +1208,8 @@
       "evidence_strength": "high"
     },
     {
-      "aspect": "performance",
-      "severity": 0.9401255773943072,
+      "aspect": "camera",
+      "severity": 0.8740352579874785,
       "direction": "deterioration",
       "evidence_strength": "high"
     }

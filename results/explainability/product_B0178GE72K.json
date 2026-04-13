@@ -1,7 +1,7 @@
 {
   "parent_asin": "B0178GE72K",
   "product_name": "Samsung Galaxy S6",
-  "n_events": 5,
+  "n_events": 6,
   "events": [
     {
       "event_month": "2016-03-01",
@@ -12,35 +12,35 @@
           "delta": -0.5588417773930512,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.33912
+          "recon_contrib": 3.688516
         },
         {
           "aspect": "battery",
-          "delta": -0.4851008850801414,
+          "delta": -0.48510300057742933,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.340616
+          "recon_contrib": 9.918946
         },
         {
           "aspect": "performance",
           "delta": 0.325191938327837,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 6.611863
+          "recon_contrib": 2.431798
         },
         {
           "aspect": "connectivity",
           "delta": -0.2637591516201307,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.576638
+          "recon_contrib": 0.905758
         },
         {
           "aspect": "display",
-          "delta": 0.17555296076504778,
+          "delta": 0.17555157717953113,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 68.082085
+          "recon_contrib": 15.621236
         }
       ],
       "agreement": "N/A",
@@ -105,7 +105,7 @@
           "delta": -1.3765352298214566,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.796978
+          "recon_contrib": 5.665388
         },
         {
           "aspect": "camera",
@@ -119,14 +119,14 @@
           "delta": -0.6628399487623634,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 61.629517
+          "recon_contrib": 65.621147
         },
         {
           "aspect": "battery",
           "delta": -0.4974518737338561,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.19307
+          "recon_contrib": 3.134883
         }
       ],
       "agreement": "N/A",
@@ -174,38 +174,38 @@
       "top_aspects": [
         {
           "aspect": "connectivity",
-          "delta": -0.5988126925794253,
+          "delta": -0.5989954944370159,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.506542
+          "recon_contrib": 1.510783
         },
         {
           "aspect": "performance",
           "delta": -0.490539154861102,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 67.907448
+          "recon_contrib": 72.98407
         },
         {
           "aspect": "camera",
           "delta": -0.48507176779439093,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.131078
+          "recon_contrib": 0.450705
         },
         {
           "aspect": "charging",
           "delta": 0.3831681456439482,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 1.926054
+          "recon_contrib": 5.374052
         },
         {
           "aspect": "display",
           "delta": -0.24704133560832514,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 23.56488
+          "recon_contrib": 15.833005
         }
       ],
       "agreement": "N/A",
@@ -263,35 +263,35 @@
           "delta": -1.4411255473290416,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.248958
+          "recon_contrib": 5.585211
         },
         {
           "aspect": "camera",
           "delta": -1.2591393421494608,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 45.29023
+          "recon_contrib": 32.652184
         },
         {
           "aspect": "display",
           "delta": 0.8884371997749743,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 9.621699
+          "recon_contrib": 12.302141
         },
         {
           "aspect": "software",
           "delta": -0.8711735442093211,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 28.343782
+          "recon_contrib": 33.636303
         },
         {
           "aspect": "battery",
           "delta": -0.5762954770228438,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.009912
+          "recon_contrib": 1.004191
         }
       ],
       "agreement": "N/A",
@@ -341,43 +341,129 @@
       ]
     },
     {
+      "event_month": "2016-06-01",
+      "detector": "LSTM-AE",
+      "top_aspects": [
+        {
+          "aspect": "display",
+          "delta": -0.7164659092385489,
+          "direction": "deterioration",
+          "confidence": "high",
+          "recon_contrib": 48.595543
+        },
+        {
+          "aspect": "connectivity",
+          "delta": 0.4398183603955355,
+          "direction": "improvement",
+          "confidence": "high",
+          "recon_contrib": 1.35542
+        },
+        {
+          "aspect": "camera",
+          "delta": 0.39358863285574275,
+          "direction": "improvement",
+          "confidence": "high",
+          "recon_contrib": 22.647932
+        },
+        {
+          "aspect": "audio",
+          "delta": 0.3852135289133811,
+          "direction": "improvement",
+          "confidence": "high",
+          "recon_contrib": 3.939118
+        },
+        {
+          "aspect": "build",
+          "delta": 0.35196140874904813,
+          "direction": "improvement",
+          "confidence": "high",
+          "recon_contrib": 1.369633
+        }
+      ],
+      "agreement": "N/A",
+      "quotes": [
+        {
+          "text": "I love LG nexus phones. I love LG nexus phones, I had the nexus 5 for years. MY favorite thing about it is the fingerprint scanner, its so cool, you can turn on and unlock the screen all in just one press.",
+          "aspect": "display",
+          "sentiment": 0.04851766116917133,
+          "stars": 5,
+          "month": "2016-08"
+        },
+        {
+          "text": "Can't answer phone while surfing the net. When I got the phone it was nothing but trouble. Unless the phone was idle, I could not answer the phone. The screen constantly lagged behind. I called LG and they told me to factory reset the phone. I did that and now it works wonderfully. The reason for my 3 star review is not because of the phones performance but rather because of LG's customer...",
+          "aspect": "display",
+          "sentiment": -0.9898880943655968,
+          "stars": 3,
+          "month": "2016-06"
+        },
+        {
+          "text": "I love Nexus phones and don't think spending 300 dollars more .... I love Nexus phones and don't think spending 300 dollars more was worth the price of the 6P. I got the 5x because I've already had a 5 and feel that overall its a good phone to buy. I did try the new Moto G but found that it got so hot and slow that it became unusable and that is why I defaulted back to a Nexus Device. Pro: Its a...",
+          "aspect": "connectivity",
+          "sentiment": 0.7812315579503775,
+          "stars": 4,
+          "month": "2016-08"
+        },
+        {
+          "text": "Decent phone until it nearly caught on fire while charging!. The phone is a good phone at that price having all of the LTE bands and quick updates from google. 2GB of memory can hold it back from time to time though. This is my first review of any product and I wanted to share my experience. My Nexus 5X (5 months old) nearly caught on fire while recharging using the LG supplied charger and...",
+          "aspect": "connectivity",
+          "sentiment": 0.993253598921001,
+          "stars": 1,
+          "month": "2016-08"
+        },
+        {
+          "text": "Disapointment. I got this phone because it was smaller than many 5.5\" phones and had a pretty good camera. However this phone has a mediocre possessor and only 2 gigs of ram. I assumed that at least the build quality would be pretty good. Wrong. This phone heats up when doing anything more than sending a text and is the flimsiest phone I have ever seen. As a cell phone user i have never damaged a...",
+          "aspect": "camera",
+          "sentiment": 0.9932046530302614,
+          "stars": 2,
+          "month": "2016-07"
+        },
+        {
+          "text": "Five Stars. Camera is amazing. Battery life is fantastic. Sizes feels right. All around a perfect phone for the price",
+          "aspect": "camera",
+          "sentiment": 0.9984288810228463,
+          "stars": 5,
+          "month": "2016-08"
+        }
+      ]
+    },
+    {
       "event_month": "2016-09-01",
       "detector": "LSTM-AE",
       "top_aspects": [
         {
           "aspect": "connectivity",
-          "delta": -0.5988126925794253,
+          "delta": -0.5989954944370159,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.506542
+          "recon_contrib": 1.510783
         },
         {
           "aspect": "performance",
           "delta": -0.490539154861102,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 67.907448
+          "recon_contrib": 72.98407
         },
         {
           "aspect": "camera",
           "delta": -0.48507176779439093,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.131078
+          "recon_contrib": 0.450705
         },
         {
           "aspect": "charging",
           "delta": 0.3831681456439482,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 1.926054
+          "recon_contrib": 5.374052
         },
         {
           "aspect": "display",
           "delta": -0.24704133560832514,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 23.56488
+          "recon_contrib": 15.833005
         }
       ],
       "agreement": "N/A",
@@ -446,8 +532,8 @@
       "aspects": {
         "audio": 0.08564098847273272,
         "battery": 0.5010980676015606,
-        "build": -0.1320003381066878,
-        "camera": 0.7345207732214476,
+        "build": -0.1320078327844385,
+        "camera": 0.7344933185231639,
         "charging": 0.2689082486516175,
         "connectivity": 0.19743940641637892,
         "display": 0.7096849602705333,
@@ -459,12 +545,12 @@
       "month": "2016-01-01",
       "aspects": {
         "audio": -0.5544074508361518,
-        "battery": 0.3062736741747358,
+        "battery": 0.30628002066659976,
         "build": 0.1914341144563098,
         "camera": 0.3832567338729859,
         "charging": -0.413746100384742,
         "connectivity": 0.9909628696041182,
-        "display": 0.09989953879266977,
+        "display": 0.09990368954921988,
         "performance": 0.13739438683405752,
         "software": 0.128829376316968
       }
@@ -557,13 +643,13 @@
       "aspects": {
         "audio": -0.5559017286480715,
         "battery": -0.12212243069370743,
-        "build": 0.32829778369826573,
+        "build": 0.49575968529097736,
         "camera": 0.9348897976247826,
         "charging": 0.18113566550891846,
-        "connectivity": 0.2612548714969307,
+        "connectivity": 0.26180327706970274,
         "display": -0.09494972653919831,
         "performance": 0.5069983928530876,
-        "software": 0.34884901974874083
+        "software": 0.3483635921875248
       }
     },
     {

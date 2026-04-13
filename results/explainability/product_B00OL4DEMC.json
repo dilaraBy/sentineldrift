@@ -12,14 +12,14 @@
           "delta": 1.1902376968775772,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 13.024877
+          "recon_contrib": 8.732327
         },
         {
           "aspect": "build",
           "delta": 0.9924569812428672,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 0.08052
+          "recon_contrib": 2.410537
         },
         {
           "aspect": "audio",
@@ -33,14 +33,14 @@
           "delta": -0.6457668539272013,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 7.965897
+          "recon_contrib": 26.691505
         },
         {
           "aspect": "display",
           "delta": 0.6286781473478186,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 63.628979
+          "recon_contrib": 59.143616
         }
       ],
       "agreement": "N/A",
@@ -91,35 +91,35 @@
           "delta": -1.6869166582328035,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.0
+          "recon_contrib": 7.252154
         },
         {
           "aspect": "audio",
           "delta": 1.062365954387739,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 6.001358
+          "recon_contrib": 43.487488
         },
         {
           "aspect": "charging",
           "delta": 0.8715035710483789,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 0.0
+          "recon_contrib": 16.478933
         },
         {
           "aspect": "performance",
           "delta": -0.40153082049081495,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.341995
+          "recon_contrib": 4.715937
         },
         {
           "aspect": "connectivity",
           "delta": 0.367278537578386,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.0
+          "recon_contrib": 23.716665
         }
       ],
       "agreement": "N/A",
@@ -156,28 +156,28 @@
           "delta": -1.2800603620610977,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 31.848845
+          "recon_contrib": 50.640667
         },
         {
           "aspect": "performance",
           "delta": -0.7661990875650402,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.051071
+          "recon_contrib": 2.79963
         },
         {
           "aspect": "battery",
           "delta": -0.6638641879111067,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 2.841257
+          "recon_contrib": 0.012013
         },
         {
           "aspect": "software",
           "delta": -0.623613573562461,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 32.256229
+          "recon_contrib": 27.229456
         },
         {
           "aspect": "connectivity",
@@ -234,67 +234,53 @@
       ]
     },
     {
-      "event_month": "2015-11-01",
+      "event_month": "2015-12-01",
       "detector": "LSTM-AE",
       "top_aspects": [
         {
-          "aspect": "battery",
-          "delta": 0.47633509314619005,
+          "aspect": "build",
+          "delta": 1.9846863108687103,
           "direction": "improvement",
-          "confidence": "high",
-          "recon_contrib": 1.083439
-        },
-        {
-          "aspect": "software",
-          "delta": 0.39253633373623925,
-          "direction": "improvement",
-          "confidence": "high",
-          "recon_contrib": 19.259354
+          "confidence": "low",
+          "recon_contrib": 1.478399
         },
         {
           "aspect": "camera",
-          "delta": -0.32461954388903297,
-          "direction": "deterioration",
-          "confidence": "high",
-          "recon_contrib": 56.339394
-        },
-        {
-          "aspect": "build",
-          "delta": -0.3139817443443462,
-          "direction": "deterioration",
+          "delta": 0.9440807041796183,
+          "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 0.0
+          "recon_contrib": 11.805018
         },
         {
           "aspect": "display",
-          "delta": -0.11194274533772841,
+          "delta": 0.9125646274446303,
+          "direction": "improvement",
+          "confidence": "low",
+          "recon_contrib": 77.411293
+        },
+        {
+          "aspect": "performance",
+          "delta": -0.33956429154685125,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.154793
+          "recon_contrib": 3.602345
+        },
+        {
+          "aspect": "battery",
+          "delta": 0.3390442954405444,
+          "direction": "improvement",
+          "confidence": "high",
+          "recon_contrib": 5.603023
         }
       ],
       "agreement": "N/A",
       "quotes": [
         {
-          "text": "Best discount phone. This is my favorite 'cheap' cell phone. It has loads of features and all the power of android. And with Virgin, the monthly costs are minimal. The battery life is very good. I can often go 2-3 days between charges even with light use of GPS, etc.",
-          "aspect": "battery",
-          "sentiment": 0.997346765245311,
-          "stars": 5,
-          "month": "2015-11"
-        },
-        {
-          "text": "Great phone, great battery. Great phone, great battery. Only problem is space. Only has 4 GB of internal storage. Don't think that buying an SD card will solve your problems. Many apps can't be added to the SD.",
-          "aspect": "battery",
-          "sentiment": 0.9986721047607716,
-          "stars": 4,
-          "month": "2016-01"
-        },
-        {
-          "text": "No room for more apps.. I bought this as an entry level smart phone because I needed to run a couple of apps. What I quickly found was that once it is activated, and all the updates are done, there is very little room for anything else to be loaded. I tried moving stuff to an SD card, but most preloaded apps can't be moved, and can't be deleted. After about a month it just started locking up...",
-          "aspect": "software",
-          "sentiment": -0.010058758081868291,
+          "text": "You get what you pay for.. This phone has so little memory its virtually unusable. Even buying an SD card will not help you bc Android has nerfed SD cards to where you can't install full apps on them anymore. Also the charging port messed up after less than a year. I'd recommend just spending a bit more and getting an LG Stylo with double the memory, a much better screen, and better build quality.",
+          "aspect": "build",
+          "sentiment": 0.996746773715131,
           "stars": 2,
-          "month": "2015-12"
+          "month": "2016-01"
         },
         {
           "text": "very happy... very happy....this is a PHONE and not the data-done-right device.....the seller was helpful to answer that and make sure I got the right thing....not a super fancy phone, but didn't want that....phone calls, texting, internet and camera were what my son wanted and that's what he got - he is very happy and I am too. THANKS!",
@@ -302,13 +288,6 @@
           "sentiment": 0.7517628682544455,
           "stars": 5,
           "month": "2015-12"
-        },
-        {
-          "text": "DO NOT BUY THIS PHONE!!!. this product is really horrible camera is bad, and there is ultimately no storage space although the seller was completely nice and professional I would buy from them again, just not this product.",
-          "aspect": "camera",
-          "sentiment": -0.988977731904015,
-          "stars": 1,
-          "month": "2015-11"
         }
       ]
     }
@@ -434,7 +413,7 @@
         "camera": 0.5342324915788291,
         "connectivity": 0.9443735680542886,
         "display": 0.2550477215263527,
-        "performance": -0.011662024252776368,
+        "performance": -0.14996657589134493,
         "software": -0.43831420002970845
       }
     },

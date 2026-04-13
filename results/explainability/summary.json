@@ -15,7 +15,7 @@
     {
       "parent_asin": "B07HD2X91Q",
       "product_name": "Samsung Galaxy S9+",
-      "n_events": 10,
+      "n_events": 9,
       "top_action": {
         "aspect": "software",
         "severity": 1.1037532523558993,
@@ -26,7 +26,7 @@
     {
       "parent_asin": "B0178GE72K",
       "product_name": "Samsung Galaxy S6",
-      "n_events": 5,
+      "n_events": 6,
       "top_action": {
         "aspect": "build",
         "severity": 1.98012907942757,

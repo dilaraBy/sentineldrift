@@ -12,35 +12,35 @@
           "delta": -1.017595294174195,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 3.144573
+          "recon_contrib": 0.013752
         },
         {
           "aspect": "build",
           "delta": -0.8317446240172204,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 0.185799
+          "recon_contrib": 7.933794
         },
         {
           "aspect": "charging",
           "delta": 0.6212106598904938,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 10.148138
+          "recon_contrib": 23.312374
         },
         {
           "aspect": "audio",
           "delta": -0.4179496731570301,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 28.14258
+          "recon_contrib": 29.020721
         },
         {
           "aspect": "display",
           "delta": -0.2766720305727277,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 0.118878
+          "recon_contrib": 1.816479
         }
       ],
       "agreement": "N/A",
@@ -91,21 +91,21 @@
           "delta": 1.0407622542439237,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 17.69924
+          "recon_contrib": 8.13191
         },
         {
           "aspect": "audio",
           "delta": 0.8201941546673577,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 7.625912
+          "recon_contrib": 5.985486
         },
         {
           "aspect": "connectivity",
           "delta": 0.7041198455311435,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.39167
+          "recon_contrib": 0.005308
         },
         {
           "aspect": "build",
@@ -119,7 +119,7 @@
           "delta": -0.5804084504743514,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 44.842495
+          "recon_contrib": 20.498886
         }
       ],
       "agreement": "N/A",
@@ -163,35 +163,35 @@
           "delta": 0.7157419094356656,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 24.410667
+          "recon_contrib": 2.795745
         },
         {
           "aspect": "connectivity",
           "delta": 0.6135149007968721,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.012061
+          "recon_contrib": 5.662481
         },
         {
           "aspect": "camera",
           "delta": -0.41231492545921355,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 6.87165
+          "recon_contrib": 11.530238
         },
         {
           "aspect": "software",
           "delta": -0.37324657050946064,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 43.039356
+          "recon_contrib": 3.504156
         },
         {
           "aspect": "performance",
           "delta": 0.23821351772009317,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.088411
+          "recon_contrib": 32.024239
         }
       ],
       "agreement": "N/A",

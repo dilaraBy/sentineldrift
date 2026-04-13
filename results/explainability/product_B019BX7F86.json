@@ -9,38 +9,38 @@
       "top_aspects": [
         {
           "aspect": "connectivity",
-          "delta": -0.9041034936786875,
+          "delta": -0.9040401570277431,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 67.760933
+          "recon_contrib": 76.879364
         },
         {
           "aspect": "battery",
           "delta": -0.5699169907765274,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 5.022044
+          "recon_contrib": 2.180283
         },
         {
           "aspect": "audio",
           "delta": -0.47823676540098276,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 6.833923
+          "recon_contrib": 2.314768
         },
         {
           "aspect": "performance",
           "delta": -0.36534450768471016,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 9.993204
+          "recon_contrib": 7.715887
         },
         {
           "aspect": "display",
           "delta": -0.2612441241667044,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.338764
+          "recon_contrib": 0.030893
         }
       ],
       "agreement": "N/A",
@@ -98,35 +98,35 @@
           "delta": -0.22675229109914535,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.147944
+          "recon_contrib": 1.409001
         },
         {
           "aspect": "audio",
           "delta": 0.13487574882056677,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 26.852524
+          "recon_contrib": 8.324143
         },
         {
           "aspect": "connectivity",
-          "delta": -0.12282745012050261,
+          "delta": -0.12282516624753076,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 8.792021
+          "recon_contrib": 46.02174
         },
         {
           "aspect": "battery",
-          "delta": -0.10834285042308497,
+          "delta": -0.10026622631306895,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.254357
+          "recon_contrib": 2.520781
         },
         {
           "aspect": "performance",
-          "delta": -0.0970861107032217,
+          "delta": -0.09344551875625029,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.655355
+          "recon_contrib": 1.362205
         }
       ],
       "agreement": "N/A",
@@ -184,35 +184,35 @@
           "delta": -0.33956123929280857,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 8.568762
+          "recon_contrib": 0.12706
         },
         {
           "aspect": "charging",
-          "delta": -0.18172759850315592,
+          "delta": -0.1817283493819817,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.590109
+          "recon_contrib": 20.986723
         },
         {
           "aspect": "battery",
-          "delta": -0.181312630437535,
+          "delta": -0.18129559648671786,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.384017
+          "recon_contrib": 2.065572
         },
         {
           "aspect": "camera",
-          "delta": -0.15645805966735882,
+          "delta": -0.15645842450650993,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.69773
+          "recon_contrib": 0.236691
         },
         {
           "aspect": "build",
           "delta": -0.0668181683022403,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.640687
+          "recon_contrib": 0.457265
         }
       ],
       "agreement": "N/A",
@@ -270,35 +270,35 @@
           "delta": -0.22090552708066424,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 17.513233
+          "recon_contrib": 9.121202
         },
         {
           "aspect": "audio",
           "delta": 0.20704121903443826,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.160785
+          "recon_contrib": 0.933662
         },
         {
           "aspect": "battery",
           "delta": -0.18821404500258548,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.68238
+          "recon_contrib": 7.964727
         },
         {
           "aspect": "build",
           "delta": -0.18738942631457695,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.535836
+          "recon_contrib": 0.018111
         },
         {
           "aspect": "software",
           "delta": -0.17408186622857275,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.193588
+          "recon_contrib": 0.003104
         }
       ],
       "agreement": "N/A",
@@ -356,35 +356,35 @@
           "delta": -0.9253237516106483,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 10.851196
+          "recon_contrib": 11.883566
         },
         {
           "aspect": "audio",
           "delta": -0.4628240743445026,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3e-06
+          "recon_contrib": 0.048824
         },
         {
           "aspect": "software",
           "delta": -0.39139406891437706,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.25495
+          "recon_contrib": 0.26179
         },
         {
           "aspect": "performance",
           "delta": -0.3037256390531117,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.728594
+          "recon_contrib": 1.331877
         },
         {
           "aspect": "battery",
           "delta": -0.29157928733071625,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.371603
+          "recon_contrib": 1.968158
         }
       ],
       "agreement": "N/A",
@@ -435,35 +435,35 @@
           "delta": -0.36505723228531706,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.205898
+          "recon_contrib": 0.397307
         },
         {
           "aspect": "connectivity",
-          "delta": -0.3133535491813543,
+          "delta": -0.3129508908443515,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 71.371277
+          "recon_contrib": 87.216705
         },
         {
           "aspect": "charging",
           "delta": -0.27272335885370724,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.053152
+          "recon_contrib": 3.645375
         },
         {
           "aspect": "battery",
           "delta": -0.2506049791256362,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.03671
+          "recon_contrib": 0.036161
         },
         {
           "aspect": "software",
           "delta": -0.17414091702761797,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.359775
+          "recon_contrib": 0.494915
         }
       ],
       "agreement": "N/A",
@@ -521,14 +521,14 @@
           "delta": 0.6157222635035093,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 9.945146
+          "recon_contrib": 8.819665
         },
         {
           "aspect": "audio",
           "delta": -0.4613448386468614,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 0.161575
+          "recon_contrib": 0.001318
         },
         {
           "aspect": "performance",
@@ -542,14 +542,14 @@
           "delta": 0.1335781834709147,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 4.429101
+          "recon_contrib": 1.148202
         },
         {
           "aspect": "connectivity",
           "delta": -0.11092283821199089,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 82.454498
+          "recon_contrib": 80.746773
         }
       ],
       "agreement": "N/A",
@@ -600,14 +600,14 @@
           "delta": -1.255955825559795,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 74.755569
+          "recon_contrib": 70.290047
         },
         {
           "aspect": "software",
           "delta": 0.8333009028619724,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.319899
+          "recon_contrib": 0.34364
         },
         {
           "aspect": "performance",
@@ -621,14 +621,14 @@
           "delta": 0.5070511666385249,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 21.532497
+          "recon_contrib": 24.848267
         },
         {
           "aspect": "audio",
           "delta": -0.19851047870179173,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.356963
+          "recon_contrib": 2.114338
         }
       ],
       "agreement": "N/A",
@@ -686,21 +686,21 @@
           "delta": -1.4559999202756444,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 11.779744
+          "recon_contrib": 9.036921
         },
         {
           "aspect": "camera",
           "delta": -0.9832262820855249,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.614842
+          "recon_contrib": 0.398774
         },
         {
           "aspect": "display",
           "delta": -0.5305508275196189,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 82.353561
+          "recon_contrib": 77.225471
         },
         {
           "aspect": "audio",
@@ -714,7 +714,7 @@
           "delta": -0.34289777119799203,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.293667
+          "recon_contrib": 0.534318
         }
       ],
       "agreement": "N/A",
@@ -758,35 +758,35 @@
           "delta": -0.33956123929280857,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 8.568762
+          "recon_contrib": 0.12706
         },
         {
           "aspect": "charging",
-          "delta": -0.18172759850315592,
+          "delta": -0.1817283493819817,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.590109
+          "recon_contrib": 20.986723
         },
         {
           "aspect": "battery",
-          "delta": -0.181312630437535,
+          "delta": -0.18129559648671786,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.384017
+          "recon_contrib": 2.065572
         },
         {
           "aspect": "camera",
-          "delta": -0.15645805966735882,
+          "delta": -0.15645842450650993,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.69773
+          "recon_contrib": 0.236691
         },
         {
           "aspect": "build",
           "delta": -0.0668181683022403,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 7.640687
+          "recon_contrib": 0.457265
         }
       ],
       "agreement": "N/A",
@@ -844,35 +844,35 @@
           "delta": -0.4472206034532755,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 65.566772
+          "recon_contrib": 76.095612
         },
         {
           "aspect": "connectivity",
-          "delta": -0.34731713926333807,
+          "delta": -0.347315058693557,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 15.549001
+          "recon_contrib": 8.81778
         },
         {
           "aspect": "battery",
-          "delta": -0.29225860413366817,
+          "delta": -0.2922679205602293,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.474748
+          "recon_contrib": 0.054234
         },
         {
           "aspect": "build",
           "delta": 0.26657700222332287,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.81803
+          "recon_contrib": 0.042455
         },
         {
           "aspect": "display",
           "delta": -0.15615743963751472,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 1.306713
+          "recon_contrib": 7.018541
         }
       ],
       "agreement": "N/A",
@@ -930,35 +930,35 @@
           "delta": -0.9253237516106483,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 10.851196
+          "recon_contrib": 11.883566
         },
         {
           "aspect": "audio",
           "delta": -0.4628240743445026,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3e-06
+          "recon_contrib": 0.048824
         },
         {
           "aspect": "software",
           "delta": -0.39139406891437706,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.25495
+          "recon_contrib": 0.26179
         },
         {
           "aspect": "performance",
           "delta": -0.3037256390531117,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 0.728594
+          "recon_contrib": 1.331877
         },
         {
           "aspect": "battery",
           "delta": -0.29157928733071625,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 4.371603
+          "recon_contrib": 1.968158
         }
       ],
       "agreement": "N/A",
@@ -1009,35 +1009,35 @@
           "delta": 0.8547772044451752,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 58.718647
+          "recon_contrib": 62.813534
         },
         {
           "aspect": "performance",
           "delta": -0.786900417857396,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 10.281652
+          "recon_contrib": 12.7293
         },
         {
           "aspect": "camera",
           "delta": -0.7722570453633022,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 14.27181
+          "recon_contrib": 12.373916
         },
         {
           "aspect": "display",
           "delta": 0.39744329886355745,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.35477
+          "recon_contrib": 2.529803
         },
         {
           "aspect": "software",
           "delta": -0.279454422796086,
           "direction": "deterioration",
           "confidence": "high",
-          "recon_contrib": 3.33564
+          "recon_contrib": 0.513708
         }
       ],
       "agreement": "N/A",
@@ -1095,35 +1095,35 @@
           "delta": -1.255955825559795,
           "direction": "deterioration",
           "confidence": "low",
-          "recon_contrib": 80.581039
+          "recon_contrib": 78.489075
         },
         {
           "aspect": "camera",
           "delta": 0.9032977327749703,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 16.640451
+          "recon_contrib": 18.962038
         },
         {
           "aspect": "charging",
           "delta": 0.40424361319552793,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.27188
+          "recon_contrib": 0.002812
         },
         {
           "aspect": "audio",
           "delta": 0.3524558091788398,
           "direction": "improvement",
           "confidence": "low",
-          "recon_contrib": 0.030748
+          "recon_contrib": 0.169234
         },
         {
           "aspect": "software",
           "delta": 0.21357783108121822,
           "direction": "improvement",
           "confidence": "high",
-          "recon_contrib": 0.538454
+          "recon_contrib": 0.113104
         }
       ],
       "agreement": "N/A",
@@ -1222,10 +1222,10 @@
         "build": 0.14065534511610167,
         "camera": 0.7032919041887874,
         "charging": 0.24800559253760315,
-        "connectivity": -0.15847355698545773,
+        "connectivity": -0.15828354703262448,
         "display": 0.74903527450806,
         "performance": 0.6562454508093651,
-        "software": 0.7537502072458772
+        "software": 0.7607031469898564
       }
     },
     {
@@ -1239,20 +1239,20 @@
         "connectivity": 0.03160688249287583,
         "display": 0.4513126586002727,
         "performance": 0.7122518083314289,
-        "software": 0.5476045692048501
+        "software": 0.558579545849991
       }
     },
     {
       "month": "2016-04-01",
       "aspects": {
         "audio": 0.3608742771258611,
-        "battery": 0.2374125601754713,
+        "battery": 0.2131595352726553,
         "build": 0.5978172460236237,
-        "camera": 0.8837095065600411,
+        "camera": 0.8784945174034378,
         "charging": -0.06426553731476556,
         "connectivity": 0.05878914657702861,
-        "display": 0.6061767719732382,
-        "performance": 0.6590577994461455,
+        "display": 0.5910943251756879,
+        "performance": 0.6481360236052311,
         "software": 0.7000381951193527
       }
     },
@@ -1274,14 +1274,14 @@
       "month": "2016-06-01",
       "aspects": {
         "audio": 0.2620747830456821,
-        "battery": 0.13308746409851924,
+        "battery": 0.13306431152575118,
         "build": 0.2767407741185808,
         "camera": 0.7473845277907094,
-        "charging": 0.3203153230715543,
-        "connectivity": -0.28574212584256503,
+        "charging": 0.32031757570803165,
+        "connectivity": -0.2857352742236496,
         "display": 0.6659488838527068,
         "performance": 0.5262947233089054,
-        "software": 0.5591298542439755
+        "software": 0.5693254604481072
       }
     },
     {
@@ -1323,21 +1323,21 @@
         "connectivity": -0.19347520964116224,
         "display": 0.6094761097020893,
         "performance": 0.4858882287759722,
-        "software": 0.6444625190377983
+        "software": 0.6500503433670106
       }
     },
     {
       "month": "2016-10-01",
       "aspects": {
         "audio": -0.35504178168048384,
-        "battery": 0.06625484198775666,
+        "battery": 0.06628279126744019,
         "build": -0.21050470468617277,
-        "camera": 0.40433396960078327,
+        "camera": 0.40433287508333,
         "charging": -0.13845890538262515,
-        "connectivity": -0.14726921136752935,
+        "connectivity": -0.1472754530768725,
         "display": 0.37987048301729376,
-        "performance": 0.46027605232792784,
-        "software": 0.3828732243598027
+        "performance": 0.4602825563659122,
+        "software": 0.38286096211007903
       }
     },
     {
@@ -1418,8 +1418,8 @@
         "build": -0.5240121126407757,
         "camera": 0.3512556950263388,
         "charging": -0.2981339763646247,
-        "connectivity": -0.3968514408140133,
-        "display": 0.07848551313717118,
+        "connectivity": -0.39805941582502175,
+        "display": 0.07870893997564313,
         "performance": 0.9954371443454875,
         "software": 0.20434829933583387
       }
@@ -1768,8 +1768,7 @@
       "month": "2019-11-01",
       "aspects": {
         "audio": -0.814044177532196,
-        "battery": -0.7840086540207267,
-        "performance": 0.9499512780457735,
+        "battery": -0.7401903022546321,
         "software": -0.9124787487089634
       }
     },
