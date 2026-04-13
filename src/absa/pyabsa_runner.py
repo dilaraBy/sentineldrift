@@ -75,7 +75,9 @@ ASPECT_SYNONYMS: dict[str, list[str]] = {
     ],
 }
 
-# Reverse lookup: keyword -> canonical aspect (longest match first)
+# Reverse lookup: keyword -> canonical aspect.
+# Sorted longest-first so greedy matching in detect_aspects() prefers
+# multi-word phrases ("fast charging") over sub-phrases ("fast").
 _KEYWORD_TO_ASPECT: dict[str, str] = {}
 for _aspect, _keywords in ASPECT_SYNONYMS.items():
     for _kw in sorted(_keywords, key=len, reverse=True):
@@ -103,13 +105,14 @@ def detect_aspects(text: str) -> list[dict]:
     found: list[dict] = []
     seen_spans: list[tuple[int, int]] = []
 
-    # Sort keywords longest-first for greedy matching
+    # Iterate keywords longest-first so multi-word phrases (e.g. "fast charging")
+    # are matched before their sub-phrases (e.g. "fast", "charging")
     for kw, aspect in sorted(_KEYWORD_TO_ASPECT.items(),
                              key=lambda x: len(x[0]), reverse=True):
         pattern = re.compile(r"\b" + re.escape(kw) + r"\b", re.IGNORECASE)
         for m in pattern.finditer(text_lower):
             start, end = m.start(), m.end()
-            # Skip if overlaps with an already-matched span
+            # Skip if this span overlaps with an already-matched keyword
             if any(s <= start < e or s < end <= e for s, e in seen_spans):
                 continue
             found.append({
@@ -120,7 +123,8 @@ def detect_aspects(text: str) -> list[dict]:
             })
             seen_spans.append((start, end))
 
-    # Deduplicate: keep first mention per canonical aspect
+    # Deduplicate: if a review mentions the same canonical aspect multiple
+    # times (e.g. "battery" and "battery life"), keep only the first occurrence
     seen_aspects: set[str] = set()
     unique: list[dict] = []
     for hit in sorted(found, key=lambda x: x["start"]):
@@ -141,7 +145,8 @@ ASP_END = "[E-ASP]"
 def inject_aspect_tags(text: str, aspect_hit: dict) -> str:
     """Inject [B-ASP] and [E-ASP] tags around the keyword in text.
 
-    PyABSA 2.x APC expects aspects marked with [B-ASP]...[E-ASP].
+    PyABSA 2.x APC requires explicit aspect boundary markers so the
+    model knows which token span to classify sentiment for.
     """
     s, e = aspect_hit["start"], aspect_hit["end"]
     return text[:s] + ASP_BEG + text[s:e] + ASP_END + text[e:]
@@ -386,18 +391,24 @@ def predict_single(text: str, checkpoint: str = "english",
     classifier = _load_classifier(checkpoint)
 
     if classifier is not None:
-        # PyABSA APC path — one tagged string per aspect
+        # PyABSA APC path: for each detected aspect, extract sentence-level
+        # context, inject [B-ASP]/[E-ASP] markers, then classify polarity
         for hit in hits:
+            # Extract the sentence containing the keyword (+/- 1 neighbor)
+            # to stay within DeBERTa's 512-token limit
             context, adj_hit = _extract_aspect_context(text, hit)
+            # Wrap the keyword with PyABSA aspect boundary tags
             tagged = inject_aspect_tags(context, adj_hit)
             try:
                 raw = classifier.predict(tagged, print_result=False)
+                # Convert PyABSA's dict-of-lists output to a stable list of dicts
                 parsed = _normalize_pyabsa_output(raw, expected_n=1)
                 p = parsed[0]
                 results.append({
                     "canonical_aspect": hit["aspect"],
                     "keyword": hit["keyword"],
                     "sentiment_label": p["label"],
+                    # Continuous score: P(positive) - P(negative), range [-1, 1]
                     "sentiment_score": p["p_pos"] - p["p_neg"],
                     "confidence": p["confidence"],
                     "p_neg": p["p_neg"],
@@ -418,7 +429,8 @@ def predict_single(text: str, checkpoint: str = "english",
                     "source_model": "pyabsa_apc_error",
                 })
     elif allow_hf_fallback:
-        # HuggingFace fallback path
+        # HuggingFace fallback: use a general sentiment model on the
+        # sentence window around each aspect (less accurate than PyABSA)
         pipe = _load_hf_fallback()
         for hit in hits:
             window, _ = _extract_aspect_context(text, hit)
@@ -549,7 +561,10 @@ def _predict_batch_pyabsa(
     """
     from tqdm import tqdm
 
-    # Phase 1: detect aspects for all reviews, build flat list of tagged inputs
+    # Phase 1: detect aspects for all reviews, build flat list of tagged inputs.
+    # Each review may produce 0-9 tagged strings (one per detected aspect).
+    # mapping[i] records which review (text_idx) and aspect (hit) each tagged
+    # string came from, so predictions can be joined back to reviews later.
     tagged_inputs: list[str] = []
     mapping: list[dict] = []
 
@@ -573,7 +588,9 @@ def _predict_batch_pyabsa(
     if verbose:
         print(f"Total aspect-pairs to classify: {n_pairs}")
 
-    # Phase 2: try batched inference first, fall back to per-item
+    # Phase 2: test if classifier.predict() accepts list input (much faster).
+    # If batched mode fails (e.g. DeBERTa padding issues), fall back to
+    # per-item inference automatically.
     use_batched = _smoke_test_batch(classifier, tagged_inputs[:4], verbose)
 
     if use_batched:
@@ -653,7 +670,9 @@ def _run_batched_pyabsa(
 
             try:
                 raw = classifier.predict(batch_tagged, print_result=False)
-                # raw is list[dict], each dict may have multiple aspects
+                # PyABSA's merge_results groups predictions by text, so raw is
+                # list[dict] where each dict may contain multiple aspect results.
+                # Flatten to one prediction per tagged input.
                 flat_preds: list[dict] = []
                 if isinstance(raw, list):
                     for r in raw:
@@ -671,7 +690,9 @@ def _run_batched_pyabsa(
                      "p_neg": 0.0, "p_neu": 0.0, "p_pos": 0.0}
                 ] * len(batch_tagged)
 
-            # Pad if merge_results caused fewer predictions than inputs
+            # PyABSA's merge_results can collapse identical texts, producing
+            # fewer predictions than inputs. Pad with neutral so zip() below
+            # doesn't silently drop the tail.
             while len(flat_preds) < len(batch_mapping):
                 flat_preds.append(
                     {"label": "neutral", "confidence": 0.0,
@@ -679,6 +700,8 @@ def _run_batched_pyabsa(
                 )
 
             for p, meta in zip(flat_preds[:len(batch_mapping)], batch_mapping):
+                # Heuristic: zero-confidence neutral usually means PyABSA
+                # failed silently (e.g. malformed tags). Flag as error.
                 is_error = p["confidence"] == 0.0 and p["label"] == "neutral"
                 row = {
                     "canonical_aspect": meta["hit"]["aspect"],

@@ -62,7 +62,9 @@ class SentimentWindowDataset(Dataset):
             if len(months) < seq_len:
                 continue
 
-            # Build matrices: [n_months, n_aspects] for scores and masks
+            # Build dense matrices from long-format DataFrame.
+            # score_mat[t, a] = normalized sentiment score for month t, aspect a
+            # mask_mat[t, a]  = 1.0 if that cell was observed, 0.0 otherwise
             score_mat = np.zeros((len(months), self.n_aspects), dtype=np.float32)
             mask_mat = np.zeros((len(months), self.n_aspects), dtype=np.float32)
             warmup_vec = np.zeros(len(months), dtype=bool)
@@ -82,32 +84,38 @@ class SentimentWindowDataset(Dataset):
                 if row.get("is_warmup", False):
                     warmup_vec[mi] = True
 
-            # Generate sliding windows
+            # Generate sliding windows with stride=1 (shift by 1 month each step)
             for start in range(0, len(months) - seq_len + 1, stride):
                 end = start + seq_len
 
                 scores_window = score_mat[start:end]      # [seq_len, 9]
                 masks_window = mask_mat[start:end]         # [seq_len, 9]
 
-                # Input: concatenate scores and masks → [seq_len, 18]
+                # Input: concatenate scores and masks → [seq_len, 18].
+                # The model receives both the scores (0-filled where missing) and
+                # the binary masks so it can distinguish "score=0" from "unobserved".
                 input_tensor = np.concatenate(
                     [scores_window, masks_window], axis=1
                 )
 
-                # Target: scores only → [seq_len, 9]
+                # Target: reconstruct only the 9 aspect scores (not the masks)
                 target_tensor = scores_window.copy()
 
-                # Target mask: observed cells (optionally exclude warm-up)
+                # Target mask: only penalise observed cells in the loss.
+                # Warm-up months are also masked because early sparse-history
+                # months have unreliable sentiment estimates.
                 target_mask = masks_window.copy()
                 if exclude_warmup_targets:
                     for t in range(seq_len):
                         if warmup_vec[start + t]:
                             target_mask[t, :] = 0.0
 
-                # Skip windows with no observable target cells
+                # Skip windows with no observable target cells (no gradient signal)
                 if target_mask.sum() == 0:
                     continue
 
+                # window_end and last_month are the same value -- kept for
+                # backward compatibility with earlier scoring code
                 meta = {
                     "parent_asin": asin,
                     "window_start": months[start],
@@ -132,7 +140,11 @@ class SentimentWindowDataset(Dataset):
 
 
 def collate_fn(batch):
-    """Custom collate that handles the metadata dicts."""
+    """Custom collate that handles the metadata dicts.
+
+    Default PyTorch collate can't stack dicts, so we separate tensors
+    (which get stacked) from metadata dicts (which stay as a list).
+    """
     inputs = torch.stack([b[0] for b in batch])
     targets = torch.stack([b[1] for b in batch])
     masks = torch.stack([b[2] for b in batch])
@@ -199,13 +211,17 @@ class LSTMAutoencoder(nn.Module):
         """
         batch_size, seq_len, _ = x.shape
 
-        # Encode: run LSTM, take final hidden state
+        # Encode: run LSTM over the full sequence, take final hidden state
+        # as a fixed-length summary of the entire input window
         _, (h_n, _) = self.encoder_lstm(x)
-        # h_n: [1, batch, hidden]
-        h = self.encoder_dropout(h_n.squeeze(0))       # [batch, hidden]
-        latent = torch.relu(self.encoder_to_latent(h))  # [batch, latent]
+        # h_n: [1, batch, hidden] -> squeeze to [batch, hidden]
+        h = self.encoder_dropout(h_n.squeeze(0))
+        # Project to tight latent bottleneck (forces information compression)
+        latent = torch.relu(self.encoder_to_latent(h))  # [batch, latent=8]
 
-        # Decode: expand latent to sequence
+        # Decode: expand the single latent vector back to a full sequence.
+        # The latent is repeated seq_len times so the decoder LSTM can
+        # reconstruct each timestep from the same compressed representation.
         decoder_input = torch.relu(self.latent_to_decoder(latent))  # [batch, hidden]
         decoder_input = decoder_input.unsqueeze(1).repeat(1, seq_len, 1)  # [batch, seq_len, hidden]
 
@@ -238,12 +254,13 @@ def masked_mse_loss(
     """
     squared_error = (pred - target) ** 2 * mask
 
-    # Average per aspect (dim 0,1) then across aspects
-    # To handle variable observation counts per aspect:
-    aspect_counts = mask.sum(dim=(0, 1))  # [9]
+    # Two-stage averaging to prevent common aspects from dominating the loss:
+    # 1. Average MSE within each aspect (across batch and time)
+    # 2. Average across aspects (only those with observations)
+    aspect_counts = mask.sum(dim=(0, 1))  # [9] — total observed cells per aspect
     aspect_mse = squared_error.sum(dim=(0, 1)) / aspect_counts.clamp(min=1)  # [9]
 
-    # Average across aspects (only those with observations)
+    # Only include aspects that had at least one observation in this batch
     active_aspects = (aspect_counts > 0).float()
     if active_aspects.sum() == 0:
         return torch.tensor(0.0, device=pred.device, requires_grad=True)
@@ -294,6 +311,7 @@ def train_model(
             loss = masked_mse_loss(preds, targets, masks)
             loss.backward()
 
+            # Clip gradients to prevent LSTM gradient explosion
             if grad_clip > 0:
                 nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
 
@@ -331,7 +349,8 @@ def train_model(
         if epoch - best_epoch >= patience:
             break
 
-    # Restore best model
+    # Restore best model. State was cloned to CPU during training to avoid
+    # holding GPU memory references for the entire training loop.
     if best_state is not None:
         model.load_state_dict(best_state)
     model = model.to(device)
@@ -385,19 +404,22 @@ def score_anomalies(
 
             preds = model(inputs)
 
-            # Window-level scoring: max error across last 3 timesteps
-            # (GPT/Gemini consensus: last-step-only misses single-aspect shifts)
+            # Window-level scoring: compute mean-masked-error at each of the
+            # last 3 timesteps, then take the MAX across them. This catches
+            # single-aspect shifts that may peak 1-2 months before the window
+            # end. (GPT/Gemini consensus: last-step-only misses these.)
             n_score_steps = min(3, preds.shape[1])
             step_errors = []
             for t in range(-n_score_steps, 0):
-                t_pred = preds[:, t, :]
-                t_target = targets[:, t, :]
-                t_mask = masks[:, t, :]
+                t_pred = preds[:, t, :]       # [batch, 9]
+                t_target = targets[:, t, :]   # [batch, 9]
+                t_mask = masks[:, t, :]       # [batch, 9]
                 sq_err = (t_pred - t_target) ** 2 * t_mask
+                # Average over observed aspects at this timestep
                 n_obs = t_mask.sum(dim=1).clamp(min=1)
                 step_errors.append(sq_err.sum(dim=1) / n_obs)
 
-            # Max across the scored timesteps
+            # Take the worst (max) error across the scored timesteps
             stacked = torch.stack(step_errors, dim=1)  # [batch, n_score_steps]
             sample_error = stacked.max(dim=1).values    # [batch]
 

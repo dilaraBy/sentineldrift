@@ -33,8 +33,11 @@ from sklearn.metrics import (
 from src.absa.pyabsa_runner import ASPECT_SYNONYMS, detect_aspects
 from src.utils import MODELS_DIR
 
+# 9 canonical smartphone aspects (alphabetically sorted for consistent ordering)
 CANONICAL_ASPECTS = sorted(ASPECT_SYNONYMS.keys())
+# Label space: "none" = aspect not present, others = sentiment polarity
 LABELS = ["none", "positive", "negative", "neutral"]
+# Artefacts saved/loaded by save()/load()
 _MODEL_FILES = ("tfidf_word.joblib", "tfidf_char.joblib", "clf.joblib")
 
 
@@ -74,12 +77,15 @@ def build_pair_dataset(
             key = (int(row["review_idx"]), row["canonical_aspect"])
             gold_lookup[key] = row["sentiment_label"]
 
+    # Pair expansion: each review generates 9 rows (one per canonical aspect).
+    # This lets a single classifier handle all aspects via the one-hot feature.
     for i, text in enumerate(texts):
         for aspect in CANONICAL_ASPECTS:
             if gold_labels is not None:
                 label = gold_lookup.get((i, aspect), "none")
             else:
-                # Infer from lexicon: if aspect keyword found, mark present
+                # No gold labels: use synonym-dictionary detection (detect_aspects)
+                # to infer which aspects are mentioned in this review
                 hits = detect_aspects(text)
                 hit_aspects = {h["aspect"] for h in hits}
                 label = "neutral" if aspect in hit_aspects else "none"
@@ -97,6 +103,7 @@ class TfidfAspectClassifier:
     """TF-IDF + one-hot aspect + Logistic Regression pair classifier."""
 
     def __init__(self, max_features: int = 10000):
+        # Word 1-2 grams: captures phrases like "battery life", "fast charging"
         self.tfidf_word = TfidfVectorizer(
             analyzer="word",
             ngram_range=(1, 2),
@@ -104,6 +111,7 @@ class TfidfAspectClassifier:
             sublinear_tf=True,
             strip_accents="unicode",
         )
+        # Char 3-5 grams: captures morphological patterns and misspellings
         self.tfidf_char = TfidfVectorizer(
             analyzer="char_wb",
             ngram_range=(3, 5),
@@ -112,6 +120,7 @@ class TfidfAspectClassifier:
             strip_accents="unicode",
         )
         self.clf: Optional[LogisticRegression] = None
+        # Maps aspect name -> column index for one-hot encoding
         self.aspect_to_idx = {a: i for i, a in enumerate(CANONICAL_ASPECTS)}
         self._is_fitted = False
 
@@ -119,6 +128,7 @@ class TfidfAspectClassifier:
                         aspects: list[str],
                         fit: bool = False) -> csr_matrix:
         """Build sparse feature matrix: TF-IDF(text) || one-hot(aspect)."""
+        # Extract word-level and character-level TF-IDF features from text
         if fit:
             X_word = self.tfidf_word.fit_transform(texts)
             X_char = self.tfidf_char.fit_transform(texts)
@@ -126,13 +136,15 @@ class TfidfAspectClassifier:
             X_word = self.tfidf_word.transform(texts)
             X_char = self.tfidf_char.transform(texts)
 
-        # One-hot encode the aspect
+        # One-hot encode the aspect so the classifier knows which aspect
+        # this row is predicting sentiment for (9-dim binary vector)
         n = len(aspects)
         aspect_matrix = np.zeros((n, len(CANONICAL_ASPECTS)), dtype=np.float32)
         for i, asp in enumerate(aspects):
             if asp in self.aspect_to_idx:
                 aspect_matrix[i, self.aspect_to_idx[asp]] = 1.0
 
+        # Concatenate: [word TF-IDF | char TF-IDF | aspect one-hot] -> single sparse matrix
         return hstack([X_word, X_char, csr_matrix(aspect_matrix)])
 
     def train(self, texts: list[str], aspects: list[str],
@@ -147,10 +159,13 @@ class TfidfAspectClassifier:
         y_train = np.array(labels)
 
         if val_texts is not None and val_labels is not None:
+            # Transform validation data using already-fitted TF-IDF vocabularies
             X_val = self._build_features(val_texts, val_aspects, fit=False)
             y_val = np.array(val_labels)
 
-            # Grid search over C using validation set
+            # Manual grid search over regularisation strength C.
+            # Uses a simple loop instead of GridSearchCV because the
+            # validation set is already separated (no need for CV splits).
             best_f1, best_C = -1, 1.0
             for C in [0.01, 0.1, 1.0, 10.0, 100.0]:
                 lr = LogisticRegression(
@@ -196,9 +211,11 @@ class TfidfAspectClassifier:
         y_pred = self.clf.predict(X)
         y_proba = self.clf.predict_proba(X)
 
+        # Discrete sentiment -> numeric score for downstream aggregation
         score_map = {"none": 0.0, "positive": 1.0,
                      "negative": -1.0, "neutral": 0.0}
-        # Map class names to probability indices (4-class: none/pos/neg/neu)
+        # Map class names to probability column indices so we can extract
+        # per-class probabilities by name (sklearn orders classes alphabetically)
         class_to_idx = {cls: j for j, cls in enumerate(self.clf.classes_)}
         results: list[dict] = []
         for i, (aspect, label) in enumerate(zip(aspects, y_pred)):
@@ -256,13 +273,17 @@ class TfidfAspectClassifier:
             else LABELS,
         )
 
-        # Per-aspect F1 -- pin to sentiment labels only (exclude predicted "none")
+        # Per-aspect F1: compute macro F1 over sentiment labels only (excluding
+        # "none") for each canonical aspect independently. This shows which
+        # aspects the classifier handles well vs. poorly.
         _sentiment_labels = ["positive", "negative", "neutral"]
         aspects_arr = np.array(aspects)
         per_aspect_f1: dict[str, float] = {}
         for asp in CANONICAL_ASPECTS:
+            # Mask to rows belonging to this aspect
             asp_mask = aspects_arr == asp
             if exclude_none:
+                # Further restrict to rows where aspect is actually present
                 asp_mask = asp_mask & (y_true != "none")
             if asp_mask.sum() == 0:
                 per_aspect_f1[asp] = float("nan")

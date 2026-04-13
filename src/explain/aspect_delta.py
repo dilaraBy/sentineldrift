@@ -80,7 +80,9 @@ def compute_event_delta(
     timeline_min = pdf["year_month"].min()
     timeline_max = pdf["year_month"].max()
 
-    # Define windows
+    # Define half-open comparison windows:
+    # Pre:  [event - window, event)   — what sentiment looked like BEFORE
+    # Post: [event, event + window)   — what sentiment looks like AFTER
     pre_start = event_month - pd.DateOffset(months=window)
     pre_end = event_month  # exclusive
     post_start = event_month  # inclusive
@@ -115,13 +117,18 @@ def compute_event_delta(
         pre_mean = pre[score_col].mean() if obs_pre > 0 else np.nan
         post_mean = post[score_col].mean() if obs_post > 0 else np.nan
 
+        # Delta: positive = improvement, negative = deterioration
         delta = post_mean - pre_mean if (obs_pre > 0 and obs_post > 0) else np.nan
 
         mention_pre = int(pre[count_col].sum()) if obs_pre > 0 else 0
         mention_post = int(post[count_col].sum()) if obs_post > 0 else 0
 
+        # Coverage: proportion of possible month-slots that had observations
+        # (1.0 = both pre and post fully observed, 0.5 = half-observed)
         coverage = (obs_pre + obs_post) / (2 * window) if window > 0 else 0.0
 
+        # Confidence: "high" only if both sides have enough observations
+        # to compute a meaningful mean
         confidence = (
             "high" if (obs_pre >= min_obs and obs_post >= min_obs) else "low"
         )
@@ -308,6 +315,7 @@ def bootstrap_delta_ci(
             "n_reviews_post": len(post),
         }
 
+    # Fixed seed for reproducibility across runs
     rng = np.random.default_rng(42)
     boot_deltas = np.empty(n_boot)
 
@@ -379,7 +387,8 @@ def random_window_null(
     rng = np.random.default_rng(42)
     chosen = rng.choice(len(valid_months), size=n_samples, replace=True)
 
-    # Pre-filter aspect data once (avoids n_samples * n_aspects redundant filters)
+    # Pre-filter aspect data once outside the sampling loop to avoid
+    # n_samples * n_aspects redundant DataFrame filters
     aspect_data_map = {}
     for asp in aspects:
         mask = (pdf["canonical_aspect"] == asp) & pdf["aspect_mask"].fillna(False)

@@ -26,7 +26,11 @@ __all__ = [
 # ---------------------------------------------------------------------------
 
 def _to_month_start(ts: pd.Series) -> pd.Series:
-    """Convert timestamps to month-start (first day of month)."""
+    """Convert timestamps to month-start (first day of month).
+
+    Goes via Period to handle edge cases like end-of-month dates
+    consistently (e.g. Jan 31 -> Jan 1, Feb 28 -> Feb 1).
+    """
     return pd.to_datetime(ts).dt.to_period("M").dt.to_timestamp()
 
 
@@ -85,7 +89,8 @@ def build_monthly_aspect_grid(
     # Build full product-month grid from scaffold
     product_month_grid = _build_product_month_grid(scaffold)
 
-    # Cross-join with aspects for full grid
+    # Cross-join with aspects: ensures every product-month has all 9 aspect
+    # rows, even if no reviews mentioned that aspect in that month
     aspect_levels = pd.DataFrame({"canonical_aspect": aspects})
     full_grid = product_month_grid.merge(aspect_levels, how="cross")
 
@@ -124,6 +129,7 @@ def build_monthly_aspect_grid(
     # Fill missing counts
     grid["mention_count"] = grid["mention_count"].fillna(0).astype(int)
     grid["review_count"] = grid["review_count"].fillna(0).astype(int)
+    # log1p(x) = log(1 + x): handles zero counts gracefully (log1p(0) = 0)
     grid["log_review_count"] = np.log1p(grid["review_count"].astype(float))
     grid["verified_ratio"] = grid["verified_ratio"].fillna(0.0)
     grid["aspect_mask"] = grid["mention_count"] > 0
@@ -186,7 +192,9 @@ def apply_shrinkage(grid_df: pd.DataFrame, k: float = 5.0) -> pd.DataFrame:
         # Fallback: use all observed months
         observed = grid[grid["mention_count"] > 0].copy()
 
-    # Weighted mean: sum(n_i * x_i) / sum(n_i) per product-aspect
+    # Weighted lifetime mean: sum(n_i * x_i) / sum(n_i) per product-aspect.
+    # This anchors the shrinkage prior to high-volume months where the
+    # mean sentiment is more reliably estimated.
     observed["_wx"] = observed["mention_count"] * observed["raw_mean_sentiment"]
     lifetime = (
         observed
@@ -200,7 +208,9 @@ def apply_shrinkage(grid_df: pd.DataFrame, k: float = 5.0) -> pd.DataFrame:
         lifetime, on=["parent_asin", "canonical_aspect"], how="left"
     )
 
-    # Apply shrinkage formula
+    # Bayesian shrinkage: (n * raw + k * prior) / (n + k).
+    # When n is small (1-2 mentions), the result is pulled toward the
+    # lifetime mean. When n >= 3, we trust the monthly raw mean.
     n = grid["mention_count"].astype(float)
     raw = grid["raw_mean_sentiment"]
     prior = grid["lifetime_mean"]
@@ -266,7 +276,8 @@ def normalize_mad(
         .groupby(["parent_asin", "canonical_aspect"], as_index=False)
         .agg(aspect_mad=("_abs_dev", "median"))
     )
-    # Scale factor for consistency with normal distribution
+    # Scale by 1.4826 to make MAD consistent with standard deviation
+    # under a normal distribution (MAD * 1.4826 ≈ sigma)
     mad_df["aspect_mad"] = mad_df["aspect_mad"] * 1.4826
 
     grid = grid.merge(
@@ -285,11 +296,13 @@ def normalize_mad(
         (grid["shrunk_score"] - grid["aspect_median"]) / grid["aspect_mad"],
     )
 
-    # Clip to [-5, 5] for LSTM safety (Gemini recommendation)
+    # Clip to [-5, 5] to prevent extreme normalized values from destabilising
+    # LSTM training (Gemini recommendation)
     grid["norm_score"] = grid["norm_score"].clip(-5.0, 5.0)
 
-    # Fix aspect_mask: must be True ONLY when norm_score is valid (GPT review fix)
-    # A cell with mentions only during warm-up may have aspect_mask=True but NaN norm_score
+    # Fix aspect_mask: must be True ONLY when norm_score is valid (GPT review fix).
+    # A cell with mentions only during warm-up may have aspect_mask=True but
+    # NaN norm_score after normalization. The LSTM loss uses this mask.
     grid["aspect_mask"] = grid["aspect_mask"] & grid["norm_score"].notna()
 
     grid.drop(columns=["_abs_dev"], inplace=True)

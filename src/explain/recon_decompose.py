@@ -5,9 +5,10 @@ Used to compare what the model considers anomalous vs. what the aspect
 delta ranking identifies as the primary driver.
 
 Design decisions:
-    - Use last-timestep error (aligns with event month)
+    - Decompose the triggering timestep (max masked-mean error over last 3),
+      matching the detection scoring in src/drift/lstm_ae.py:score_anomalies
     - Contribution = normalized share of total error (sums to 100%)
-    - Agreement metric: simple top-k overlap count
+    - Agreement metric: Spearman rank correlation + top-k overlap
     - Interpretation rules from multi-model consensus:
         * High |delta| + high contrib = strong confirmation
         * High |delta| + low contrib = shift is "normal" under learned dynamics
@@ -21,6 +22,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+from scipy.stats import spearmanr
 
 
 __all__ = [
@@ -49,12 +51,10 @@ def decompose_recon_error(
     Steps:
     1. Build the input window ending at event_month
     2. Forward pass through model
-    3. Compute per-aspect squared error: err[a] = mask[a] * (x[a] - x_hat[a])^2
-    4. Use LAST timestep errors (aligned with event month)
-
-    Note: LSTM-AE anomaly scoring uses max error over last 3 timesteps, but
-    this decomposition uses only the last timestep. Suitable for identifying
-    the primary driver but may miss aspects that peaked earlier in the window.
+    3. Compute per-timestep masked mean squared error over last 3 timesteps
+    4. Identify the triggering timestep (highest total error, matching
+       the detection scoring in score_anomalies)
+    5. Decompose THAT timestep's per-aspect errors
 
     Parameters
     ----------
@@ -85,11 +85,12 @@ def decompose_recon_error(
     # Find the event month index
     month_to_idx = {m: i for i, m in enumerate(months)}
 
-    # Find closest month if exact match doesn't exist
+    # Find closest month if exact match doesn't exist (event may have been
+    # detected between month boundaries by a detector with finer granularity)
     if event_month in month_to_idx:
         event_idx = month_to_idx[event_month]
     else:
-        # Find nearest month
+        # Fallback: snap to the nearest month in the product's timeline
         diffs = [abs((m - event_month).days) for m in months]
         event_idx = int(np.argmin(diffs))
 
@@ -119,7 +120,8 @@ def decompose_recon_error(
                 score_mat[t_offset, ai] = float(val)
                 mask_mat[t_offset, ai] = 1.0
 
-    # Pad to seq_len if needed (front-pad with zeros)
+    # Front-pad (not back-pad) to preserve temporal alignment at the end:
+    # the last timestep always corresponds to the event month.
     if actual_len < seq_len:
         pad_len = seq_len - actual_len
         score_mat = np.pad(score_mat, ((pad_len, 0), (0, 0)), mode="constant")
@@ -129,7 +131,9 @@ def decompose_recon_error(
     input_tensor = np.concatenate([score_mat, mask_mat], axis=1)  # [seq_len, 18]
     x = torch.tensor(input_tensor, dtype=torch.float32).unsqueeze(0)  # [1, seq_len, 18]
 
-    # Forward pass — use provided device, fall back to model's device
+    # Forward pass — use provided device, fall back to model's device.
+    # StopIteration can occur for models with no parameters (shouldn't
+    # happen in practice, but defensive against custom subclasses).
     if device is not None:
         model_device = torch.device(device)
     else:
@@ -143,13 +147,26 @@ def decompose_recon_error(
     with torch.inference_mode():
         x_hat = model(x)  # [1, seq_len, 9]
 
-    # Extract last timestep
-    x_scores = x[0, -1, :n_aspects].cpu().numpy()     # [9] original scores
-    x_hat_scores = x_hat[0, -1, :].cpu().numpy()       # [9] reconstructed
-    last_mask = mask_mat[-1, :]                         # [9] mask at last step
+    # Match detection scoring: find the triggering timestep among last 3
+    n_score_steps = min(3, score_mat.shape[0])
+    best_t = -1
+    best_total = -1.0
+    for t in range(-n_score_steps, 0):
+        t_scores = x[0, t, :n_aspects].cpu().numpy()
+        t_recon = x_hat[0, t, :].cpu().numpy()
+        t_mask = mask_mat[t, :]
+        t_err = t_mask * (t_scores - t_recon) ** 2
+        n_obs = max(t_mask.sum(), 1.0)
+        t_total = t_err.sum() / n_obs  # masked mean error (matches score_anomalies)
+        if t_total > best_total:
+            best_total = t_total
+            best_t = t
 
-    # Per-aspect squared error (masked)
-    per_aspect_err = last_mask * (x_scores - x_hat_scores) ** 2  # [9]
+    # Decompose the triggering timestep's per-aspect errors
+    trigger_scores = x[0, best_t, :n_aspects].cpu().numpy()
+    trigger_recon = x_hat[0, best_t, :].cpu().numpy()
+    trigger_mask = mask_mat[best_t, :]
+    per_aspect_err = trigger_mask * (trigger_scores - trigger_recon) ** 2
 
     total_err = per_aspect_err.sum()
     if total_err > 0:
@@ -157,10 +174,13 @@ def decompose_recon_error(
     else:
         contribution_pct = np.zeros(n_aspects)
 
+    # Report which timestep offset triggered (0 = last, -1 = second-to-last, etc.)
+    trigger_offset = best_t + score_mat.shape[0]  # convert to 0-indexed from start
+
     return pd.DataFrame({
         "canonical_aspect": aspects,
         "recon_error": per_aspect_err,
-        "mask": last_mask.astype(bool),
+        "mask": trigger_mask.astype(bool),
         "contribution_pct": contribution_pct,
     })
 
@@ -186,6 +206,12 @@ def compare_delta_recon(
 ) -> dict:
     """Compare aspect delta ranking with reconstruction error ranking.
 
+    Uses Spearman rank correlation as the primary agreement metric (on all
+    jointly observed aspects) and top-k overlap as a secondary readability
+    heuristic. With only 9 aspects, Spearman is more defensible than crude
+    set overlap alone. If fewer than 4 aspects are jointly observed, rank
+    correlation is not meaningful and we fall back to top-k overlap only.
+
     Parameters
     ----------
     deltas_df : Output of rank_aspects (must have canonical_aspect, abs_delta).
@@ -195,7 +221,8 @@ def compare_delta_recon(
     Returns
     -------
     Dict with top_k_delta, top_k_recon, overlap, overlap_aspects,
-    agreement ("strong"/"partial"/"none"), interpretation.
+    agreement ("strong"/"partial"/"none"), spearman_rho, spearman_p,
+    n_compared, interpretation.
     """
     # Top-k by delta
     delta_sorted = deltas_df.dropna(subset=["abs_delta"]).sort_values(
@@ -212,37 +239,67 @@ def compare_delta_recon(
     overlap_set = set(top_delta) & set(top_recon)
     overlap = len(overlap_set)
 
-    # Evaluate agreement as ratio of actual possible overlap
+    # Spearman rank correlation on jointly observed aspects
+    joint = delta_sorted.merge(
+        recon_observed[["canonical_aspect", "recon_error"]],
+        on="canonical_aspect",
+        how="inner",
+    )
+    n_compared = len(joint)
+    if n_compared >= 4:
+        rho, p_val = spearmanr(joint["abs_delta"], joint["recon_error"])
+        spearman_rho = round(float(rho), 3)
+        spearman_p = round(float(p_val), 4)
+    else:
+        spearman_rho = None
+        spearman_p = None
+
+    # Evaluate agreement: prefer Spearman when available, fall back to top-k
     max_possible = min(len(top_delta), len(top_recon))
     if max_possible == 0:
         agreement = "none"
         interpretation = (
             "No comparison possible: insufficient observed aspects for ranking."
         )
-    else:
-        ratio = overlap / max_possible
-        if ratio >= 0.66:
+    elif spearman_rho is not None:
+        # Use Spearman as primary signal
+        if spearman_rho >= 0.5 and overlap / max_possible >= 0.66:
             agreement = "strong"
             interpretation = (
-                f"Strong agreement: {overlap}/{max_possible} top aspects overlap between "
-                f"sentiment delta and LSTM-AE reconstruction error. The model's "
-                f"anomaly detection aligns with the observed sentiment shift."
+                f"Strong agreement (Spearman rho={spearman_rho}, "
+                f"top-{top_k} overlap={overlap}/{max_possible}): "
+                f"LSTM-AE anomaly aligns with observed sentiment shift."
             )
-        elif ratio > 0:
+        elif spearman_rho >= 0.3 or overlap > 0:
             agreement = "partial"
             interpretation = (
-                f"Partial agreement: {overlap}/{max_possible} top aspects overlap. The LSTM-AE "
-                f"may be detecting anomalies in temporal pattern (shape/volatility) "
-                f"rather than just level shifts."
+                f"Partial agreement (Spearman rho={spearman_rho}, "
+                f"top-{top_k} overlap={overlap}/{max_possible}): "
+                f"LSTM-AE detects related but not identical aspect patterns, "
+                f"possibly capturing temporal dynamics beyond level shifts."
             )
         else:
             agreement = "none"
             interpretation = (
-                f"No agreement: the top-{top_k} aspects differ entirely between "
-                f"delta ranking and LSTM-AE error. The model's anomaly is driven "
-                f"by different features than the raw sentiment change, suggesting "
-                f"it captures temporal dynamics not visible in simple deltas."
+                f"No agreement (Spearman rho={spearman_rho}, "
+                f"top-{top_k} overlap={overlap}/{max_possible}): "
+                f"LSTM-AE anomaly is driven by different features than the "
+                f"raw sentiment change."
             )
+    else:
+        # Fall back to top-k overlap only (too few aspects for correlation)
+        ratio = overlap / max_possible
+        if ratio >= 0.66:
+            agreement = "strong"
+        elif ratio > 0:
+            agreement = "partial"
+        else:
+            agreement = "none"
+        interpretation = (
+            f"Top-{top_k} overlap: {overlap}/{max_possible} "
+            f"(only {n_compared} aspects jointly observed, "
+            f"insufficient for rank correlation)."
+        )
 
     return {
         "top_k_delta": top_delta,
@@ -250,6 +307,9 @@ def compare_delta_recon(
         "overlap": overlap,
         "overlap_aspects": sorted(overlap_set),
         "agreement": agreement,
+        "spearman_rho": spearman_rho,
+        "spearman_p": spearman_p,
+        "n_compared": n_compared,
         "interpretation": interpretation,
     }
 
@@ -284,8 +344,9 @@ def decompose_all_events(
     all_recon = []
 
     for _, event in events_df.iterrows():
-        # Only decompose LSTM-AE events (recon error is meaningful only for this detector)
-        # But also do it for other detectors for comparison purposes
+        # Decompose all detectors' events (not just LSTM-AE) so we can
+        # cross-compare what the LSTM-AE considers anomalous at events
+        # detected by CUSUM or PELT
         recon_df = decompose_recon_error(
             model=model,
             monthly_df=monthly_df,

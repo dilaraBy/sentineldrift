@@ -84,14 +84,20 @@ def detect_pelt(
     if len(series) != len(mask):
         raise ValueError("series and mask must have same length")
 
+    # Extract contiguous observed blocks with enough data for PELT to work.
+    # min_length ensures each block has at least 2*min_size months
+    # (room for at least one changepoint between two valid segments).
     blocks = _extract_observed_blocks(series, mask, min_length=max(min_size * 2, 6))
     changepoints = []
 
     for start_idx, block in blocks:
         T = len(block)
+        # BIC-style penalty: beta * log(T). Scales with series length to
+        # prevent over-segmentation on long series.
         pen = penalty if penalty is not None else beta * np.log(T)
 
-        # ruptures requires 2D input for CostRank
+        # ruptures requires 2D input; CostRank is nonparametric (no
+        # distribution assumption), appropriate for bounded sentiment scores
         signal = block.reshape(-1, 1).astype(np.float64)
         algo = rpt.Pelt(model="rank", min_size=min_size, jump=1).fit(signal)
 
@@ -100,8 +106,10 @@ def detect_pelt(
         except rpt.exceptions.BadSegmentationParameters:
             continue
 
-        # bkps are 1-indexed endpoints; last element is always T (end of signal)
-        for bp in bkps[:-1]:  # exclude the final endpoint
+        # bkps are 1-indexed endpoints (ruptures convention); the last element
+        # is always T (end of signal), so we skip it. Convert back to
+        # 0-indexed positions in the original timeline.
+        for bp in bkps[:-1]:
             changepoints.append(start_idx + bp)
 
     return sorted(set(changepoints))
@@ -137,6 +145,8 @@ def detect_pelt_product(
         if len(asp_data) == 0:
             continue
 
+        # Convert from long-format DataFrame to dense arrays for PELT
+        # (same pattern as CUSUM — series[t] = score, mask[t] = observed)
         series = np.full(len(months), 0.0)
         mask = np.zeros(len(months), dtype=bool)
 
@@ -147,6 +157,7 @@ def detect_pelt_product(
                 series[idx] = val if pd.notna(val) else 0.0
                 mask[idx] = bool(row["aspect_mask"])
 
+        # Run PELT (offline optimal changepoint detection) on this aspect
         cp_indices = detect_pelt(series, mask, beta=beta, min_size=min_size)
 
         for i, m in enumerate(months):

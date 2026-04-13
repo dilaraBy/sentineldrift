@@ -22,9 +22,14 @@ __all__ = [
 
 
 class _NpEncoder(json.JSONEncoder):
-    """JSON encoder that handles numpy/pandas types."""
+    """JSON encoder that handles numpy/pandas types.
+
+    Type checks are ordered carefully: pd.NaT and pd.NA must be checked
+    FIRST because they can pass isinstance checks for other types (e.g.
+    pd.NaT is a NaTType that has isoformat()).
+    """
     def default(self, obj):
-        # pd.NaT / pd.NA → null
+        # pd.NaT / pd.NA → null (must check first — see class docstring)
         if obj is pd.NaT or (hasattr(pd, "NA") and obj is pd.NA):
             return None
         if isinstance(obj, (np.integer,)):
@@ -87,7 +92,8 @@ def build_product_result(
         em = str(pd.Timestamp(event_row["event_month"]).date())
         detector = event_row.get("detector", "unknown")
 
-        # Get deltas for this event — normalize to Period for robust matching
+        # Normalize event month to Period for matching — avoids mismatches
+        # between Timestamp("2023-06-01") and string "2023-06-01"
         em_period = pd.Timestamp(em).to_period("M")
         if not deltas_df.empty:
             event_deltas = deltas_df[
@@ -97,6 +103,7 @@ def build_product_result(
         else:
             event_deltas = pd.DataFrame()
 
+        # Select top-5 aspects by absolute sentiment delta (largest shift first)
         top_aspects_list = []
         if not event_deltas.empty:
             sorted_deltas = event_deltas.sort_values("abs_delta", ascending=False)
@@ -107,7 +114,8 @@ def build_product_result(
                     "direction": d.get("direction", "unknown"),
                     "confidence": d["confidence"],
                 }
-                # Add recon contribution if available
+                # Cross-reference with LSTM-AE reconstruction error to show
+                # whether the model's anomaly aligns with the sentiment shift
                 if recon_df is not None and not recon_df.empty:
                     recon_match = recon_df[
                         (recon_df["parent_asin"] == product)
@@ -147,7 +155,9 @@ def build_product_result(
             "quotes": event_quotes,
         })
 
-    # Build timeline
+    # Build timeline: one entry per month with observed aspect scores.
+    # Only includes cells where aspect_mask=True (observed data), so the
+    # dashboard can distinguish "no data" from "score = 0".
     prod_monthly = monthly_df[monthly_df["parent_asin"] == product].copy()
     prod_monthly["year_month"] = pd.to_datetime(prod_monthly["year_month"])
     timeline = []
@@ -164,11 +174,12 @@ def build_product_result(
             "aspects": aspect_scores,
         })
 
-    # Action items from events
+    # Action items: aspects with notable deterioration (delta < -0.1).
+    # Ordered by severity so the dashboard shows the most urgent issues first.
     action_items = []
     if not deltas_df.empty:
         prod_deltas = deltas_df[deltas_df["parent_asin"] == product]
-        # Group by aspect, take worst delta
+        # For each aspect, find the event with the worst (most negative) delta
         for asp in aspects:
             asp_deltas = prod_deltas[prod_deltas["canonical_aspect"] == asp]
             if asp_deltas.empty:
@@ -272,7 +283,8 @@ def export_results(
         recon_df.to_parquet(recon_path, index=False)
         paths["recon_errors"] = recon_path
 
-    # Dashboard JSON bundle
+    # Dashboard JSON bundle: structured for the React app to consume
+    # without any server-side processing (pre-computed results)
     dashboard_bundle = {
         "products": all_results,
         "summary": summary,

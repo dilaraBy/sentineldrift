@@ -47,10 +47,12 @@ def test_contributions_sum_to_100():
 def test_unobserved_aspect_zero_contribution():
     model = make_model()
     df = make_monthly_df()
-    # Remove "audio" at event month to create a missing aspect
-    event_ts = pd.Timestamp("2023-06-01")
+    # Remove "audio" from the last 3 months of the window (the timesteps
+    # that could trigger the max-over-last-3 detection scoring).
+    # Window: seq_len=6 ending at 2023-06, so last 3 = 2023-04, 2023-05, 2023-06.
+    last3_periods = [pd.Period(f"2023-0{m}", "M") for m in [4, 5, 6]]
     df = df[~((df["canonical_aspect"] == "audio") &
-              (df["year_month"].dt.to_period("M") == pd.Period("2023-06", "M")))]
+              (df["year_month"].dt.to_period("M").isin(last3_periods)))]
     result = decompose_recon_error(model, df, "TEST", "2023-06", ASPECTS, seq_len=6, device="cpu")
     audio_row = result[result["canonical_aspect"] == "audio"]
     if len(audio_row) > 0:
@@ -76,9 +78,12 @@ def test_compare_delta_recon_strong_agreement():
         "mask": [True] * 9,
     })
     result = compare_delta_recon(deltas, recon, top_k=3)
-    assert set(result.keys()) >= {"top_k_delta", "top_k_recon", "overlap", "overlap_aspects", "agreement", "interpretation"}
+    assert set(result.keys()) >= {"top_k_delta", "top_k_recon", "overlap", "overlap_aspects",
+                                   "agreement", "interpretation", "spearman_rho", "n_compared"}
     assert result["overlap"] >= 2
     assert result["agreement"] == "strong"
+    assert result["n_compared"] == 9  # all aspects jointly observed
+    assert result["spearman_rho"] is not None
 
 
 def test_compare_delta_recon_no_agreement():

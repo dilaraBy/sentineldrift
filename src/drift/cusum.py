@@ -64,14 +64,19 @@ def detect_cusum(
 
         x = series[t]
 
-        # Two-sided CUSUM update
+        # Two-sided CUSUM update:
+        # S+ accumulates positive deviations above allowance k (detects upward shifts)
+        # S- accumulates negative deviations below -k (detects downward shifts)
+        # Both reset to 0 via max(0, ...) — never go negative
         s_prev_plus = S_plus[t - 1] if t > 0 else 0.0
         s_prev_minus = S_minus[t - 1] if t > 0 else 0.0
 
         S_plus[t] = max(0.0, s_prev_plus + x - k)
         S_minus[t] = max(0.0, s_prev_minus - x - k)
 
-        # Check for alarm
+        # Alarm: when accumulator exceeds threshold h, flag a changepoint.
+        # Reset both accumulators to 0 and enter cooldown to prevent
+        # re-alarming on the same event.
         if S_plus[t] > h:
             alarm_indices.append(t)
             alarm_directions.append("positive")
@@ -121,6 +126,8 @@ def detect_cusum_product(
         if len(asp_data) == 0:
             continue
 
+        # Convert from long-format DataFrame to dense arrays for CUSUM:
+        # series[t] = normalized score at month t, mask[t] = True if observed
         series = np.full(len(months), 0.0)
         mask = np.zeros(len(months), dtype=bool)
 
@@ -131,8 +138,10 @@ def detect_cusum_product(
                 series[idx] = val if pd.notna(val) else 0.0
                 mask[idx] = bool(row["aspect_mask"])
 
+        # Run two-sided CUSUM on this aspect's time series
         cusum_result = detect_cusum(series, mask, k=k, h=h, cooldown=cooldown)
 
+        # Map alarm indices to directions for the output DataFrame
         alarm_set = set(cusum_result["alarm_indices"])
         dir_map = dict(zip(cusum_result["alarm_indices"], cusum_result["alarm_directions"]))
 
@@ -161,6 +170,8 @@ def fuse_events(
     cps = cps.sort_values("year_month").reset_index(drop=True)
     months = sorted(cps["year_month"].unique())
 
+    # Cluster nearby per-aspect alarms into product-level events:
+    # alarms within ±tolerance months are merged into one event
     clusters = []
     current_cluster = [months[0]]
     for m in months[1:]:

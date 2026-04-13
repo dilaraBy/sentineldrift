@@ -48,6 +48,7 @@ def select_quotes(
     n_quotes: int = 6,
     max_chars: int = 400,
     dedup_threshold: float = 0.9,
+    aspect_deltas: dict[str, float] | None = None,
 ) -> pd.DataFrame:
     """Select representative review quotes from drift windows.
 
@@ -74,6 +75,9 @@ def select_quotes(
     n_quotes : Target total number of quotes.
     max_chars : Maximum character length per quote.
     dedup_threshold : Cosine similarity threshold for deduplication.
+    aspect_deltas : Optional dict mapping aspect name to delta value.
+        Used to select directional extremes (most positive for improvements,
+        most negative for deteriorations). If None, defaults to most negative.
 
     Returns
     -------
@@ -84,7 +88,9 @@ def select_quotes(
     post_start = event_month
     post_end = event_month + pd.DateOffset(months=window)
 
-    # Use scaffold_df as bridge: it has review_pk + parent_asin + timestamp.
+    # scaffold_df serves as a bridge between reviews and ABSA predictions:
+    # it has review_pk (unique key), parent_asin, and timestamp, linking the
+    # raw review text to aspect-level sentiment scores from Phase 1.
     scaffold_sub = scaffold_df[scaffold_df["parent_asin"] == product].copy()
     scaffold_sub["timestamp"] = pd.to_datetime(scaffold_sub["timestamp"])
 
@@ -93,6 +99,10 @@ def select_quotes(
 
     # Join scaffold -> reviews via review_pk if available (unique key),
     # otherwise fall back to timestamp with dedup to prevent row multiplication.
+    # Drop 'rating' from scaffold before merging to avoid '_x'/'_y' suffix
+    # conflicts when reviews_df also carries a 'rating' column.
+    scaffold_sub = scaffold_sub.drop(columns=["rating"], errors="ignore")
+
     if "review_pk" in reviews_sub.columns:
         joined = scaffold_sub.merge(
             reviews_sub[["review_pk", "review_text_combined", "rating"]],
@@ -109,7 +119,8 @@ def select_quotes(
             how="inner",
         )
 
-    # Join to ABSA predictions via review_pk (unique key)
+    # Join to ABSA predictions via review_pk — this links each review to the
+    # aspect-level sentiment scores that PyABSA/TF-IDF produced in Phase 1
     absa_sub = absa_df[absa_df["parent_asin"] == product].copy()
     absa_sub["timestamp"] = pd.to_datetime(absa_sub["timestamp"])
 
@@ -137,6 +148,7 @@ def select_quotes(
     )
 
     all_quotes = []
+    # Divide the total quote budget evenly across aspects (min 2 per aspect)
     quotes_per_aspect = max(2, n_quotes // max(len(top_aspects), 1))
 
     for asp in top_aspects:
@@ -147,19 +159,25 @@ def select_quotes(
         # Drop duplicates on review text
         asp_reviews = asp_reviews.drop_duplicates(subset=["review_text_combined"])
 
+        # Use median (not mean) as "typical" sentiment — robust to outliers
         median_sent = asp_reviews["sentiment_score"].median()
 
-        # Representative: closest to median
+        # Representative quote: sentiment closest to the median (shows the
+        # typical user experience for this aspect)
         asp_reviews["_dist_to_median"] = (asp_reviews["sentiment_score"] - median_sent).abs()
         rep = asp_reviews.nsmallest(1, "_dist_to_median")
 
-        # Extreme: most negative, excluding rep to avoid duplicate quotes
+        # Extreme: most extreme in the DIRECTION of the drift.
+        # For deterioration (negative delta): pick the most negative review.
+        # For improvement (positive delta): pick the most positive review.
+        # Falls back to most negative if no delta info is available.
         extreme_candidates = asp_reviews[~asp_reviews.index.isin(rep.index)]
-        extreme = (
-            extreme_candidates.nsmallest(1, "sentiment_score")
-            if not extreme_candidates.empty
-            else pd.DataFrame()
-        )
+        if extreme_candidates.empty:
+            extreme = pd.DataFrame()
+        elif aspect_deltas and aspect_deltas.get(asp, 0) > 0:
+            extreme = extreme_candidates.nlargest(1, "sentiment_score")
+        else:
+            extreme = extreme_candidates.nsmallest(1, "sentiment_score")
 
         added_for_asp = 0
         for quote_type, subset in [("representative", rep), ("extreme", extreme)]:
@@ -168,6 +186,7 @@ def select_quotes(
             for _, row in subset.iterrows():
                 text = str(row["review_text_combined"])
                 if len(text) > max_chars:
+                    # Truncate on word boundary to avoid cutting mid-word
                     text = text[:max_chars].rsplit(" ", 1)[0] + "..."
 
                 stars = int(row["rating"]) if pd.notna(row["rating"]) else 0
@@ -192,7 +211,8 @@ def select_quotes(
 
     result = pd.DataFrame(all_quotes)
 
-    # Deduplicate near-identical quotes using TF-IDF cosine
+    # Remove near-duplicate quotes (e.g. same user posting similar text)
+    # using TF-IDF cosine similarity. Keeps the first occurrence of each cluster.
     if len(result) > 1:
         result = _dedup_quotes(result, threshold=dedup_threshold)
 
@@ -210,6 +230,8 @@ def _dedup_quotes(quotes_df: pd.DataFrame, threshold: float = 0.9) -> pd.DataFra
         tfidf = vectorizer.fit_transform(texts)
         sim_matrix = cosine_similarity(tfidf)
 
+        # Greedy dedup: iterate in order, mark later texts as duplicates
+        # if they are too similar to any earlier kept text
         keep = [True] * len(texts)
         for i in range(len(texts)):
             if not keep[i]:
@@ -269,7 +291,8 @@ def keyword_evidence(
     for kw in keywords:
         kw_lower = kw.lower()
 
-        # Use regex=False to avoid crashes on keywords with special chars
+        # regex=False: keywords like "won't turn on" contain apostrophes
+        # and special chars that would break regex interpretation
         pre_hits = pre[
             pre["review_text_combined"].str.contains(kw_lower, case=False, regex=False, na=False)
         ]
@@ -280,7 +303,8 @@ def keyword_evidence(
         count_pre = len(pre_hits)
         count_post = len(post_hits)
 
-        # Ratio: post/pre (with smoothing to avoid division by zero)
+        # Ratio: post/pre with Laplace smoothing (max(pre, 1)) to avoid
+        # division by zero when a keyword first appears in the post window
         ratio = count_post / max(count_pre, 1)
 
         # Sample quote from post window
