@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Legend,
+  ResponsiveContainer, ReferenceLine,
 } from 'recharts'
 import AlertBadge from '../components/AlertBadge'
 import AspectPill, { ASPECT_COLORS } from '../components/AspectPill'
@@ -31,6 +31,14 @@ const MARKER_COLORS: Record<string, string> = {
   WATCH: '#C4880D',
 }
 
+const SEVERITY_LABEL: Record<string, string> = {
+  CRITICAL: 'C',
+  ALERT: 'A',
+  WATCH: 'W',
+}
+
+const ALL_ASPECTS = Object.keys(ASPECT_COLORS)
+
 const ease = [0.16, 1, 0.3, 1] as const
 const stagger = {
   container: { animate: { transition: { staggerChildren: 0.06 } } },
@@ -43,7 +51,7 @@ export default function ProductPulse() {
   const [explainData, setExplainData] = useState<ExplainData | null>(null)
   const [alertsData, setAlertsData] = useState<AlertsData | null>(null)
   const [selectedAsin, setSelectedAsin] = useState(searchParams.get('product') ?? '')
-  const [visibleAspects, setVisibleAspects] = useState<Set<string>>(new Set(Object.keys(ASPECT_COLORS)))
+  const [visibleAspects, setVisibleAspects] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     Promise.all([
@@ -67,6 +75,25 @@ export default function ProductPulse() {
     () => alertsData?.alerts.filter(a => a.parent_asin === selectedAsin) ?? [],
     [alertsData, selectedAsin],
   )
+
+  /* Aspects involved in drift events for this product */
+  const driftAspects = useMemo(() => {
+    const aspects = new Set<string>()
+    for (const a of productAlerts) {
+      if (a.top_aspect) aspects.add(a.top_aspect)
+    }
+    return aspects
+  }, [productAlerts])
+
+  /* Reset visible aspects to drift-relevant ones when product changes */
+  useEffect(() => {
+    if (driftAspects.size > 0) {
+      setVisibleAspects(new Set(driftAspects))
+    } else {
+      // Fallback: show first 3 if no alerts
+      setVisibleAspects(new Set(ALL_ASPECTS.slice(0, 3)))
+    }
+  }, [selectedAsin, driftAspects])
 
   // Build alert state lookup: month -> state
   const alertsByMonth = useMemo(() => {
@@ -93,7 +120,18 @@ export default function ProductPulse() {
     })
   }
 
+  const showAllAspects = useCallback(() => setVisibleAspects(new Set(ALL_ASPECTS)), [])
+  const clearAspects = useCallback(() => setVisibleAspects(new Set()), [])
+  const showDriftOnly = useCallback(() => {
+    setVisibleAspects(driftAspects.size > 0 ? new Set(driftAspects) : new Set(ALL_ASPECTS.slice(0, 3)))
+  }, [driftAspects])
+
   if (!explainData || !alertsData) return <div className="text-ink-50">Loading product data...</div>
+
+  const aspectCount = visibleAspects.size
+  const isDriftDefault = driftAspects.size > 0 && visibleAspects.size === driftAspects.size
+    && [...driftAspects].every(a => visibleAspects.has(a))
+  const isAllSelected = aspectCount === ALL_ASPECTS.length
 
   return (
     <motion.div variants={stagger.container} initial="initial" animate="animate">
@@ -104,7 +142,7 @@ export default function ProductPulse() {
         </p>
         <h1 className="font-display text-4xl leading-tight mb-2">Product Pulse</h1>
         <p className="text-sm text-ink-100">
-          9-aspect sentiment timeline with dual-detector drift markers
+          Aspect sentiment over time &middot; drift events highlighted
         </p>
       </motion.section>
 
@@ -129,8 +167,45 @@ export default function ProductPulse() {
 
       {product && (
         <>
-          {/* Aspect toggles */}
+          {/* Aspect toggles with quick-select controls */}
           <motion.section variants={stagger.item} className="mb-5">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="flex gap-1">
+                <button
+                  onClick={showDriftOnly}
+                  className={`px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                    isDriftDefault && !isAllSelected
+                      ? 'bg-ink-200 text-paper-50'
+                      : 'text-ink-50 hover:text-ink-200'
+                  }`}
+                >
+                  Drift
+                </button>
+                <button
+                  onClick={showAllAspects}
+                  className={`px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                    isAllSelected
+                      ? 'bg-ink-200 text-paper-50'
+                      : 'text-ink-50 hover:text-ink-200'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={clearAspects}
+                  className={`px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                    aspectCount === 0
+                      ? 'bg-ink-200 text-paper-50'
+                      : 'text-ink-50 hover:text-ink-200'
+                  }`}
+                >
+                  Clear
+                </button>
+              </div>
+              <span className="text-[10px] text-ink-50 font-mono">
+                {aspectCount} of {ALL_ASPECTS.length} aspects
+              </span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(ASPECT_COLORS).map(([asp, color]) => (
                 <button
@@ -150,26 +225,54 @@ export default function ProductPulse() {
           {/* Main chart */}
           <motion.section variants={stagger.item} className="mb-10">
             <div className="bg-paper-50 border border-paper-300 rounded-xl p-6">
-              {/* Legend for markers */}
-              <div className="flex gap-4 mb-3 text-[10px] text-ink-50">
+              {/* Legend for drift markers */}
+              <div className="flex items-center gap-5 mb-4 text-[11px] text-ink-100">
+                <span className="text-ink-50 font-mono text-[10px] uppercase tracking-wider">Drift severity</span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-0 border-t-2 border-dashed" style={{ borderColor: '#C4880D' }} />Watch
+                  <span className="w-5 h-0" style={{ borderTop: '2.5px solid #991B1B' }} />
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#991B1B' }}>C</span>
+                  Critical
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-0 border-t-2" style={{ borderColor: '#2D7D6F' }} />Alert
+                  <span className="w-5 h-0" style={{ borderTop: '2px solid #2D7D6F' }} />
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#2D7D6F' }}>A</span>
+                  Alert
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-4 h-0 border-t-2" style={{ borderColor: '#991B1B' }} />Critical
+                  <span className="w-5 h-0 border-dashed" style={{ borderTop: '2px dashed #C4880D' }} />
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#C4880D' }}>W</span>
+                  Watch
                 </span>
               </div>
 
-              <ResponsiveContainer width="100%" height={380}>
-                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+              <ResponsiveContainer width="100%" height={400}>
+                <LineChart data={chartData} margin={{ top: 36, right: 16, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DF" />
                   <XAxis dataKey="month" tick={{ fontSize: 9, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} interval="preserveStartEnd" />
                   <YAxis domain={[-1.2, 1.2]} tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} axisLine={false} />
-                  <Tooltip contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 11 }} formatter={(val: number, name: string) => [val.toFixed(3), name]} />
-                  <Legend wrapperStyle={{ fontSize: 10 }} iconType="plainline" />
+                  <Tooltip
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload) return null
+                      const visible = payload.filter(p => visibleAspects.has(p.dataKey as string))
+                      if (visible.length === 0) return null
+                      return (
+                        <div style={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, padding: '8px 12px', fontSize: 11 }}>
+                          <p style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: '#6B6B63', marginBottom: 4 }}>{label}</p>
+                          {visible
+                            .sort((a, b) => Math.abs(b.value as number) - Math.abs(a.value as number))
+                            .map(entry => (
+                              <div key={entry.dataKey as string} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '1px 0' }}>
+                                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: entry.color, flexShrink: 0 }} />
+                                <span style={{ color: '#3D3D37' }}>{entry.dataKey}</span>
+                                <span style={{ fontFamily: 'JetBrains Mono', color: '#1B1B18', marginLeft: 'auto', fontWeight: 500 }}>
+                                  {(entry.value as number).toFixed(3)}
+                                </span>
+                              </div>
+                            ))}
+                        </div>
+                      )
+                    }}
+                  />
                   <ReferenceLine y={0} stroke="#D4D0C8" />
 
                   {Object.entries(ASPECT_COLORS).map(([asp, color], i) => (
@@ -184,7 +287,7 @@ export default function ProductPulse() {
                     />
                   ))}
 
-                  {/* Drift markers using alert states */}
+                  {/* Drift markers — compact severity labels */}
                   {Object.entries(alertsByMonth).map(([month, alert]) => (
                     <ReferenceLine
                       key={month}
@@ -193,10 +296,10 @@ export default function ProductPulse() {
                       strokeDasharray={alert.state === 'WATCH' ? '6 3' : undefined}
                       strokeWidth={alert.state === 'CRITICAL' ? 2.5 : 1.5}
                       label={{
-                        value: alert.state,
+                        value: SEVERITY_LABEL[alert.state] ?? alert.state,
                         position: 'top',
-                        fontSize: 8,
-                        fontWeight: 600,
+                        fontSize: 11,
+                        fontWeight: 700,
                         fontFamily: 'JetBrains Mono',
                         fill: MARKER_COLORS[alert.state] ?? '#9C9C94',
                       }}

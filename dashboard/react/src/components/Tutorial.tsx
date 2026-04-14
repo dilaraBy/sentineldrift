@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 8
+const TOTAL_SLIDES = 11
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -46,6 +46,10 @@ const CUSUM_VALS = (() => {
   return vals
 })()
 const CUSUM_THRESH = 0.5
+
+const LSTM_OBS = [.62,.59,.63,.58,.61,.60,.58,.56,.62,.55,.48,.35,.28,.24,.38,.52,.57,.60,.59,.61]
+const LSTM_RECON = [.15,.18,.12,.21,.16,.19,.14,.22,.17,.38,.72,1.45,2.41,2.78,1.85,.52,.24,.18,.15,.14]
+const LSTM_THRESH = 1.997
 
 const DETECTORS = [
   { m: 'CUSUM', r: 0.625, c: SIG.teal, active: true },
@@ -188,10 +192,18 @@ function Slide1() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
-      <SlideLabel num="02" label="ABSA" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        One review, <span className="italic text-ink-100">nine dimensions</span>
-      </h2>
+      <div className="flex items-start justify-between">
+        <div>
+          <SlideLabel num="02" label="ABSA" />
+          <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+            One review, <span className="italic text-ink-100">nine dimensions</span>
+          </h2>
+        </div>
+        <div className="gs-stat flex items-baseline gap-2 shrink-0 ml-6">
+          <span className="font-mono text-3xl font-semibold text-signal-teal">88.3%</span>
+          <span className="text-sm text-ink-50">F1</span>
+        </div>
+      </div>
       <p className="gs-caption text-lg text-ink-100 max-w-xl leading-relaxed mb-6">
         PyABSA extracts aspect-level sentiment from raw text. No fine-tuning needed.
       </p>
@@ -232,10 +244,6 @@ function Slide1() {
         </div>
       </div>
 
-      <StatLine>
-        <span className="font-mono text-3xl font-semibold text-ink-300">88.3%</span>
-        <span className="text-base text-ink-50">macro F1 on 203 gold triplets &middot; 5-fold CV &middot; zero-shot</span>
-      </StatLine>
     </div>
   )
 }
@@ -273,8 +281,7 @@ function Slide2() {
       )
     }
 
-    tl.from('.gs-counts span', { autoAlpha: 0, y: 8, stagger: 0.08, duration: 0.3 }, '>-0.5')
-      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+    tl.from('.gs-stats-overlay', { autoAlpha: 0, y: -8, duration: 0.4 }, '>-0.3')
   })
 
   return (
@@ -287,7 +294,11 @@ function Slide2() {
         Monthly aggregation with shrinkage smoothing and MAD normalization.
       </p>
 
-      <div className="gs-chart flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
+      <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
+        <div className="gs-stats-overlay absolute top-3 right-3 text-right text-xs text-ink-50 leading-relaxed">
+          <div><span className="font-mono font-semibold text-ink-300">328</span> products &middot; <span className="font-mono font-semibold text-ink-300">24+</span> months</div>
+          <div><span className="font-mono font-semibold text-ink-300">6&times;18</span> window &middot; shrinkage + MAD</div>
+        </div>
         <div className="flex gap-4 mb-2 text-xs text-ink-50">
           <span className="flex items-center gap-2"><span className="w-4 h-px inline-block" style={{ backgroundColor: PAP.stone }} /> Raw</span>
           <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: SIG.teal }} /> Smoothed</span>
@@ -320,17 +331,6 @@ function Slide2() {
         </svg>
       </div>
 
-      <div className="gs-counts flex gap-6 mt-3 text-sm text-ink-50">
-        <span><span className="font-mono text-lg font-semibold text-ink-300">328</span> products</span>
-        <span><span className="font-mono text-lg font-semibold text-ink-300">24+</span> months</span>
-        <span><span className="font-mono text-lg font-semibold text-ink-300">9</span> aspects</span>
-        <span><span className="font-mono text-lg font-semibold text-ink-300">18</span> features/step</span>
-      </div>
-
-      <StatLine>
-        <span className="font-mono text-3xl font-semibold text-ink-300">6&times;18</span>
-        <span className="text-base text-ink-50">sliding window tensor per product &middot; shrinkage + MAD</span>
-      </StatLine>
     </div>
   )
 }
@@ -339,31 +339,39 @@ function Slide2() {
    SLIDE 3 — LSTM-AE Architecture
    ════════════════════════════════════════════════════════════════════ */
 function Slide3() {
+  const CY = 100
+  const nodeData = [
+    { cx: 60,  w: 100, h: 90, label: 'Input',          sub: '6 × 18',      fill: PAP.cream,       stroke: PAP.bone,        sw: 1.5 },
+    { cx: 210, w: 120, h: 66, label: 'Encoder LSTM',   sub: 'hidden = 32', fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
+    { cx: 370, w: 70,  h: 36, label: 'Bottleneck',     sub: 'dim = 8',     fill: `${SIG.teal}18`, stroke: SIG.teal,        sw: 2 },
+    { cx: 530, w: 120, h: 66, label: 'Decoder LSTM',   sub: 'hidden = 32', fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
+    { cx: 680, w: 100, h: 90, label: 'Reconstruction',  sub: '6 × 18',     fill: PAP.cream,       stroke: PAP.bone,        sw: 1.5 },
+  ]
+
+  /* Tapered flow polygons between adjacent nodes */
+  const flows = nodeData.slice(0, -1).map((from, i) => {
+    const to = nodeData[i + 1]
+    const x1 = from.cx + from.w / 2, x2 = to.cx - to.w / 2
+    const ft = CY - from.h / 2, fb = CY + from.h / 2
+    const tt = CY - to.h / 2,   tb = CY + to.h / 2
+    return `${x1},${ft} ${x2},${tt} ${x2},${tb} ${x1},${fb}`
+  })
+
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
       .from('.gs-arch', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
-      // Nodes appear left to right
-      .from('.gs-node', { autoAlpha: 0, scale: 0.9, stagger: 0.12, duration: 0.4 }, 0.6)
-      // Arrows draw in
-      .from('.gs-arrow', { scaleX: 0, stagger: 0.1, duration: 0.35 }, 0.9)
-      // Error highlight
-      .from('.gs-error', { autoAlpha: 0, scale: 0.9, duration: 0.4 }, '>-0.1')
+      // Flow connectors taper in
+      .from('.gs-flow', { autoAlpha: 0, stagger: 0.08, duration: 0.3 }, 0.55)
+      // Nodes scale from their own centres
+      .from('.gs-node', { autoAlpha: 0, scale: 0.85, transformOrigin: 'center center', stagger: 0.1, duration: 0.45 }, 0.6)
+      // Dimension annotations
+      .from('.gs-dim', { autoAlpha: 0, y: 5, stagger: 0.05, duration: 0.25 }, 1.1)
+      // Equation reveal
+      .from('.gs-error', { autoAlpha: 0, y: 12, duration: 0.4 }, 1.3)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
-
-  const nodes = [
-    { x: 0, w: 120, label: 'Input', sub: '6 × 18', color: PAP.cream },
-    { x: 155, w: 130, label: 'Encoder LSTM', sub: 'hidden = 32', color: `${SIG.teal}18` },
-    { x: 325, w: 80, label: 'Bottleneck', sub: 'dim = 8', color: `${SIG.teal}30` },
-    { x: 445, w: 130, label: 'Decoder LSTM', sub: 'hidden = 32', color: `${SIG.teal}18` },
-    { x: 610, w: 90, label: 'Reconstruction', sub: '6 × 18', color: PAP.cream },
-  ]
-  const arrows = [
-    { x1: 122, x2: 153 }, { x1: 287, x2: 323 },
-    { x1: 407, x2: 443 }, { x1: 577, x2: 608 },
-  ]
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
@@ -376,46 +384,56 @@ function Slide3() {
       </p>
 
       <div className="gs-arch flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center overflow-hidden">
-        <svg viewBox="0 0 700 120" width="100%" className="overflow-visible">
-          {/* Arrow connectors */}
-          {arrows.map((a, i) => (
-            <g key={i}>
-              <line className="gs-arrow" x1={a.x1} y1={50} x2={a.x2} y2={50}
-                stroke={SIG.teal} strokeWidth={2} strokeLinecap="round"
-                style={{ transformOrigin: `${a.x1}px 50px` }}
-              />
-              <polygon className="gs-arrow" points={`${a.x2},45 ${a.x2 + 6},50 ${a.x2},55`}
-                fill={SIG.teal} style={{ transformOrigin: `${a.x1}px 50px` }}
-              />
-            </g>
+        <svg viewBox="0 0 740 200" width="100%" className="overflow-visible">
+          {/* Flow connectors — tapered trapezoids showing dimensional compression */}
+          {flows.map((pts, i) => (
+            <polygon key={i} className="gs-flow" points={pts}
+              fill={`${SIG.teal}06`} stroke={`${SIG.teal}10`} strokeWidth={0.5}
+            />
           ))}
-          {/* Nodes */}
-          {nodes.map((n, i) => (
-            <g key={i} className="gs-node">
-              <rect x={n.x} y={15} width={n.w} height={70} rx={10}
-                fill={n.color} stroke={PAP.bone} strokeWidth={1.5}
+          {/* Architecture nodes — heights proportional to dimensionality */}
+          {nodeData.map((n, i) => (
+            <g key={i} className="gs-node" transform={`translate(${n.cx}, ${CY})`}>
+              <rect x={-n.w / 2} y={-n.h / 2} width={n.w} height={n.h} rx={i === 2 ? 6 : 8}
+                fill={n.fill} stroke={n.stroke} strokeWidth={n.sw}
               />
-              <text x={n.x + n.w / 2} y={44} textAnchor="middle"
-                fontSize={i === 2 ? '11' : '12'} fontWeight="500" fill={INK.black}
+              <text x={0} y={i === 2 ? -2 : -6} textAnchor="middle"
+                fontSize={i === 2 ? '10' : '11.5'} fontWeight="500" fill={INK.black}
               >{n.label}</text>
-              <text x={n.x + n.w / 2} y={62} textAnchor="middle"
-                fontSize="10" fontFamily="JetBrains Mono" fill={INK.dim}
+              <text x={0} y={i === 2 ? 12 : 10} textAnchor="middle"
+                fontSize="9" fontFamily="JetBrains Mono" fill={INK.dim}
               >{n.sub}</text>
             </g>
           ))}
-          {/* Compression indicator */}
-          <text x={365} y={102} textAnchor="middle" fontSize="9" fill={SIG.teal} fontFamily="JetBrains Mono">
-            compress
-          </text>
-          <path d="M290,95 L365,90 L440,95" fill="none" stroke={SIG.teal} strokeWidth={1} strokeDasharray="3 2" opacity={0.5} />
+          {/* Dimensionality annotations — show the compression ratio */}
+          {[
+            { x: 60,  y: CY - 51, t: '108', c: INK.dim,  fw: '400' },
+            { x: 210, y: CY - 39, t: '32',  c: INK.dim,  fw: '400' },
+            { x: 370, y: CY - 24, t: '8',   c: SIG.teal, fw: '600' },
+            { x: 530, y: CY - 39, t: '32',  c: INK.dim,  fw: '400' },
+            { x: 680, y: CY - 51, t: '108', c: INK.dim,  fw: '400' },
+          ].map((d, i) => (
+            <text key={i} className="gs-dim" x={d.x} y={d.y} textAnchor="middle"
+              fontSize="8" fontFamily="JetBrains Mono" fill={d.c} fontWeight={d.fw}
+              opacity={d.fw === '600' ? 1 : 0.55}
+            >{d.t}</text>
+          ))}
         </svg>
 
-        {/* Error callout */}
-        <div className="gs-error mt-4 mx-auto px-5 py-3 rounded-lg border-2 border-signal-red/30 bg-signal-red-light text-center">
-          <p className="text-sm text-ink-200">
-            <span className="font-mono font-semibold text-signal-red">Anomaly score</span> = max reconstruction error over last 3 timesteps
+        {/* Anomaly equation — editorial flanking-rule treatment */}
+        <div className="gs-error mt-4">
+          <div className="flex items-center gap-3 justify-center">
+            <div className="h-px w-14 bg-paper-300" />
+            <p className="font-mono text-[13px] text-ink-200 tracking-wide">
+              <span className="text-signal-red font-semibold">anomaly score</span>
+              <span className="text-ink-50 mx-1.5">=</span>
+              max reconstruction error over last 3 timesteps
+            </p>
+            <div className="h-px w-14 bg-paper-300" />
+          </div>
+          <p className="text-xs text-ink-50 text-center mt-1.5">
+            Threshold: 1.997 &middot; 3-seed ensemble &middot; 226 drift-free training products
           </p>
-          <p className="text-xs text-ink-50 mt-1">Threshold: 1.997 &middot; 3-seed ensemble &middot; 226 drift-free training products</p>
         </div>
       </div>
 
@@ -428,7 +446,234 @@ function Slide3() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 4 — CUSUM Detection
+   SLIDE 4 — LSTM-AE Detection
+   ════════════════════════════════════════════════════════════════════ */
+function SlideLSTMDetect() {
+  const W = 560, H = 180
+  const X0 = 50, X1 = 530, Y0 = 15, Y1 = 155
+  const maxRecon = Math.max(...LSTM_RECON) * 1.15
+
+  const obsPath = dataPath(LSTM_OBS, X0, X1, Y0, Y1, 0, 1)
+  const reconPath = dataPath(LSTM_RECON, X0, X1, Y0, Y1, 0, maxRecon)
+  const threshY = Y0 + (1 - LSTM_THRESH / maxRecon) * (Y1 - Y0)
+
+  // Interpolate exact crossing point between the sample before and after threshold
+  const crossIdxRaw = LSTM_RECON.findIndex(v => v >= LSTM_THRESH)
+  const crossIdx = crossIdxRaw
+  const crossFrac = (() => {
+    if (crossIdxRaw <= 0) return crossIdxRaw
+    const prev = LSTM_RECON[crossIdxRaw - 1], cur = LSTM_RECON[crossIdxRaw]
+    return crossIdxRaw - 1 + (LSTM_THRESH - prev) / (cur - prev)
+  })()
+  const crossX = crossIdx >= 0 ? X0 + (crossFrac / (LSTM_RECON.length - 1)) * (X1 - X0) : 0
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-chart', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
+
+    const obsLine = el.querySelector('.gs-obs-line') as SVGPathElement | null
+    if (obsLine) {
+      const len = obsLine.getTotalLength()
+      tl.fromTo('.gs-obs-line',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.6)
+    }
+    const reconLine = el.querySelector('.gs-recon-line') as SVGPathElement | null
+    if (reconLine) {
+      const len = reconLine.getTotalLength()
+      tl.fromTo('.gs-recon-line',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.5, ease: 'power2.inOut' }, 0.8)
+    }
+    tl.from('.gs-thresh', { autoAlpha: 0, duration: 0.4 }, 1.5)
+    if (crossIdx >= 0) {
+      tl.from('.gs-cross', { autoAlpha: 0, scale: 0, duration: 0.4 }, 1.8)
+        .to('.gs-cross-ring', { scale: 1.8, autoAlpha: 0, duration: 0.8, ease: 'power1.out' }, 2.0)
+    }
+    tl.from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col">
+      <SlideLabel num="05" label="LSTM-AE Detection" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        Reconstruction error <span className="italic text-ink-100">reveals drift</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
+        When the autoencoder can&rsquo;t reconstruct what it learned as normal, something changed.
+      </p>
+
+      <div className="gs-chart flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
+        <div className="flex gap-4 mb-2 text-xs text-ink-50">
+          <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: INK.deep }} /> Sentiment</span>
+          <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: SIG.red }} /> Recon. Error</span>
+          <span className="flex items-center gap-2"><span className="w-4 border-t border-dashed inline-block" style={{ borderColor: SIG.red }} /> Threshold</span>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="overflow-visible">
+          {[0, 0.25, 0.5, 0.75, 1.0].map(v => {
+            const y = Y0 + (1 - v) * (Y1 - Y0)
+            return <line key={v} x1={X0} x2={X1} y1={y} y2={y} stroke={PAP.bone} strokeDasharray="3 3" />
+          })}
+          <line className="gs-thresh" x1={X0} x2={X1} y1={threshY} y2={threshY}
+            stroke={SIG.red} strokeWidth={1.5} strokeDasharray="6 4" opacity={0.7}
+          />
+          <text className="gs-thresh" x={X1 + 4} y={threshY + 3} fontSize="9" fill={SIG.red} fontFamily="JetBrains Mono">&theta;</text>
+          <path className="gs-obs-line" d={obsPath} fill="none" stroke={INK.deep} strokeWidth={1.5} strokeLinecap="round" />
+          <path className="gs-recon-line" d={reconPath} fill="none" stroke={SIG.red} strokeWidth={2.5} strokeLinecap="round" />
+          {crossIdx >= 0 && (
+            <g className="gs-cross">
+              <circle className="gs-cross-ring" cx={crossX} cy={threshY} r={8} fill="none" stroke={SIG.red} strokeWidth={2} />
+              <circle cx={crossX} cy={threshY} r={4} fill={SIG.red} />
+              <text x={crossX} y={threshY - 14} textAnchor="middle" fontSize="10" fontWeight="600" fill={SIG.red} fontFamily="JetBrains Mono">
+                DRIFT
+              </text>
+            </g>
+          )}
+          {[0, 5, 10, 15, 19].map(i => (
+            <text key={i} x={X0 + (i / 19) * (X1 - X0)} y={Y1 + 14} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">
+              t{i}
+            </text>
+          ))}
+        </svg>
+      </div>
+
+      <StatLine>
+        <span className="font-mono text-3xl font-semibold text-signal-red">46.0%</span>
+        <span className="text-base text-ink-50">recall &middot; best on transient drift (50%) &middot; fastest delay (0.41 months)</span>
+      </StatLine>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 5 — CUSUM Architecture
+   ════════════════════════════════════════════════════════════════════ */
+function SlideCUSUMArch() {
+  const CY = 100
+  const nodeData = [
+    { cx: 70,  w: 100, h: 74, label: 'Observe',    sub: 'xₜ',             fill: PAP.cream,       stroke: PAP.bone,        sw: 1.5 },
+    { cx: 230, w: 110, h: 54, label: 'Deviation',   sub: 'μ₀ − xₜ',       fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
+    { cx: 370, w: 70,  h: 34, label: 'Slack',       sub: '− k',            fill: `${SIG.teal}10`, stroke: `${SIG.teal}20`, sw: 1 },
+    { cx: 520, w: 120, h: 90, label: 'Accumulate',  sub: 'Sₜ = max(0, …)', fill: `${SIG.teal}18`, stroke: SIG.teal,        sw: 2 },
+    { cx: 680, w: 80,  h: 64, label: 'Signal',      sub: 'Sₜ > h',         fill: `${SIG.red}10`,  stroke: SIG.red,         sw: 2 },
+  ]
+
+  const flows = nodeData.slice(0, -1).map((from, i) => {
+    const to = nodeData[i + 1]
+    const x1 = from.cx + from.w / 2, x2 = to.cx - to.w / 2
+    const ft = CY - from.h / 2, fb = CY + from.h / 2
+    const tt = CY - to.h / 2,   tb = CY + to.h / 2
+    return `${x1},${ft} ${x2},${tt} ${x2},${tb} ${x1},${fb}`
+  })
+
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-arch', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
+      .from('.gs-flow', { autoAlpha: 0, stagger: 0.08, duration: 0.3 }, 0.55)
+      .from('.gs-node', { autoAlpha: 0, scale: 0.85, transformOrigin: 'center center', stagger: 0.1, duration: 0.45 }, 0.6)
+      .from('.gs-dim', { autoAlpha: 0, y: 5, stagger: 0.05, duration: 0.25 }, 1.1)
+      .from('.gs-feedback', { autoAlpha: 0, duration: 0.4 }, 1.2)
+      .from('.gs-formula', { autoAlpha: 0, y: 12, duration: 0.4 }, 1.3)
+      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col">
+      <SlideLabel num="06" label="CUSUM" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        Accumulate doubt. <span className="italic text-ink-100">Signal shift.</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 max-w-xl leading-relaxed mb-5">
+        Two-sided cumulative sum tallies deviations from each product&rsquo;s baseline &mdash;
+        when enough evidence accumulates, drift is flagged.
+      </p>
+
+      <div className="gs-arch flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center overflow-hidden">
+        <svg viewBox="0 0 740 200" width="100%" className="overflow-visible">
+          {/* Flow connectors — tapered trapezoids showing accumulation growth */}
+          {flows.map((pts, i) => (
+            <polygon key={i} className="gs-flow" points={pts}
+              fill={`${SIG.teal}06`} stroke={`${SIG.teal}10`} strokeWidth={0.5}
+            />
+          ))}
+          {/* Architecture nodes — heights reflect role in computation */}
+          {nodeData.map((n, i) => (
+            <g key={i} className="gs-node" transform={`translate(${n.cx}, ${CY})`}>
+              <rect x={-n.w / 2} y={-n.h / 2} width={n.w} height={n.h} rx={i === 4 ? 6 : 8}
+                fill={n.fill} stroke={n.stroke} strokeWidth={n.sw}
+              />
+              <text x={0} y={i === 2 ? -2 : -6} textAnchor="middle"
+                fontSize={i === 2 ? '10' : '11.5'} fontWeight="500" fill={INK.black}
+              >{n.label}</text>
+              <text x={0} y={i === 2 ? 12 : 10} textAnchor="middle"
+                fontSize="9" fontFamily="JetBrains Mono" fill={INK.dim}
+              >{n.sub}</text>
+            </g>
+          ))}
+          {/* Feedback loop below accumulator — recursive Sₜ₋₁ */}
+          <g className="gs-feedback">
+            <path
+              d={`M ${520 + 45} ${CY + 47} Q ${520} ${CY + 78}, ${520 - 45} ${CY + 47}`}
+              fill="none" stroke={SIG.teal} strokeWidth={1.2} strokeDasharray="4 3" opacity={0.5}
+            />
+            <polygon
+              points={`${520 - 47},${CY + 43} ${520 - 52},${CY + 50} ${520 - 42},${CY + 50}`}
+              fill={SIG.teal} opacity={0.5}
+            />
+            <text x={520} y={CY + 84} textAnchor="middle"
+              fontSize="8" fontFamily="JetBrains Mono" fill={SIG.teal} opacity={0.7}
+            >Sₜ₋₁ feeds back</text>
+          </g>
+          {/* Parameter annotations */}
+          {[
+            { x: 70,  y: CY - 43, t: 'score',  c: INK.dim,  fw: '400' },
+            { x: 230, y: CY - 33, t: '±δ',     c: INK.dim,  fw: '400' },
+            { x: 370, y: CY - 23, t: 'k=0.02', c: SIG.teal, fw: '600' },
+            { x: 520, y: CY - 51, t: 'Sₜ ≥ 0', c: SIG.teal, fw: '600' },
+            { x: 680, y: CY - 38, t: 'h=0.50', c: SIG.red,  fw: '600' },
+          ].map((d, i) => (
+            <text key={i} className="gs-dim" x={d.x} y={d.y} textAnchor="middle"
+              fontSize="8" fontFamily="JetBrains Mono" fill={d.c} fontWeight={d.fw}
+              opacity={d.fw === '600' ? 1 : 0.55}
+            >{d.t}</text>
+          ))}
+        </svg>
+
+        {/* Formulas — editorial flanking-rule treatment */}
+        <div className="gs-formula mt-4 space-y-2">
+          <div className="flex items-center gap-3 justify-center">
+            <div className="h-px w-14 bg-paper-300" />
+            <p className="font-mono text-[13px] text-ink-200 tracking-wide">
+              <span className="text-signal-teal font-semibold">S⁻ₜ</span>
+              <span className="text-ink-50 mx-1.5">=</span>
+              max(0, S⁻ₜ₋₁ + (μ₀ &minus; xₜ) &minus; k)
+              <span className="text-ink-50 mx-3">&middot;</span>
+              <span className="text-signal-red font-semibold">S⁺ₜ</span>
+              <span className="text-ink-50 mx-1.5">=</span>
+              max(0, S⁺ₜ₋₁ + (xₜ &minus; μ₀) &minus; k)
+            </p>
+            <div className="h-px w-14 bg-paper-300" />
+          </div>
+          <p className="text-xs text-ink-50 text-center mt-1.5">
+            μ₀ = per-product baseline &middot; k = 0.02 slack &middot; h = 0.50 threshold &middot; per aspect &times; per product
+          </p>
+        </div>
+      </div>
+
+      <StatLine>
+        <span className="font-mono text-3xl font-semibold text-ink-300">0</span>
+        <span className="text-base text-ink-50">training samples required &middot; purely statistical &middot; no learned parameters</span>
+      </StatLine>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 6 — CUSUM Detection
    ════════════════════════════════════════════════════════════════════ */
 function Slide4() {
   const W = 560, H = 180
@@ -477,7 +722,7 @@ function Slide4() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
-      <SlideLabel num="05" label="CUSUM Detection" />
+      <SlideLabel num="07" label="CUSUM Detection" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         The accumulator <span className="italic text-ink-100">that never forgets</span>
       </h2>
@@ -534,7 +779,7 @@ function Slide4() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 5 — Dual-Detector Ensemble
+   SLIDE 6 — Dual-Detector Ensemble
    ════════════════════════════════════════════════════════════════════ */
 function Slide5() {
   const maxR = 0.7
@@ -553,7 +798,7 @@ function Slide5() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
-      <SlideLabel num="06" label="Dual-Detector Ensemble" />
+      <SlideLabel num="08" label="Dual-Detector Ensemble" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         One detector <span className="italic text-ink-100">isn't enough</span>
       </h2>
@@ -616,7 +861,7 @@ function Slide5() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 6 — Explainability
+   SLIDE 7 — Explainability
    ════════════════════════════════════════════════════════════════════ */
 function Slide6() {
   const maxDelta = Math.max(...DELTAS.map(d => Math.abs(d.d)))
@@ -632,7 +877,7 @@ function Slide6() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
-      <SlideLabel num="07" label="Explainability" />
+      <SlideLabel num="09" label="Explainability" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Every alert speaks <span className="italic text-ink-100">customer language</span>
       </h2>
@@ -704,7 +949,165 @@ function Slide6() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 7 — CTA
+   SLIDE 8 — Business Value
+   ════════════════════════════════════════════════════════════════════ */
+function SlideBusinessValue() {
+  const W = 560, H = 180
+  const X0 = 50, X1 = 530, Y0 = 15, Y1 = 155
+  const vMin = 0, vMax = 0.85
+
+  /* Shared pre-drift sentiment (months 0–10) */
+  const SHARED  = [.68,.70,.65,.72,.67,.69,.71,.66,.68,.64,.55]
+  /* Post-drift without monitoring — continued decline */
+  const DECLINE = [.55,.48,.41,.35,.30,.26,.23,.21]
+  /* Post-drift with SentinelDrift — alert, fix, recovery */
+  const RECOVER = [.55,.50,.46,.48,.54,.59,.62,.64]
+
+  const xDrift = X0 + (10 / 17) * (X1 - X0)
+  const sharedP  = dataPath(SHARED,  X0,     xDrift, Y0, Y1, vMin, vMax)
+  const declineP = dataPath(DECLINE, xDrift, X1,     Y0, Y1, vMin, vMax)
+  const recoverP = dataPath(RECOVER, xDrift, X1,     Y0, Y1, vMin, vMax)
+
+  /* Fill polygon between the two futures */
+  const fillPoly = (() => {
+    const pts: string[] = []
+    for (let i = 0; i < RECOVER.length; i++) {
+      const x = xDrift + (i / (RECOVER.length - 1)) * (X1 - xDrift)
+      const y = Y0 + (1 - (RECOVER[i] - vMin) / (vMax - vMin)) * (Y1 - Y0)
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+    }
+    for (let i = DECLINE.length - 1; i >= 0; i--) {
+      const x = xDrift + (i / (DECLINE.length - 1)) * (X1 - xDrift)
+      const y = Y0 + (1 - (DECLINE[i] - vMin) / (vMax - vMin)) * (Y1 - Y0)
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+    }
+    return pts.join(' ')
+  })()
+
+  /* Key coordinates */
+  const yAt = (v: number) => Y0 + (1 - (v - vMin) / (vMax - vMin)) * (Y1 - Y0)
+  const driftY     = yAt(0.55)
+  const fixIdx     = 2                 // month 12 — fix shipped
+  const fixX       = xDrift + (fixIdx / (RECOVER.length - 1)) * (X1 - xDrift)
+  const fixY       = yAt(RECOVER[fixIdx])
+  const decEndY    = yAt(DECLINE[DECLINE.length - 1])
+  const recEndY    = yAt(RECOVER[RECOVER.length - 1])
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-chart', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
+
+    /* Draw shared history */
+    const shared = el.querySelector('.gs-shared-line') as SVGPathElement | null
+    if (shared) {
+      const len = shared.getTotalLength()
+      tl.fromTo('.gs-shared-line',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 0.6)
+    }
+
+    /* Detection pulse */
+    tl.from('.gs-detect', { autoAlpha: 0, scale: 0, duration: 0.4 }, 1.6)
+      .to('.gs-detect-ring', { scale: 2, autoAlpha: 0, duration: 0.8, ease: 'power1.out' }, 1.8)
+
+    /* Both futures appear after detection pulse */
+    tl.from('.gs-decline-line', { autoAlpha: 0, duration: 0.8 }, 2.0)
+    const rec = el.querySelector('.gs-recover-line') as SVGPathElement | null
+    if (rec) {
+      const len = rec.getTotalLength()
+      tl.fromTo('.gs-recover-line',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.0, ease: 'power2.inOut' }, 2.0)
+    }
+
+    tl.from('.gs-fix-marker', { autoAlpha: 0, scale: 0, duration: 0.3 }, 2.6)
+      .from('.gs-fill-area',  { autoAlpha: 0, duration: 0.6 },          2.8)
+      .from('.gs-end-label',  { autoAlpha: 0, x: -8, stagger: 0.1, duration: 0.3 }, 3.2)
+      .from('.gs-stats-overlay', { autoAlpha: 0, y: -8, duration: 0.4 }, '>-0.3')
+      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col">
+      <SlideLabel num="10" label="Business Value" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        Same drift. <span className="italic text-ink-100">Different outcomes.</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 max-w-xl leading-relaxed mb-5">
+        The shaded gap is the cost of not monitoring.
+      </p>
+
+      <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
+        <div className="gs-stats-overlay absolute top-3 right-3 text-right text-xs text-ink-50 leading-relaxed">
+          <div><span className="font-mono font-semibold text-ink-300">328</span> products &middot; <span className="font-mono font-semibold text-ink-300">9</span> aspects &middot; real-time</div>
+        </div>
+        <div className="flex gap-4 mb-2 text-xs text-ink-50">
+          <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: INK.deep }} /> Shared history</span>
+          <span className="flex items-center gap-2"><span className="w-4 border-t border-dashed inline-block" style={{ borderColor: PAP.stone }} /> Without monitoring</span>
+          <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: SIG.teal }} /> With SentinelDrift</span>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="overflow-visible">
+          {/* Grid */}
+          {[0, 0.2, 0.4, 0.6, 0.8].map(v => (
+            <line key={v} x1={X0} x2={X1} y1={yAt(v)} y2={yAt(v)} stroke={PAP.bone} strokeDasharray="3 3" />
+          ))}
+          {[0, 0.4, 0.8].map(v => (
+            <text key={v} x={X0 - 8} y={yAt(v) + 3} textAnchor="end" fontSize="9" fill={INK.dim} fontFamily="JetBrains Mono">{v.toFixed(1)}</text>
+          ))}
+          {[0, 4, 8, 10, 14, 17].map(i => (
+            <text key={i} x={X0 + (i / 17) * (X1 - X0)} y={Y1 + 14} textAnchor="middle" fontSize="8" fill={i === 10 ? SIG.red : INK.dim} fontFamily="JetBrains Mono">{`M${i}`}</text>
+          ))}
+
+          {/* Vertical split at drift point */}
+          <line x1={xDrift} x2={xDrift} y1={Y0} y2={Y1} stroke={SIG.red} strokeWidth={0.75} strokeDasharray="3 3" opacity={0.25} />
+
+          {/* Fill polygon — the protected value */}
+          <polygon className="gs-fill-area" points={fillPoly} fill={SIG.teal} opacity={0.08} />
+
+          {/* Shared history */}
+          <path className="gs-shared-line" d={sharedP} fill="none" stroke={INK.deep} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Without monitoring — declining */}
+          <path className="gs-decline-line" d={declineP} fill="none" stroke={PAP.stone} strokeWidth={1.5} strokeDasharray="6 4" strokeLinecap="round" />
+
+          {/* With SentinelDrift — recovery */}
+          <path className="gs-recover-line" d={recoverP} fill="none" stroke={SIG.teal} strokeWidth={2.5} strokeLinecap="round" />
+
+          {/* Detection marker */}
+          <g className="gs-detect">
+            <circle className="gs-detect-ring" cx={xDrift} cy={driftY} r={8} fill="none" stroke={SIG.red} strokeWidth={2} />
+            <circle cx={xDrift} cy={driftY} r={4} fill={SIG.red} />
+            <text x={xDrift} y={driftY - 14} textAnchor="middle" fontSize="10" fontWeight="600" fill={SIG.red} fontFamily="JetBrains Mono">DETECTED</text>
+          </g>
+
+          {/* Fix-shipped marker */}
+          <g className="gs-fix-marker">
+            <circle cx={fixX} cy={fixY} r={3.5} fill={SIG.teal} />
+            <text x={fixX} y={fixY - 10} textAnchor="middle" fontSize="8" fontWeight="500" fill={SIG.teal} fontFamily="JetBrains Mono">FIX SHIPPED</text>
+          </g>
+
+          {/* End-of-path outcomes */}
+          <g className="gs-end-label">
+            <text x={X1 + 8} y={recEndY + 3} fontSize="9" fill={SIG.teal} fontFamily="JetBrains Mono" fontWeight="600">stable</text>
+          </g>
+          <g className="gs-end-label">
+            <text x={X1 + 8} y={decEndY + 3} fontSize="9" fill={SIG.red} fontFamily="JetBrains Mono" fontWeight="500" opacity={0.55}>crisis</text>
+          </g>
+        </svg>
+      </div>
+
+      <StatLine>
+        <span className="font-mono text-3xl font-semibold text-signal-teal">25&times;</span>
+        <span className="text-base text-ink-50">more drift events caught than star-rating monitoring alone</span>
+      </StatLine>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 9 — CTA
    ════════════════════════════════════════════════════════════════════ */
 function Slide7({ onEnter }: { onEnter: () => void }) {
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -717,7 +1120,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">08 &middot; Live Demo</p>
+      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">11 &middot; Live Demo</p>
       <h2 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-5">
         Now see it <span className="italic text-ink-100">in action</span>
       </h2>
@@ -771,22 +1174,25 @@ export default function Tutorial({ onDismiss }: Props) {
         Skip to Dashboard &rarr;
       </button>
 
-      <div className="relative z-10 w-full max-w-[960px] mx-8">
+      <div className="relative z-10 w-full max-w-[1120px] mx-8">
         <AnimatePresence mode="wait" custom={dir}>
           <motion.div
             key={slide} custom={dir} variants={slideVariants}
             initial="enter" animate="center" exit="exit"
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] as const }}
-            className="bg-paper-50 rounded-2xl p-8 md:p-12 shadow-2xl min-h-[520px] flex flex-col overflow-y-auto max-h-[85vh]"
+            className="bg-paper-50 rounded-2xl p-10 md:p-14 shadow-2xl min-h-[620px] flex flex-col overflow-y-auto max-h-[88vh]"
           >
             {slide === 0 && <Slide0 />}
             {slide === 1 && <Slide1 />}
             {slide === 2 && <Slide2 />}
             {slide === 3 && <Slide3 />}
-            {slide === 4 && <Slide4 />}
-            {slide === 5 && <Slide5 />}
-            {slide === 6 && <Slide6 />}
-            {slide === 7 && <Slide7 onEnter={onDismiss} />}
+            {slide === 4 && <SlideLSTMDetect />}
+            {slide === 5 && <SlideCUSUMArch />}
+            {slide === 6 && <Slide4 />}
+            {slide === 7 && <Slide5 />}
+            {slide === 8 && <Slide6 />}
+            {slide === 9 && <SlideBusinessValue />}
+            {slide === 10 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
