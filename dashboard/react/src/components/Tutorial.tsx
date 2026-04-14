@@ -13,6 +13,7 @@ const AC: Record<string, string> = {
   connectivity: '#C4A94D', audio: '#7C9EB2', charging: '#8BAA6E',
 }
 const SIG = { red: '#D4483B', teal: '#2D7D6F' }
+const DET = { cusum: '#5B86AB', lstm: '#C47D5C' }
 const INK = { dim: '#9C9C94', med: '#6B6B63', deep: '#3D3D37', black: '#1B1B18' }
 const PAP = { cream: '#F0ECE5', bone: '#E8E5DF', stone: '#D4D0C8' }
 
@@ -52,10 +53,10 @@ const LSTM_RECON = [.15,.18,.12,.21,.16,.19,.14,.22,.17,.38,.72,1.45,2.41,2.78,1
 const LSTM_THRESH = 1.997
 
 const DETECTORS = [
-  { m: 'CUSUM', r: 0.625, c: SIG.teal, active: true },
-  { m: 'LSTM-AE', r: 0.46, c: SIG.red, active: true },
-  { m: 'PELT', r: 0.225, c: PAP.stone, active: false },
-  { m: 'Star Rating', r: 0.025, c: PAP.stone, active: false },
+  { m: 'CUSUM', r: 0.625, d: 0.952, c: DET.cusum, active: true },
+  { m: 'LSTM-AE', r: 0.46, d: 0.413, c: DET.lstm, active: true },
+  { m: 'PELT', r: 0.225, d: 0.489, c: PAP.stone, active: false },
+  { m: 'Star Rating', r: 0.025, d: 0.6, c: PAP.stone, active: false },
 ]
 
 const DELTAS = [
@@ -551,122 +552,187 @@ function SlideLSTMDetect() {
    SLIDE 5 — CUSUM Architecture
    ════════════════════════════════════════════════════════════════════ */
 function SlideCUSUMArch() {
-  const CY = 100
-  const nodeData = [
-    { cx: 70,  w: 100, h: 74, label: 'Observe',    sub: 'xₜ',             fill: PAP.cream,       stroke: PAP.bone,        sw: 1.5 },
-    { cx: 230, w: 110, h: 54, label: 'Deviation',   sub: 'μ₀ − xₜ',       fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
-    { cx: 370, w: 70,  h: 34, label: 'Slack',       sub: '− k',            fill: `${SIG.teal}10`, stroke: `${SIG.teal}20`, sw: 1 },
-    { cx: 520, w: 120, h: 90, label: 'Accumulate',  sub: 'Sₜ = max(0, …)', fill: `${SIG.teal}18`, stroke: SIG.teal,        sw: 2 },
-    { cx: 680, w: 80,  h: 64, label: 'Signal',      sub: 'Sₜ > h',         fill: `${SIG.red}10`,  stroke: SIG.red,         sw: 2 },
-  ]
+  /* Layout constants */
+  const VW = 660, VH = 215
+  const X0 = 52, X1 = 635, N = CUSUM_OBS.length
 
-  const flows = nodeData.slice(0, -1).map((from, i) => {
-    const to = nodeData[i + 1]
-    const x1 = from.cx + from.w / 2, x2 = to.cx - to.w / 2
-    const ft = CY - from.h / 2, fb = CY + from.h / 2
-    const tt = CY - to.h / 2,   tb = CY + to.h / 2
-    return `${x1},${ft} ${x2},${tt} ${x2},${tb} ${x1},${fb}`
-  })
+  /* Upper panel: observations (y 18–88) */
+  const OY0 = 18, OY1 = 88
+  const obsPath = dataPath(CUSUM_OBS, X0, X1, OY0, OY1, 0.15, 0.72)
+  const baseY = OY0 + (1 - (0.6 - 0.15) / (0.72 - 0.15)) * (OY1 - OY0)
 
-  const containerRef = useSlideTimeline((tl, _el) => {
+  /* Lower panel: CUSUM accumulation (y 112–195) */
+  const CY0 = 112, CY1 = 195
+  const maxC = Math.max(...CUSUM_VALS) * 1.15
+  const cusLine = dataPath(CUSUM_VALS, X0, X1, CY0, CY1, 0, maxC)
+  const cusArea = cusLine + ` L${X1},${CY1} L${X0},${CY1} Z`
+  const threshY = CY0 + (1 - CUSUM_THRESH / maxC) * (CY1 - CY0)
+
+  /* Crossing */
+  const crossIdx = CUSUM_VALS.findIndex(v => v >= CUSUM_THRESH)
+  const crossX = X0 + (crossIdx / (N - 1)) * (X1 - X0)
+  const crossNorm = (crossX - X0) / (X1 - X0)
+
+  /* Per-point data for dots + deviation arrows */
+  const pts = CUSUM_OBS.map((v, i) => ({
+    x: X0 + (i / (N - 1)) * (X1 - X0),
+    y: OY0 + (1 - (v - 0.15) / (0.72 - 0.15)) * (OY1 - OY0),
+    dev: 0.6 - v,
+  }))
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    /* header */
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
-      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-arch', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
-      .from('.gs-flow', { autoAlpha: 0, stagger: 0.08, duration: 0.3 }, 0.55)
-      .from('.gs-node', { autoAlpha: 0, scale: 0.85, transformOrigin: 'center center', stagger: 0.1, duration: 0.45 }, 0.6)
-      .from('.gs-dim', { autoAlpha: 0, y: 5, stagger: 0.05, duration: 0.25 }, 1.1)
-      .from('.gs-feedback', { autoAlpha: 0, duration: 0.4 }, 1.2)
-      .from('.gs-formula', { autoAlpha: 0, y: 12, duration: 0.4 }, 1.3)
-      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+      .from('.gs-caption', { autoAlpha: 0, y: 12, duration: 0.35 }, 0.3)
+      .from('.gs-viz', { autoAlpha: 0, y: 14, duration: 0.4 }, 0.4)
+
+    /* baseline */
+    tl.from('.gs-base', { autoAlpha: 0, duration: 0.2 }, 0.5)
+
+    /* observation line draw */
+    const obsEl = el.querySelector('.gs-obs') as SVGPathElement | null
+    if (obsEl) {
+      const len = obsEl.getTotalLength()
+      tl.fromTo('.gs-obs',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.4, ease: 'none' }, 0.55)
+    }
+
+    /* data dots stagger */
+    tl.from('.gs-dot', {
+      autoAlpha: 0, scale: 0, transformOrigin: 'center',
+      stagger: 0.04, duration: 0.15,
+    }, 0.6)
+
+    /* deviation arrows */
+    tl.from('.gs-dev', {
+      autoAlpha: 0, scaleY: 0, transformOrigin: 'top center',
+      stagger: 0.04, duration: 0.22,
+    }, 1.0)
+
+    /* threshold */
+    tl.from('.gs-thresh', { autoAlpha: 0, duration: 0.25 }, 1.1)
+
+    /* CUSUM area + line progressive reveal */
+    tl.fromTo('.gs-cus-clip rect',
+      { attr: { width: 0 } },
+      { attr: { width: X1 - X0 + 10 }, duration: 1.5, ease: 'power1.inOut' }, 1.25)
+
+    /* drift badge */
+    tl.from('.gs-drift', {
+      autoAlpha: 0, scale: 0.7, transformOrigin: 'center',
+      duration: 0.4, ease: 'back.out(1.5)',
+    }, 2.45)
+
+    /* step labels */
+    tl.from('.gs-step', {
+      autoAlpha: 0, y: 5, stagger: 0.12, duration: 0.25,
+    }, 0.65)
+
+    /* formula + stat */
+    tl.from('.gs-formula', { autoAlpha: 0, y: 10, duration: 0.35 }, 2.6)
+    tl.from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col">
       <SlideLabel num="06" label="CUSUM" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-2">
         Accumulate doubt. <span className="italic text-ink-100">Signal shift.</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 max-w-xl leading-relaxed mb-5">
-        Two-sided cumulative sum tallies deviations from each product&rsquo;s baseline &mdash;
-        when enough evidence accumulates, drift is flagged.
+      <p className="gs-caption text-sm text-ink-100 max-w-md leading-relaxed mb-4">
+        Deviations from baseline accumulate&thinsp;&mdash;&thinsp;cross the threshold, flag the drift.
       </p>
 
-      <div className="gs-arch flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center overflow-hidden">
-        <svg viewBox="0 0 740 200" width="100%" className="overflow-visible">
-          {/* Flow connectors — tapered trapezoids showing accumulation growth */}
-          {flows.map((pts, i) => (
-            <polygon key={i} className="gs-flow" points={pts}
-              fill={`${SIG.teal}06`} stroke={`${SIG.teal}10`} strokeWidth={0.5}
-            />
+      <div className="gs-viz flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
+        <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" className="overflow-visible">
+          <defs>
+            <clipPath id="gs-cus-clip" className="gs-cus-clip">
+              <rect x={X0} y={0} width={0} height={VH} />
+            </clipPath>
+            <linearGradient id="gs-cus-grad"
+              gradientUnits="userSpaceOnUse" x1={X0} x2={X1} y1={0} y2={0}>
+              <stop offset={Math.max(0, crossNorm - 0.02)} stopColor={SIG.teal} />
+              <stop offset={Math.min(1, crossNorm + 0.02)} stopColor={SIG.red} />
+            </linearGradient>
+          </defs>
+
+          {/* ── Upper: Observations ── */}
+          <line className="gs-base" x1={X0} x2={X1} y1={baseY} y2={baseY}
+            stroke={INK.dim} strokeDasharray="4 3" strokeWidth={0.8} opacity={0.4} />
+          <text className="gs-base" x={X0 - 7} y={baseY + 3.5} textAnchor="end"
+            fontSize="8" fontFamily="JetBrains Mono" fill={INK.dim} opacity={0.55}>&mu;&#x2080;</text>
+
+          <path className="gs-obs" d={obsPath} fill="none"
+            stroke={INK.med} strokeWidth={1.8} strokeLinecap="round" opacity={0.6} />
+
+          {pts.map((p, i) => (
+            <circle key={i} className="gs-dot" cx={p.x} cy={p.y} r={2.2}
+              fill={p.dev > 0.05 ? SIG.red : INK.dim}
+              opacity={p.dev > 0.05 ? 0.55 : 0.25} />
           ))}
-          {/* Architecture nodes — heights reflect role in computation */}
-          {nodeData.map((n, i) => (
-            <g key={i} className="gs-node" transform={`translate(${n.cx}, ${CY})`}>
-              <rect x={-n.w / 2} y={-n.h / 2} width={n.w} height={n.h} rx={i === 4 ? 6 : 8}
-                fill={n.fill} stroke={n.stroke} strokeWidth={n.sw}
-              />
-              <text x={0} y={i === 2 ? -2 : -6} textAnchor="middle"
-                fontSize={i === 2 ? '10' : '11.5'} fontWeight="500" fill={INK.black}
-              >{n.label}</text>
-              <text x={0} y={i === 2 ? 12 : 10} textAnchor="middle"
-                fontSize="9" fontFamily="JetBrains Mono" fill={INK.dim}
-              >{n.sub}</text>
-            </g>
+
+          {pts.filter(p => p.dev > 0.05).map((p, i) => (
+            <line key={i} className="gs-dev"
+              x1={p.x} y1={baseY} x2={p.x} y2={p.y}
+              stroke={SIG.red} strokeWidth={1} opacity={0.22} />
           ))}
-          {/* Feedback loop below accumulator — recursive Sₜ₋₁ */}
-          <g className="gs-feedback">
-            <path
-              d={`M ${520 + 45} ${CY + 47} Q ${520} ${CY + 78}, ${520 - 45} ${CY + 47}`}
-              fill="none" stroke={SIG.teal} strokeWidth={1.2} strokeDasharray="4 3" opacity={0.5}
-            />
-            <polygon
-              points={`${520 - 47},${CY + 43} ${520 - 52},${CY + 50} ${520 - 42},${CY + 50}`}
-              fill={SIG.teal} opacity={0.5}
-            />
-            <text x={520} y={CY + 84} textAnchor="middle"
-              fontSize="8" fontFamily="JetBrains Mono" fill={SIG.teal} opacity={0.7}
-            >Sₜ₋₁ feeds back</text>
+
+          {/* separator */}
+          <line x1={X0} x2={X1} y1={100} y2={100}
+            stroke={PAP.bone} strokeWidth={0.5} opacity={0.5} />
+
+          {/* ── Lower: CUSUM Accumulation ── */}
+          <line className="gs-thresh" x1={X0} x2={X1} y1={threshY} y2={threshY}
+            stroke={INK.dim} strokeDasharray="5 4" strokeWidth={0.8} />
+          <text className="gs-thresh" x={X0 - 7} y={threshY + 3.5} textAnchor="end"
+            fontSize="8" fontFamily="JetBrains Mono" fill={INK.dim}>h</text>
+
+          <g clipPath="url(#gs-cus-clip)">
+            <path d={cusArea} fill="url(#gs-cus-grad)" fillOpacity={0.09} />
+            <path d={cusLine} fill="none"
+              stroke="url(#gs-cus-grad)" strokeWidth={2.5} strokeLinecap="round" />
           </g>
-          {/* Parameter annotations */}
+
+          {crossIdx >= 0 && (
+            <g className="gs-drift">
+              <rect x={crossX - 26} y={threshY - 25} width={52} height={16} rx={8}
+                fill={SIG.red} fillOpacity={0.92} />
+              <text x={crossX} y={threshY - 14} textAnchor="middle" fill="#FDFCFA"
+                fontSize={8} fontFamily="JetBrains Mono" fontWeight={600}
+                letterSpacing="0.06em">DRIFT</text>
+            </g>
+          )}
+
+          {/* step labels positioned at meaningful locations */}
           {[
-            { x: 70,  y: CY - 43, t: 'score',  c: INK.dim,  fw: '400' },
-            { x: 230, y: CY - 33, t: '±δ',     c: INK.dim,  fw: '400' },
-            { x: 370, y: CY - 23, t: 'k=0.02', c: SIG.teal, fw: '600' },
-            { x: 520, y: CY - 51, t: 'Sₜ ≥ 0', c: SIG.teal, fw: '600' },
-            { x: 680, y: CY - 38, t: 'h=0.50', c: SIG.red,  fw: '600' },
-          ].map((d, i) => (
-            <text key={i} className="gs-dim" x={d.x} y={d.y} textAnchor="middle"
-              fontSize="8" fontFamily="JetBrains Mono" fill={d.c} fontWeight={d.fw}
-              opacity={d.fw === '600' ? 1 : 0.55}
-            >{d.t}</text>
+            { x: X0 + 28,  y: OY1 + 5,  t: 'OBSERVE',    c: INK.dim  },
+            { x: pts[13]?.x ?? 430, y: OY0 - 4, t: 'DEVIATE', c: SIG.red  },
+            { x: X0 + (X1 - X0) * 0.52, y: CY1 + 3, t: 'ACCUMULATE', c: SIG.teal },
+            { x: Math.min(crossX + 46, X1 - 25), y: threshY - 8, t: 'SIGNAL', c: SIG.red },
+          ].map((s, i) => (
+            <text key={i} className="gs-step" x={s.x} y={s.y}
+              textAnchor="middle" fontSize="7" fontFamily="JetBrains Mono"
+              fill={s.c} letterSpacing="0.12em" fontWeight="500" opacity={0.65}>{s.t}</text>
           ))}
         </svg>
+      </div>
 
-        {/* Formulas — editorial flanking-rule treatment */}
-        <div className="gs-formula mt-4 space-y-2">
-          <div className="flex items-center gap-3 justify-center">
-            <div className="h-px w-14 bg-paper-300" />
-            <p className="font-mono text-[13px] text-ink-200 tracking-wide">
-              <span className="text-signal-teal font-semibold">S⁻ₜ</span>
-              <span className="text-ink-50 mx-1.5">=</span>
-              max(0, S⁻ₜ₋₁ + (μ₀ &minus; xₜ) &minus; k)
-              <span className="text-ink-50 mx-3">&middot;</span>
-              <span className="text-signal-red font-semibold">S⁺ₜ</span>
-              <span className="text-ink-50 mx-1.5">=</span>
-              max(0, S⁺ₜ₋₁ + (xₜ &minus; μ₀) &minus; k)
-            </p>
-            <div className="h-px w-14 bg-paper-300" />
-          </div>
-          <p className="text-xs text-ink-50 text-center mt-1.5">
-            μ₀ = per-product baseline &middot; k = 0.02 slack &middot; h = 0.50 threshold &middot; per aspect &times; per product
-          </p>
-        </div>
+      <div className="gs-formula mt-3 text-center">
+        <p className="font-mono text-[12px] text-ink-200">
+          <span className="font-semibold" style={{ color: SIG.teal }}>S⁺ₜ</span>
+          <span className="text-ink-50"> = </span>max(0, S⁺ₜ₋₁ + (zₜ &minus; k))
+          <span className="text-ink-50 mx-2">&middot;</span>
+          k = 0.50
+          <span className="text-ink-50 mx-2">&middot;</span>
+          h = 0.50
+        </p>
       </div>
 
       <StatLine>
         <span className="font-mono text-3xl font-semibold text-ink-300">0</span>
-        <span className="text-base text-ink-50">training samples required &middot; purely statistical &middot; no learned parameters</span>
+        <span className="text-base text-ink-50">training samples &middot; purely statistical &middot; no learned parameters</span>
       </StatLine>
     </div>
   )
@@ -785,6 +851,9 @@ function Slide5() {
   const maxR = 0.7
   const barW = 80
 
+  const maxDelay = 1.1
+  const active = DETECTORS.filter(d => d.active)
+
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
@@ -792,7 +861,10 @@ function Slide5() {
       .from('.gs-bars', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
       .from('.gs-bar-fill', { scaleY: 0, stagger: 0.12, duration: 0.6 }, 0.6)
       .to('.gs-faded', { opacity: 0.3, duration: 0.4 }, 1.4)
-      .from('.gs-alert', { autoAlpha: 0, y: 10, stagger: 0.1, duration: 0.35 }, 1.5)
+      .from('.gs-latency', { autoAlpha: 0, y: 16, duration: 0.4 }, 1.0)
+      .from('.gs-lat-bar', { scaleX: 0, stagger: 0.15, duration: 0.7 }, 1.2)
+      .from('.gs-lat-label', { autoAlpha: 0, x: -8, stagger: 0.15, duration: 0.3 }, 1.6)
+      .from('.gs-alert', { autoAlpha: 0, y: 10, stagger: 0.1, duration: 0.35 }, 2.0)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
 
@@ -806,12 +878,13 @@ function Slide5() {
         LSTM-AE catches transient anomalies fast. CUSUM confirms persistent degradation.
       </p>
 
-      <div className="grid grid-cols-[1fr_220px] gap-5 flex-1 items-start">
-        {/* Bar chart */}
-        <div className="gs-bars bg-paper-100 border border-paper-300 rounded-xl p-5 h-full flex flex-col justify-end">
-          <div className="flex items-end justify-center gap-6" style={{ height: 200 }}>
+      <div className="grid grid-cols-2 gap-5 flex-1 items-start">
+        {/* Recall bar chart */}
+        <div className="gs-bars bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col">
+          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50 mb-4">Recall</p>
+          <div className="flex items-end justify-center gap-6 flex-1" style={{ minHeight: 170 }}>
             {DETECTORS.map(d => {
-              const h = (d.r / maxR) * 180
+              const h = (d.r / maxR) * 150
               return (
                 <div key={d.m} className={`flex flex-col items-center ${d.active ? '' : 'gs-faded'}`}>
                   <span className="font-mono text-sm font-semibold text-ink-300 mb-1">{(d.r * 100).toFixed(1)}%</span>
@@ -827,25 +900,58 @@ function Slide5() {
           </div>
         </div>
 
-        {/* Alert logic */}
-        <div className="space-y-3">
-          <div className="gs-alert p-4 rounded-xl bg-signal-teal-light border border-signal-teal/20">
-            <p className="font-mono text-xs text-signal-teal font-semibold mb-1">CUSUM — 62.5% recall</p>
-            <p className="text-sm text-ink-200">Best on step (74%) &amp; multi-aspect (81%)</p>
-          </div>
-          <div className="gs-alert p-4 rounded-xl bg-signal-red-light border border-signal-red/20">
-            <p className="font-mono text-xs text-signal-red font-semibold mb-1">LSTM-AE — 0.41m delay</p>
-            <p className="text-sm text-ink-200">Best on transient (50%). Fastest detection.</p>
-          </div>
-          <div className="gs-alert p-4 rounded-xl bg-paper-200/60 border border-paper-300">
-            <p className="text-sm text-ink-100 leading-relaxed">
-              <span className="font-semibold">Alert logic:</span><br />
-              LSTM-AE only &rarr; <span className="text-signal-amber font-medium">Watch</span><br />
-              CUSUM fires &rarr; <span className="text-signal-red font-medium">Alert</span><br />
-              Both fire &rarr; <span className="text-red-900 font-medium">Critical</span>
-            </p>
+        {/* Detection latency comparison */}
+        <div className="gs-latency bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col">
+          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50 mb-4">Detection Latency</p>
+          <div className="flex flex-col gap-5 flex-1 justify-center">
+            {active.map(d => {
+              const pct = (d.d / maxDelay) * 100
+              return (
+                <div key={d.m} className="space-y-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-xs font-medium" style={{ color: d.c }}>{d.m}</span>
+                    <span className="gs-lat-label font-mono text-sm font-semibold text-ink-300">{d.d.toFixed(2)}m</span>
+                  </div>
+                  <div className="relative h-7 bg-paper-200/60 rounded-md overflow-hidden">
+                    <div className="gs-lat-bar absolute inset-y-0 left-0 rounded-md" style={{
+                      width: `${pct}%`, backgroundColor: d.c, opacity: 0.85,
+                      transformOrigin: 'left',
+                    }} />
+                  </div>
+                </div>
+              )
+            })}
+            {/* Speed callout */}
+            <div className="flex items-center gap-2 pt-2 border-t border-paper-300">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
+                <path d="M8 1L3 9h4l-1 6 6-8H8l1-6z" fill={DET.lstm} opacity="0.8" />
+              </svg>
+              <p className="font-mono text-xs text-ink-200">
+                LSTM-AE fires <span className="font-semibold" style={{ color: DET.lstm }}>2.3× faster</span> — early warning before CUSUM confirms
+              </p>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Alert escalation strip */}
+      <div className="gs-alert mt-4 p-4 rounded-xl bg-paper-200/60 border border-paper-300 flex items-center gap-6 flex-wrap">
+        <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50">Alert logic</span>
+        <span className="flex items-center gap-2 text-sm">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: DET.lstm }} />
+          <span className="text-ink-100">LSTM-AE only &rarr;</span>
+          <span className="font-mono font-semibold text-signal-amber">Watch</span>
+        </span>
+        <span className="flex items-center gap-2 text-sm">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: DET.cusum }} />
+          <span className="text-ink-100">CUSUM fires &rarr;</span>
+          <span className="font-mono font-semibold text-signal-red">Alert</span>
+        </span>
+        <span className="flex items-center gap-2 text-sm">
+          <span className="w-2 h-2 rounded-full bg-ink-300" />
+          <span className="text-ink-100">Both fire &rarr;</span>
+          <span className="font-mono font-semibold text-red-900">Critical</span>
+        </span>
       </div>
 
       <StatLine>

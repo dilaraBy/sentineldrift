@@ -58,10 +58,33 @@ export default function CommandCenter() {
       .catch(() => {})
   }, [])
 
-  const criticalCount = data?.alerts.filter(a => a.state === 'CRITICAL').length ?? 0
-  const alertCount = data?.alerts.filter(a => a.state === 'ALERT').length ?? 0
-  const watchCount = data?.alerts.filter(a => a.state === 'WATCH').length ?? 0
-  const normalCount = (data?.portfolio.length ?? 0) - (data?.portfolio.filter(p => p.health !== 'green').length ?? 0)
+  /* Count unique products by worst severity so cards sum to 328 */
+  const TOTAL_PRODUCTS = 328
+  const worstByProduct = new Map<string, string>()
+  const SEVERITY: Record<string, number> = { WATCH: 1, ALERT: 2, CRITICAL: 3 }
+  for (const a of data?.alerts ?? []) {
+    const prev = worstByProduct.get(a.parent_asin)
+    if (!prev || (SEVERITY[a.state] ?? 0) > (SEVERITY[prev] ?? 0)) {
+      worstByProduct.set(a.parent_asin, a.state)
+    }
+  }
+  let criticalCount = 0, alertCount = 0, watchCount = 0
+  for (const state of worstByProduct.values()) {
+    if (state === 'CRITICAL') criticalCount++
+    else if (state === 'ALERT') alertCount++
+    else if (state === 'WATCH') watchCount++
+  }
+  const normalCount = TOTAL_PRODUCTS - criticalCount - alertCount - watchCount
+
+  /* Per-product detector event counts for portfolio cards */
+  const detectorsByProduct = new Map<string, { cusum: number; lstm: number; both: number }>()
+  for (const a of data?.alerts ?? []) {
+    let entry = detectorsByProduct.get(a.parent_asin)
+    if (!entry) { entry = { cusum: 0, lstm: 0, both: 0 }; detectorsByProduct.set(a.parent_asin, entry) }
+    if (a.detector === 'CUSUM+LSTM-AE') entry.both++
+    else if (a.detector === 'CUSUM') entry.cusum++
+    else if (a.detector === 'LSTM-AE') entry.lstm++
+  }
 
   const criticalUp = useCountUp(criticalCount, 800)
   const alertUp = useCountUp(alertCount, 900)
@@ -101,8 +124,50 @@ export default function CommandCenter() {
         </div>
       </motion.section>
 
-      {/* Triage queue */}
+      {/* Portfolio health */}
       <motion.section variants={stagger.item} className="mb-12">
+        <hr className="rule mb-6" />
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-5">
+          Portfolio Health
+        </p>
+        <div className="grid md:grid-cols-5 gap-3">
+          {data.portfolio.map(p => {
+            const d = detectorsByProduct.get(p.parent_asin)
+            return (
+              <motion.div
+                key={p.parent_asin}
+                variants={stagger.item}
+                onClick={() => navigate(`/pulse?product=${p.parent_asin}`)}
+                className="p-4 rounded-xl bg-paper-50 border border-paper-300 hover:border-paper-400 hover:shadow-sm transition-all cursor-pointer"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <h4 className="text-sm font-medium text-ink-300 leading-snug pr-2">{p.product_name}</h4>
+                  <div className={`w-2.5 h-2.5 rounded-full shrink-0 mt-0.5 ${HEALTH_STYLES[p.health]}`} />
+                </div>
+                <div className="flex items-baseline gap-1.5 mb-2">
+                  <span className="stat-value text-2xl text-ink-300">{p.active_alerts}</span>
+                  <span className="text-[10px] text-ink-50">events</span>
+                </div>
+                {d && (
+                  <div className="flex gap-1.5 text-[9px] font-mono text-ink-50">
+                    {d.both > 0 && <span className="text-red-900">{d.both} Both</span>}
+                    {d.cusum > 0 && <span className="text-signal-teal">{d.cusum} CUSUM</span>}
+                    {d.lstm > 0 && <span className="text-signal-amber">{d.lstm} LSTM</span>}
+                  </div>
+                )}
+                {p.top_issue && (
+                  <div className="mt-2">
+                    <AspectPill aspect={p.top_issue} />
+                  </div>
+                )}
+              </motion.div>
+            )
+          })}
+        </div>
+      </motion.section>
+
+      {/* Triage queue */}
+      <motion.section variants={stagger.item}>
         <hr className="rule mb-6" />
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-5">
           Triage Queue &middot; {data.alerts.length} events
@@ -145,43 +210,6 @@ export default function CommandCenter() {
               <div className="font-mono text-xs text-ink-50">
                 {alert.lead_time ? `${alert.lead_time}m early` : '\u2014'}
               </div>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Portfolio health */}
-      <motion.section variants={stagger.item}>
-        <hr className="rule mb-6" />
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-5">
-          Portfolio Health
-        </p>
-        <div className="grid md:grid-cols-5 gap-3">
-          {data.portfolio.map(p => (
-            <motion.div
-              key={p.parent_asin}
-              variants={stagger.item}
-              onClick={() => navigate(`/pulse?product=${p.parent_asin}`)}
-              className="p-4 rounded-xl bg-paper-50 border border-paper-300 hover:border-paper-400 hover:shadow-sm transition-all cursor-pointer"
-            >
-              <div className="flex items-start justify-between mb-2">
-                <h4 className="text-sm font-medium text-ink-300 leading-snug pr-2">{p.product_name}</h4>
-                <div className={`w-2.5 h-2.5 rounded-full shrink-0 mt-0.5 ${HEALTH_STYLES[p.health]}`} />
-              </div>
-              <div className="flex items-baseline gap-1.5 mb-2">
-                <span className="stat-value text-2xl text-ink-300">{p.active_alerts}</span>
-                <span className="text-[10px] text-ink-50">events</span>
-              </div>
-              <div className="flex gap-1.5 text-[9px] font-mono text-ink-50">
-                {p.critical > 0 && <span className="text-red-900">{p.critical}C</span>}
-                {p.alerts > 0 && <span className="text-signal-red">{p.alerts}A</span>}
-                {p.watches > 0 && <span className="text-signal-amber">{p.watches}W</span>}
-              </div>
-              {p.top_issue && (
-                <div className="mt-2">
-                  <AspectPill aspect={p.top_issue} />
-                </div>
-              )}
             </motion.div>
           ))}
         </div>

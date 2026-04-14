@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine,
+  ResponsiveContainer, ReferenceLine, Brush,
 } from 'recharts'
-import AlertBadge from '../components/AlertBadge'
 import AspectPill, { ASPECT_COLORS } from '../components/AspectPill'
+import CusumExplainer from '../components/CusumExplainer'
 
 interface TimelineEntry { month: string; aspects: Record<string, number> }
 interface DriftEvent {
@@ -25,16 +25,16 @@ interface AlertEntry {
 interface AlertsData { alerts: AlertEntry[] }
 interface ExplainData { products: ProductResult[] }
 
-const MARKER_COLORS: Record<string, string> = {
-  CRITICAL: '#991B1B',
-  ALERT: '#2D7D6F',
-  WATCH: '#C4880D',
+const DETECTOR_COLORS: Record<string, string> = {
+  'CUSUM+LSTM-AE': '#991B1B',
+  'CUSUM': '#2D7D6F',
+  'LSTM-AE': '#C4880D',
 }
 
-const SEVERITY_LABEL: Record<string, string> = {
-  CRITICAL: 'C',
-  ALERT: 'A',
-  WATCH: 'W',
+const DETECTOR_LABEL: Record<string, string> = {
+  'CUSUM+LSTM-AE': 'Both',
+  'CUSUM': 'CUSUM',
+  'LSTM-AE': 'LSTM',
 }
 
 const ALL_ASPECTS = Object.keys(ASPECT_COLORS)
@@ -52,6 +52,8 @@ export default function ProductPulse() {
   const [alertsData, setAlertsData] = useState<AlertsData | null>(null)
   const [selectedAsin, setSelectedAsin] = useState(searchParams.get('product') ?? '')
   const [visibleAspects, setVisibleAspects] = useState<Set<string>>(new Set())
+  const [hoveredAspect, setHoveredAspect] = useState<string | null>(null)
+  const [showTimeline, setShowTimeline] = useState(false)
 
   useEffect(() => {
     Promise.all([
@@ -76,7 +78,21 @@ export default function ProductPulse() {
     [alertsData, selectedAsin],
   )
 
-  /* Aspects involved in drift events for this product */
+  /* Top drift aspects ranked by cumulative absolute delta — default shows top 2 */
+  const topDriftAspects = useMemo(() => {
+    const deltas: Record<string, number> = {}
+    for (const a of productAlerts) {
+      if (a.top_aspect) {
+        deltas[a.top_aspect] = (deltas[a.top_aspect] || 0) + Math.abs(a.top_delta)
+      }
+    }
+    return Object.entries(deltas)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([asp]) => asp)
+  }, [productAlerts])
+
+  /* All drift-involved aspects (for the "Drift" quick-select) */
   const driftAspects = useMemo(() => {
     const aspects = new Set<string>()
     for (const a of productAlerts) {
@@ -85,22 +101,20 @@ export default function ProductPulse() {
     return aspects
   }, [productAlerts])
 
-  /* Reset visible aspects to drift-relevant ones when product changes */
+  /* Reset to top 2 drift aspects when product changes */
   useEffect(() => {
-    if (driftAspects.size > 0) {
-      setVisibleAspects(new Set(driftAspects))
+    if (topDriftAspects.length > 0) {
+      setVisibleAspects(new Set(topDriftAspects))
     } else {
-      // Fallback: show first 3 if no alerts
-      setVisibleAspects(new Set(ALL_ASPECTS.slice(0, 3)))
+      setVisibleAspects(new Set(ALL_ASPECTS.slice(0, 2)))
     }
-  }, [selectedAsin, driftAspects])
+    setShowTimeline(false)
+  }, [selectedAsin, topDriftAspects])
 
-  // Build alert state lookup: month -> state
   const alertsByMonth = useMemo(() => {
     const map: Record<string, AlertEntry> = {}
     for (const a of productAlerts) {
-      // Keep highest severity per month
-      if (!map[a.event_month] || severityRank(a.state) < severityRank(map[a.event_month].state)) {
+      if (!map[a.event_month] || detectorRank(a.detector) < detectorRank(map[a.event_month].detector)) {
         map[a.event_month] = a
       }
     }
@@ -132,6 +146,19 @@ export default function ProductPulse() {
   const isDriftDefault = driftAspects.size > 0 && visibleAspects.size === driftAspects.size
     && [...driftAspects].every(a => visibleAspects.has(a))
   const isAllSelected = aspectCount === ALL_ASPECTS.length
+
+  const detectorCounts = (() => {
+    const counts: Record<string, number> = {}
+    for (const a of productAlerts) {
+      const label = DETECTOR_LABEL[a.detector] ?? a.detector
+      counts[label] = (counts[label] || 0) + 1
+    }
+    return counts
+  })()
+
+  /* Default brush range: last 24 months */
+  const brushEnd = chartData.length - 1
+  const brushStart = Math.max(0, chartData.length - 24)
 
   return (
     <motion.div variants={stagger.container} initial="initial" animate="animate">
@@ -167,7 +194,7 @@ export default function ProductPulse() {
 
       {product && (
         <>
-          {/* Aspect toggles with quick-select controls */}
+          {/* Aspect toggles */}
           <motion.section variants={stagger.item} className="mb-5">
             <div className="flex items-center gap-3 mb-2">
               <div className="flex gap-1">
@@ -211,6 +238,8 @@ export default function ProductPulse() {
                 <button
                   key={asp}
                   onClick={() => toggleAspect(asp)}
+                  onMouseEnter={() => setHoveredAspect(asp)}
+                  onMouseLeave={() => setHoveredAspect(null)}
                   className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
                     visibleAspects.has(asp) ? 'text-white shadow-sm' : 'text-ink-50 bg-paper-200'
                   }`}
@@ -220,28 +249,25 @@ export default function ProductPulse() {
                 </button>
               ))}
             </div>
+            <p className="text-[10px] text-ink-50/60 mt-2 font-mono">
+              Hover aspects to highlight &middot; Drag range below chart to zoom
+            </p>
           </motion.section>
 
           {/* Main chart */}
           <motion.section variants={stagger.item} className="mb-10">
             <div className="bg-paper-50 border border-paper-300 rounded-xl p-6">
-              {/* Legend for drift markers */}
-              <div className="flex items-center gap-5 mb-4 text-[11px] text-ink-100">
-                <span className="text-ink-50 font-mono text-[10px] uppercase tracking-wider">Drift severity</span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-5 h-0" style={{ borderTop: '2.5px solid #991B1B' }} />
-                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#991B1B' }}>C</span>
-                  Critical
+              {/* Detector legend */}
+              <div className="flex items-center gap-4 mb-4 text-[10px] text-ink-50">
+                <span className="font-mono uppercase tracking-wider">Detected by</span>
+                <span className="flex items-center gap-1">
+                  <span className="w-4 h-0" style={{ borderTop: '2px solid #2D7D6F' }} />CUSUM
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-5 h-0" style={{ borderTop: '2px solid #2D7D6F' }} />
-                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#2D7D6F' }}>A</span>
-                  Alert
+                <span className="flex items-center gap-1">
+                  <span className="w-4 h-0" style={{ borderTop: '2px dashed #C4880D' }} />LSTM
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-5 h-0 border-dashed" style={{ borderTop: '2px dashed #C4880D' }} />
-                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-semibold text-white" style={{ backgroundColor: '#C4880D' }}>W</span>
-                  Watch
+                <span className="flex items-center gap-1">
+                  <span className="w-4 h-0" style={{ borderTop: '2.5px solid #991B1B' }} />Both
                 </span>
               </div>
 
@@ -256,7 +282,7 @@ export default function ProductPulse() {
                       const visible = payload.filter(p => visibleAspects.has(p.dataKey as string))
                       if (visible.length === 0) return null
                       return (
-                        <div style={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, padding: '8px 12px', fontSize: 11 }}>
+                        <div style={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, padding: '8px 12px', fontSize: 11, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
                           <p style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: '#6B6B63', marginBottom: 4 }}>{label}</p>
                           {visible
                             .sort((a, b) => Math.abs(b.value as number) - Math.abs(a.value as number))
@@ -275,73 +301,143 @@ export default function ProductPulse() {
                   />
                   <ReferenceLine y={0} stroke="#D4D0C8" />
 
-                  {Object.entries(ASPECT_COLORS).map(([asp, color], i) => (
+                  {Object.entries(ASPECT_COLORS).map(([asp, color]) => (
                     <Line
                       key={asp} type="monotone" dataKey={asp}
                       stroke={visibleAspects.has(asp) ? color : 'transparent'}
-                      strokeWidth={visibleAspects.has(asp) ? 2 : 0}
-                      dot={false} connectNulls
-                      animationDuration={1200}
-                      animationBegin={i * 100}
+                      strokeWidth={
+                        !visibleAspects.has(asp) ? 0
+                          : hoveredAspect === asp ? 3
+                          : hoveredAspect !== null && visibleAspects.has(hoveredAspect) ? 1
+                          : 2
+                      }
+                      strokeOpacity={
+                        !visibleAspects.has(asp) ? 0
+                          : hoveredAspect === asp ? 1
+                          : hoveredAspect !== null && visibleAspects.has(hoveredAspect) ? 0.2
+                          : 1
+                      }
+                      dot={false}
+                      activeDot={visibleAspects.has(asp)
+                        ? { r: 4, stroke: color, strokeWidth: 2, fill: '#FDFCFA' }
+                        : false
+                      }
+                      connectNulls
+                      animationDuration={800}
                       animationEasing="ease-out"
                     />
                   ))}
 
-                  {/* Drift markers — compact severity labels */}
+                  {/* Drift markers — labelled by detector */}
                   {Object.entries(alertsByMonth).map(([month, alert]) => (
                     <ReferenceLine
                       key={month}
                       x={month}
-                      stroke={MARKER_COLORS[alert.state] ?? '#9C9C94'}
-                      strokeDasharray={alert.state === 'WATCH' ? '6 3' : undefined}
-                      strokeWidth={alert.state === 'CRITICAL' ? 2.5 : 1.5}
+                      stroke={DETECTOR_COLORS[alert.detector] ?? '#9C9C94'}
+                      strokeDasharray={alert.detector === 'LSTM-AE' ? '6 3' : undefined}
+                      strokeWidth={alert.detector === 'CUSUM+LSTM-AE' ? 2.5 : 1.5}
                       label={{
-                        value: SEVERITY_LABEL[alert.state] ?? alert.state,
+                        value: DETECTOR_LABEL[alert.detector] ?? alert.detector,
                         position: 'top',
-                        fontSize: 11,
+                        fontSize: 9,
                         fontWeight: 700,
                         fontFamily: 'JetBrains Mono',
-                        fill: MARKER_COLORS[alert.state] ?? '#9C9C94',
+                        fill: DETECTOR_COLORS[alert.detector] ?? '#9C9C94',
                       }}
                     />
                   ))}
+
+                  <Brush
+                    dataKey="month"
+                    height={24}
+                    startIndex={brushStart}
+                    endIndex={brushEnd}
+                    stroke="#D4D0C8"
+                    fill="#FAFAF7"
+                    travellerWidth={8}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </motion.section>
 
-          {/* Event timeline */}
+          {/* CUSUM Methodology */}
+          <motion.section variants={stagger.item} className="mb-2">
+            <hr className="rule mb-8" />
+            <CusumExplainer />
+          </motion.section>
+
+          {/* Collapsible event timeline */}
           <motion.section variants={stagger.item}>
             <hr className="rule mb-6" />
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-5">
-              Alert Timeline &middot; {productAlerts.length} events
-            </p>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {productAlerts.map((alert, i) => (
+            <button
+              onClick={() => setShowTimeline(prev => !prev)}
+              className="flex items-center gap-3 mb-5 w-full text-left"
+            >
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50">
+                Alert Timeline &middot; {productAlerts.length} events
+              </p>
+              <div className="flex items-center gap-2">
+                {Object.entries(detectorCounts).map(([label, count]) => (
+                  <span key={label} className="text-[10px] font-mono text-ink-100">
+                    {count} {label}
+                  </span>
+                ))}
+              </div>
+              <span className={`text-[10px] text-ink-50 font-mono ml-auto transition-transform duration-300 ${showTimeline ? 'rotate-180' : ''}`}>
+                &#x25BC;
+              </span>
+            </button>
+
+            <AnimatePresence>
+              {showTimeline && (
                 <motion.div
-                  key={i}
-                  variants={stagger.item}
-                  onClick={() => navigate(`/root-cause?product=${alert.parent_asin}&month=${alert.event_month}`)}
-                  className="p-4 rounded-xl bg-paper-50 border border-paper-300 hover:shadow-sm hover:border-paper-400 transition-all cursor-pointer"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  className="overflow-hidden"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-sm font-medium text-ink-300">{alert.event_month}</span>
-                    <AlertBadge state={alert.state} />
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {productAlerts.map((alert, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.04, duration: 0.3 }}
+                        onClick={() => navigate(`/root-cause?product=${alert.parent_asin}&month=${alert.event_month}`)}
+                        className="p-4 rounded-xl bg-paper-50 border border-paper-300 hover:shadow-sm hover:border-paper-400 transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-mono text-sm font-medium text-ink-300">{alert.event_month}</span>
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium font-mono uppercase tracking-wide"
+                            style={{
+                              color: DETECTOR_COLORS[alert.detector] ?? '#6B6B63',
+                              borderColor: `${DETECTOR_COLORS[alert.detector] ?? '#6B6B63'}40`,
+                              backgroundColor: `${DETECTOR_COLORS[alert.detector] ?? '#6B6B63'}15`,
+                            }}
+                          >
+                            {DETECTOR_LABEL[alert.detector] ?? alert.detector}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 mb-1.5">
+                          {alert.top_aspect && <AspectPill aspect={alert.top_aspect} />}
+                          <span className={`font-mono text-xs ${alert.direction === 'deterioration' ? 'text-signal-red' : 'text-signal-teal'}`}>
+                            {alert.top_delta > 0 ? '+' : ''}{alert.top_delta.toFixed(2)}
+                          </span>
+                        </div>
+                        {alert.lead_time && (
+                          <p className="text-[10px] text-signal-amber font-mono">
+                            LSTM-AE warned {alert.lead_time}m before CUSUM confirmed
+                          </p>
+                        )}
+                      </motion.div>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    {alert.top_aspect && <AspectPill aspect={alert.top_aspect} />}
-                    <span className={`font-mono text-xs ${alert.direction === 'deterioration' ? 'text-signal-red' : 'text-signal-teal'}`}>
-                      {alert.top_delta > 0 ? '+' : ''}{alert.top_delta.toFixed(2)}
-                    </span>
-                  </div>
-                  {alert.lead_time && (
-                    <p className="text-[10px] text-signal-amber font-mono">
-                      LSTM-AE warned {alert.lead_time}m before CUSUM confirmed
-                    </p>
-                  )}
                 </motion.div>
-              ))}
-            </div>
+              )}
+            </AnimatePresence>
           </motion.section>
         </>
       )}
@@ -349,9 +445,9 @@ export default function ProductPulse() {
   )
 }
 
-function severityRank(state: string): number {
-  if (state === 'CRITICAL') return 0
-  if (state === 'ALERT') return 1
-  if (state === 'WATCH') return 2
+function detectorRank(detector: string): number {
+  if (detector === 'CUSUM+LSTM-AE') return 0
+  if (detector === 'CUSUM' || detector === 'PELT') return 1
+  if (detector === 'LSTM-AE') return 2
   return 3
 }

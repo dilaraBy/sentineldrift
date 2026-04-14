@@ -68,32 +68,6 @@
     {
       "parent_asin": "B097M74GSR",
       "product_name": "Apple iPhone 11",
-      "event_month": "2021-04",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "connectivity",
-      "top_delta": 0.342,
-      "direction": "improvement",
-      "review_count": 1017,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B097M74GSR",
-      "product_name": "Apple iPhone 11",
-      "event_month": "2021-07",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "audio",
-      "top_delta": -0.44,
-      "direction": "deterioration",
-      "review_count": 918,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B097M74GSR",
-      "product_name": "Apple iPhone 11",
       "event_month": "2021-11",
       "state": "ALERT",
       "type": "Persistent degradation (CUSUM)",
@@ -128,19 +102,6 @@
       "top_delta": -0.639,
       "direction": "deterioration",
       "review_count": 1800,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B097M74GSR",
-      "product_name": "Apple iPhone 11",
-      "event_month": "2022-10",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "camera",
-      "top_delta": 0.294,
-      "direction": "improvement",
-      "review_count": 1755,
       "lead_time": null
     },
     {
@@ -193,19 +154,6 @@
       "top_delta": -0.473,
       "direction": "deterioration",
       "review_count": 837,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B086RM3DQS",
-      "product_name": "Apple iPhone 8",
-      "event_month": "2021-10",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "software",
-      "top_delta": -0.54,
-      "direction": "deterioration",
-      "review_count": 801,
       "lead_time": null
     },
     {
@@ -276,32 +224,6 @@
     {
       "parent_asin": "B09JJCXC2M",
       "product_name": "Samsung Galaxy S10e",
-      "event_month": "2020-05",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "connectivity",
-      "top_delta": -0.582,
-      "direction": "deterioration",
-      "review_count": 639,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B09JJCXC2M",
-      "product_name": "Samsung Galaxy S10e",
-      "event_month": "2021-06",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "build",
-      "top_delta": 0.794,
-      "direction": "improvement",
-      "review_count": 684,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B09JJCXC2M",
-      "product_name": "Samsung Galaxy S10e",
       "event_month": "2021-09",
       "state": "ALERT",
       "type": "Persistent degradation (CUSUM)",
@@ -336,19 +258,6 @@
       "top_delta": -1.271,
       "direction": "deterioration",
       "review_count": 108,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B07H8PXT7K",
-      "product_name": "Samsung Galaxy Note 9",
-      "event_month": "2019-12",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "software",
-      "top_delta": 0.996,
-      "direction": "improvement",
-      "review_count": 279,
       "lead_time": null
     },
     {
@@ -393,19 +302,6 @@
     {
       "parent_asin": "B07RWPFQLM",
       "product_name": "Google Pixel 3a",
-      "event_month": "2019-10",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "audio",
-      "top_delta": -0.318,
-      "direction": "deterioration",
-      "review_count": 711,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B07RWPFQLM",
-      "product_name": "Google Pixel 3a",
       "event_month": "2019-11",
       "state": "ALERT",
       "type": "Persistent degradation (CUSUM)",
@@ -414,19 +310,6 @@
       "top_delta": -0.321,
       "direction": "deterioration",
       "review_count": 882,
-      "lead_time": null
-    },
-    {
-      "parent_asin": "B07RWPFQLM",
-      "product_name": "Google Pixel 3a",
-      "event_month": "2020-03",
-      "state": "ALERT",
-      "type": "Structural changepoint (PELT)",
-      "detector": "PELT",
-      "top_aspect": "software",
-      "top_delta": -0.235,
-      "direction": "deterioration",
-      "review_count": 1188,
       "lead_time": null
     },
     {
