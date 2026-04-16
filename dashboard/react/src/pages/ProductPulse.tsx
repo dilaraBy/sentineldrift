@@ -39,6 +39,29 @@ const DETECTOR_LABEL: Record<string, string> = {
 
 const ALL_ASPECTS = Object.keys(ASPECT_COLORS)
 
+/* Exponential Moving Average — smooths noisy monthly sentiment so drift events stand out */
+function emaSmooth(
+  data: Record<string, unknown>[],
+  aspects: string[],
+  alpha: number,
+): Record<string, unknown>[] {
+  const state: Record<string, number> = {}
+  return data.map(row => {
+    const smoothed: Record<string, unknown> = { month: row.month }
+    for (const asp of aspects) {
+      const raw = row[asp]
+      if (raw == null || typeof raw !== 'number') continue
+      if (!(asp in state)) {
+        state[asp] = raw
+      } else {
+        state[asp] = alpha * raw + (1 - alpha) * state[asp]
+      }
+      smoothed[asp] = Math.round(state[asp] * 1000) / 1000
+    }
+    return smoothed
+  })
+}
+
 const ease = [0.16, 1, 0.3, 1] as const
 const stagger = {
   container: { animate: { transition: { staggerChildren: 0.06 } } },
@@ -54,6 +77,7 @@ export default function ProductPulse() {
   const [visibleAspects, setVisibleAspects] = useState<Set<string>>(new Set())
   const [hoveredAspect, setHoveredAspect] = useState<string | null>(null)
   const [showTimeline, setShowTimeline] = useState(false)
+  const [smoothing, setSmoothing] = useState(true)
 
   useEffect(() => {
     Promise.all([
@@ -126,6 +150,11 @@ export default function ProductPulse() {
     return product.timeline.map(t => ({ month: t.month.slice(0, 7), ...t.aspects }))
   }, [product])
 
+  const displayData = useMemo(() => {
+    if (!smoothing) return chartData
+    return emaSmooth(chartData, ALL_ASPECTS, 0.3)
+  }, [chartData, smoothing])
+
   const toggleAspect = (asp: string) => {
     setVisibleAspects(prev => {
       const next = new Set(prev)
@@ -170,6 +199,7 @@ export default function ProductPulse() {
         <h1 className="font-display text-4xl leading-tight mb-2">Product Pulse</h1>
         <p className="text-sm text-ink-100">
           Aspect sentiment over time &middot; drift events highlighted
+          {smoothing && <span className="text-ink-50"> &middot; EMA smoothed</span>}
         </p>
       </motion.section>
 
@@ -229,6 +259,17 @@ export default function ProductPulse() {
                   Clear
                 </button>
               </div>
+              <span className="w-px h-4 bg-paper-300" />
+              <button
+                onClick={() => setSmoothing(s => !s)}
+                className={`px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                  smoothing
+                    ? 'bg-ink-200 text-paper-50'
+                    : 'text-ink-50 hover:text-ink-200'
+                }`}
+              >
+                {smoothing ? 'Smoothed' : 'Raw'}
+              </button>
               <span className="text-[10px] text-ink-50 font-mono">
                 {aspectCount} of {ALL_ASPECTS.length} aspects
               </span>
@@ -272,7 +313,7 @@ export default function ProductPulse() {
               </div>
 
               <ResponsiveContainer width="100%" height={400}>
-                <LineChart data={chartData} margin={{ top: 36, right: 16, left: 0, bottom: 8 }}>
+                <LineChart data={displayData} margin={{ top: 36, right: 16, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DF" />
                   <XAxis dataKey="month" tick={{ fontSize: 9, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} interval="preserveStartEnd" />
                   <YAxis domain={[-1.2, 1.2]} tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} axisLine={false} />
@@ -281,20 +322,32 @@ export default function ProductPulse() {
                       if (!active || !payload) return null
                       const visible = payload.filter(p => visibleAspects.has(p.dataKey as string))
                       if (visible.length === 0) return null
+                      const rawRow = smoothing ? chartData.find(d => d.month === label) as Record<string, unknown> | undefined : null
                       return (
                         <div style={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, padding: '8px 12px', fontSize: 11, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
-                          <p style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: '#6B6B63', marginBottom: 4 }}>{label}</p>
+                          <p style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: '#6B6B63', marginBottom: 4 }}>
+                            {label}
+                            {smoothing && <span style={{ color: '#9C9C94', marginLeft: 6 }}>ema</span>}
+                          </p>
                           {visible
                             .sort((a, b) => Math.abs(b.value as number) - Math.abs(a.value as number))
-                            .map(entry => (
-                              <div key={entry.dataKey as string} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '1px 0' }}>
-                                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: entry.color, flexShrink: 0 }} />
-                                <span style={{ color: '#3D3D37' }}>{entry.dataKey}</span>
-                                <span style={{ fontFamily: 'JetBrains Mono', color: '#1B1B18', marginLeft: 'auto', fontWeight: 500 }}>
-                                  {(entry.value as number).toFixed(3)}
-                                </span>
-                              </div>
-                            ))}
+                            .map(entry => {
+                              const rawVal = rawRow?.[entry.dataKey as string]
+                              return (
+                                <div key={entry.dataKey as string} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '1px 0' }}>
+                                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: entry.color, flexShrink: 0 }} />
+                                  <span style={{ color: '#3D3D37' }}>{entry.dataKey}</span>
+                                  <span style={{ fontFamily: 'JetBrains Mono', color: '#1B1B18', marginLeft: 'auto', fontWeight: 500 }}>
+                                    {(entry.value as number).toFixed(3)}
+                                  </span>
+                                  {rawVal != null && typeof rawVal === 'number' && (
+                                    <span style={{ fontFamily: 'JetBrains Mono', color: '#9C9C94', fontSize: 10 }}>
+                                      ({(rawVal as number).toFixed(2)})
+                                    </span>
+                                  )}
+                                </div>
+                              )
+                            })}
                         </div>
                       )
                     }}
@@ -337,7 +390,7 @@ export default function ProductPulse() {
                       strokeDasharray={alert.detector === 'LSTM-AE' ? '6 3' : undefined}
                       strokeWidth={alert.detector === 'CUSUM+LSTM-AE' ? 2.5 : 1.5}
                       label={{
-                        value: DETECTOR_LABEL[alert.detector] ?? alert.detector,
+                        value: `${alert.top_aspect} (${DETECTOR_LABEL[alert.detector] ?? alert.detector})`,
                         position: 'top',
                         fontSize: 9,
                         fontWeight: 700,
