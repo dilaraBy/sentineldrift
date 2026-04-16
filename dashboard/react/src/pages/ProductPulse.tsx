@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Brush,
+  ResponsiveContainer, ReferenceLine, ReferenceArea, Brush,
 } from 'recharts'
 import AspectPill, { ASPECT_COLORS } from '../components/AspectPill'
 import CusumExplainer from '../components/CusumExplainer'
@@ -152,7 +152,7 @@ export default function ProductPulse() {
 
   const displayData = useMemo(() => {
     if (!smoothing) return chartData
-    return emaSmooth(chartData, ALL_ASPECTS, 0.3)
+    return emaSmooth(chartData, ALL_ASPECTS, 0.4)
   }, [chartData, smoothing])
 
   const toggleAspect = (asp: string) => {
@@ -298,7 +298,7 @@ export default function ProductPulse() {
           {/* Main chart */}
           <motion.section variants={stagger.item} className="mb-10">
             <div className="bg-paper-50 border border-paper-300 rounded-xl p-6">
-              {/* Detector legend */}
+              {/* Detector & drift legend */}
               <div className="flex items-center gap-4 mb-4 text-[10px] text-ink-50">
                 <span className="font-mono uppercase tracking-wider">Detected by</span>
                 <span className="flex items-center gap-1">
@@ -309,6 +309,13 @@ export default function ProductPulse() {
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="w-4 h-0" style={{ borderTop: '2.5px solid #991B1B' }} />Both
+                </span>
+                <span className="w-px h-3 bg-paper-300 mx-1" />
+                <span className="flex items-center gap-1">
+                  <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#D4483B', opacity: 0.25 }} />Deterioration
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#2D7D6F', opacity: 0.25 }} />Improvement
                 </span>
               </div>
 
@@ -381,24 +388,68 @@ export default function ProductPulse() {
                     />
                   ))}
 
-                  {/* Drift markers — labelled by detector */}
-                  {Object.entries(alertsByMonth).map(([month, alert]) => (
-                    <ReferenceLine
-                      key={month}
-                      x={month}
-                      stroke={DETECTOR_COLORS[alert.detector] ?? '#9C9C94'}
-                      strokeDasharray={alert.detector === 'LSTM-AE' ? '6 3' : undefined}
-                      strokeWidth={alert.detector === 'CUSUM+LSTM-AE' ? 2.5 : 1.5}
-                      label={{
-                        value: `${alert.top_aspect} (${DETECTOR_LABEL[alert.detector] ?? alert.detector})`,
-                        position: 'top',
-                        fontSize: 9,
-                        fontWeight: 700,
-                        fontFamily: 'JetBrains Mono',
-                        fill: DETECTOR_COLORS[alert.detector] ?? '#9C9C94',
-                      }}
-                    />
-                  ))}
+                  {/* Drift zones — shaded by direction & magnitude */}
+                  {Object.entries(alertsByMonth).map(([month, alert]) => {
+                    const idx = displayData.findIndex(d => d.month === month)
+                    const x1 = (displayData[Math.max(0, idx - 3)]?.month as string) ?? month
+                    const x2 = month
+                    const isDet = alert.direction === 'deterioration'
+                    const opacity = Math.min(0.2, Math.max(0.05, Math.abs(alert.top_delta) * 0.12))
+                    return (
+                      <ReferenceArea
+                        key={`zone-${month}`}
+                        x1={x1}
+                        x2={x2}
+                        fill={isDet ? '#D4483B' : '#2D7D6F'}
+                        fillOpacity={opacity}
+                        stroke="none"
+                        ifOverflow="extendDomain"
+                      />
+                    )
+                  })}
+
+                  {/* Drift markers — labelled by detector (staggered to avoid overlap) */}
+                  {(() => {
+                    const sorted = Object.entries(alertsByMonth)
+                      .map(([month, alert]) => ({ month, alert, idx: displayData.findIndex(d => d.month === month) }))
+                      .sort((a, b) => a.idx - b.idx)
+                    const dyMap = new Map<string, number>()
+                    for (let i = 0; i < sorted.length; i++) {
+                      if (i === 0) { dyMap.set(sorted[i].month, 0); continue }
+                      const gap = sorted[i].idx - sorted[i - 1].idx
+                      const prevDy = dyMap.get(sorted[i - 1].month) ?? 0
+                      dyMap.set(sorted[i].month, gap <= 3 ? (prevDy === 0 ? -14 : 0) : 0)
+                    }
+                    return sorted.map(({ month, alert }) => {
+                      const isDet = alert.direction === 'deterioration'
+                      const dy = dyMap.get(month) ?? 0
+                      const labelText = `${alert.top_aspect} Δ${alert.top_delta > 0 ? '+' : ''}${alert.top_delta.toFixed(2)}`
+                      const labelFill = isDet ? '#991B1B' : '#1B6B5F'
+                      return (
+                        <ReferenceLine
+                          key={month}
+                          x={month}
+                          stroke={DETECTOR_COLORS[alert.detector] ?? '#9C9C94'}
+                          strokeDasharray={alert.detector === 'LSTM-AE' ? '6 3' : undefined}
+                          strokeWidth={alert.detector === 'CUSUM+LSTM-AE' ? 2.5 : 1.5}
+                          label={({ viewBox }: { viewBox: { x: number; y: number } }) => (
+                            <text
+                              x={viewBox.x}
+                              y={viewBox.y + dy}
+                              dy={-6}
+                              textAnchor="middle"
+                              fontSize={9}
+                              fontWeight={700}
+                              fontFamily="JetBrains Mono"
+                              fill={labelFill}
+                            >
+                              {labelText}
+                            </text>
+                          )}
+                        />
+                      )
+                    })
+                  })()}
 
                   <Brush
                     dataKey="month"
