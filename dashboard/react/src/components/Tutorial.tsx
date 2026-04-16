@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 19
+const TOTAL_SLIDES = 18
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -1356,8 +1356,7 @@ function SlideDataset() {
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
-      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-funnel-row', { autoAlpha: 0, x: -20, stagger: 0.15, duration: 0.4 }, 0.5)
+      .from('.gs-funnel-row', { autoAlpha: 0, x: -20, stagger: 0.15, duration: 0.4 }, 0.4)
       .from('.gs-funnel-bar', { scaleX: 0, stagger: 0.15, duration: 0.6, ease: 'power2.out' }, 0.65)
       .from('.gs-source', { autoAlpha: 0, y: 10, duration: 0.3 }, 1.4)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
@@ -1366,12 +1365,9 @@ function SlideDataset() {
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="02" label="Dataset" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        312,100 reviews. <span className="italic text-ink-100">One story.</span>
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
+        Amazon Reviews 2023 <span className="italic text-ink-100">(smartphones only)</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
-        Amazon Reviews 2023 — smartphones only. Progressive filtering isolates the signal.
-      </p>
 
       <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center">
         <div className="space-y-5 max-w-xl mx-auto w-full">
@@ -1392,14 +1388,14 @@ function SlideDataset() {
           ))}
         </div>
         <p className="gs-source text-xs text-ink-50 text-center mt-6">
-          Hou et al. (2024) &middot; Title keyword filtering &middot; Dedup &middot; Non-English removed &middot; Density: 12+ months, avg 5+ reviews/month
+          Hou et al. (2024) &middot; MIT License &middot; Title keyword filtering &middot; Dedup &middot; Non-English removed &middot; Density: 12+ months, avg 5+ reviews/month
         </p>
       </div>
 
-      <StatLine className="justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
         <span className="font-mono text-3xl font-semibold text-signal-red">102</span>
         <span className="text-base text-ink-50">of 331 dense products show BH-FDR corrected significant drift</span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -1482,76 +1478,6 @@ function SlideABSAEval() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — PELT
-   ════════════════════════════════════════════════════════════════════ */
-function SlidePELT() {
-  const methods = [
-    { name: 'CUSUM', recall: 62.5, delay: 0.95, c: DET.cusum },
-    { name: 'LSTM-AE', recall: 46.0, delay: 0.41, c: DET.lstm },
-    { name: 'PELT', recall: 22.5, delay: 0.49, c: PAP.stone },
-  ]
-
-  const containerRef = useSlideTimeline((tl, _el) => {
-    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
-      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
-      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-card', { autoAlpha: 0, y: 20, stagger: 0.12, duration: 0.5 }, 0.5)
-      .from('.gs-bar', { scaleX: 0, stagger: 0.1, duration: 0.6 }, 0.7)
-      .from('.gs-why', { autoAlpha: 0, y: 12, duration: 0.4 }, 1.3)
-      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
-  })
-
-  return (
-    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="11" label="PELT Baseline" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Optimal offline. <span className="italic text-ink-100">Insufficient online.</span>
-      </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
-        PELT finds exact changepoints — but on bounded, noisy sentiment scores, it underperforms.
-      </p>
-
-      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50 mb-5">Recall on 200 Semi-Synthetic Cases</p>
-        <div className="space-y-4 max-w-lg mx-auto w-full">
-          {methods.map(m => (
-            <div key={m.name} className="gs-card">
-              <div className="flex items-baseline justify-between mb-1.5">
-                <span className="text-sm font-medium text-ink-200">{m.name}</span>
-                <span className="font-mono text-lg font-semibold text-ink-300">{m.recall.toFixed(1)}%</span>
-              </div>
-              <div className="h-5 bg-paper-200 rounded-md overflow-hidden">
-                <div className="gs-bar h-full rounded-md" style={{
-                  width: `${m.recall}%`,
-                  backgroundColor: m.c,
-                  transformOrigin: 'left',
-                  opacity: m.name === 'PELT' ? 0.5 : 1,
-                }} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="gs-why mt-6 p-4 rounded-lg bg-paper-200/60 border border-paper-300 max-w-lg mx-auto">
-          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50 mb-2">Why PELT underperforms</p>
-          <ul className="space-y-1.5 text-sm text-ink-200">
-            <li className="flex items-start gap-2"><span className="text-ink-50 mt-0.5">&bull;</span>CostRank on bounded scores yields high false-positive rates at low penalty</li>
-            <li className="flex items-start gap-2"><span className="text-ink-50 mt-0.5">&bull;</span>Misses gradual drift — optimised for abrupt, clean changepoints</li>
-            <li className="flex items-start gap-2"><span className="text-ink-50 mt-0.5">&bull;</span>Offline-only: cannot flag drift in real-time monitoring</li>
-          </ul>
-        </div>
-      </div>
-
-      <StatLine className="justify-center">
-        <span className="text-base text-ink-50">
-          Retired from active dashboard &middot; kept as honest baseline in evaluation
-        </span>
-      </StatLine>
-    </div>
-  )
-}
-
-/* ════════════════════════════════════════════════════════════════════
    SLIDE — Case Study (Nexus 6P)
    ════════════════════════════════════════════════════════════════════ */
 function SlideCaseStudy() {
@@ -1626,12 +1552,17 @@ function SlideCaseStudy() {
               fill={DET.cusum} opacity={0.25} style={{ transformOrigin: `${cusumX}px ${Y0}px` }} />
             <text className="gs-drift-marker" x={cusumX} y={Y0 - 4} textAnchor="middle" fontSize="7"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">CUSUM</text>
-            {/* X labels */}
-            {[0, 6, 12, 18, 23].map(i => (
+            {/* X labels — every 6 months + endpoints, skip 12 (drift labels cover that region) */}
+            {[0, 6, 18, 23].map(i => (
               <text key={i} x={X0 + (i / 23) * (X1 - X0)} y={Y1 + 12} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">
                 {`${2015 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`}
               </text>
             ))}
+            {/* Drift marker date labels (replace axis ticks in that region) */}
+            <text className="gs-drift-marker" x={lstmX} y={Y1 + 12} textAnchor="end" fontSize="8"
+              fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-03</text>
+            <text className="gs-drift-marker" x={cusumX} y={Y1 + 12} textAnchor="start" fontSize="8"
+              fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2016-04</text>
           </svg>
         </div>
 
@@ -1819,7 +1750,7 @@ function SlideConclusions() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="18" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
-        Three words: <span className="italic text-ink-100">drift is detectable.</span>
+        <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
 
       <div className="space-y-4 flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full">
@@ -1832,16 +1763,6 @@ function SlideConclusions() {
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="gs-footer text-center mt-auto pt-4 border-t border-paper-300">
-        <p className="text-sm text-ink-100">
-          <span className="font-mono text-ink-300">312,100</span> reviews &middot;{' '}
-          <span className="font-mono text-ink-300">328</span> products &middot;{' '}
-          <span className="font-mono text-ink-300">9</span> aspects &middot;{' '}
-          <span className="font-mono text-ink-300">3</span> detectors &middot;{' '}
-          <span className="font-mono text-ink-300">1</span> dashboard
-        </p>
       </div>
     </div>
   )
@@ -1901,15 +1822,14 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 7 && <SlideLSTMDetect />}
             {slide === 8 && <SlideCUSUMArch />}
             {slide === 9 && <Slide4 />}
-            {slide === 10 && <SlidePELT />}
-            {slide === 11 && <Slide5 />}
-            {slide === 12 && <Slide6 />}
-            {slide === 13 && <SlideCaseStudy />}
-            {slide === 14 && <SlideBusinessValue />}
-            {slide === 15 && <SlideDeployment />}
-            {slide === 16 && <SlideLimitations />}
-            {slide === 17 && <SlideConclusions />}
-            {slide === 18 && <Slide7 onEnter={onDismiss} />}
+            {slide === 10 && <Slide5 />}
+            {slide === 11 && <Slide6 />}
+            {slide === 12 && <SlideCaseStudy />}
+            {slide === 13 && <SlideBusinessValue />}
+            {slide === 14 && <SlideDeployment />}
+            {slide === 15 && <SlideLimitations />}
+            {slide === 16 && <SlideConclusions />}
+            {slide === 17 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
