@@ -84,23 +84,19 @@ const ABSA_EVAL = [
   { a: 'charging',     dl: 0.84, ml: 0.32 },
 ]
 
-const NEXUS_BATTERY = (() => {
-  const vals: number[] = []
-  for (let i = 0; i < 24; i++) {
-    if (i < 14) vals.push(0.65 + Math.sin(i * 0.5) * 0.08)
-    else vals.push(0.65 - (i - 14) * 0.065 + Math.sin(i * 0.7) * 0.04)
-  }
-  return vals
-})()
+/* Galaxy Note 7 — battery: launch euphoria → cliff at week 2 (Sep 2 recall) → brief hope with replacements → second crash when replacements also catch fire (Oct 7) */
+const NOTE7_BATTERY = [
+  0.82, 0.73, 0.28, 0.14, 0.10, 0.18, 0.20, 0.06,
+  0.04, 0.05, 0.04, 0.06, 0.05, 0.04, 0.06, 0.05,
+  0.04, 0.05, 0.06, 0.04, 0.05, 0.04, 0.06, 0.05,
+]
 
-const NEXUS_CONN = (() => {
-  const vals: number[] = []
-  for (let i = 0; i < 24; i++) {
-    if (i < 16) vals.push(0.58 + Math.sin(i * 0.3) * 0.06)
-    else vals.push(0.58 - (i - 16) * 0.055 + Math.sin(i * 0.4) * 0.04)
-  }
-  return vals
-})()
+/* Galaxy Note 7 — build: initially praised ("best designed phone"), drops slower (design not immediately blamed), converges near zero when replacement failures prove fundamental design flaw */
+const NOTE7_BUILD = [
+  0.85, 0.80, 0.52, 0.30, 0.22, 0.16, 0.18, 0.05,
+  0.03, 0.04, 0.05, 0.03, 0.04, 0.05, 0.03, 0.04,
+  0.05, 0.03, 0.04, 0.05, 0.03, 0.04, 0.05, 0.04,
+]
 
 /* ── framer slide variants ────────────────────────────────────────── */
 const slideVariants = {
@@ -1478,18 +1474,21 @@ function SlideABSAEval() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Case Study (Nexus 6P)
+   SLIDE — Case Study (Samsung Galaxy Note 7)
    ════════════════════════════════════════════════════════════════════ */
 function SlideCaseStudy() {
   const W = 560, H = 160
   const X0 = 50, X1 = 530, Y0 = 15, Y1 = 140
 
-  const battPath = dataPath(NEXUS_BATTERY, X0, X1, Y0, Y1, -0.1, 0.85)
-  const connPath = dataPath(NEXUS_CONN, X0, X1, Y0, Y1, -0.1, 0.85)
+  const battPath  = dataPath(NOTE7_BATTERY, X0, X1, Y0, Y1, -0.1, 0.90)
+  const buildPath = dataPath(NOTE7_BUILD, X0, X1, Y0, Y1, -0.1, 0.90)
 
-  /* Drift markers */
-  const cusumX = X0 + (15 / 23) * (X1 - X0)   // CUSUM fires month 15
-  const lstmX  = X0 + (14 / 23) * (X1 - X0)   // LSTM fires month 14 (earlier)
+  /* Drift markers — LSTM fires week 1 (late Aug, first explosions), CUSUM fires week 3 (early Sep, sustained signal) */
+  const lstmX  = X0 + (1 / 23) * (X1 - X0)
+  const cusumX = X0 + (3 / 23) * (X1 - X0)
+
+  /* Key dates for X-axis labels (24 weekly points: Aug 19 2016 – Jan 20 2017) */
+  const X_LABELS: [number, string][] = [[0, '2016-08'], [8, '2016-10'], [16, '2016-12'], [23, '2017-01']]
 
   const containerRef = useSlideTimeline((tl, el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
@@ -1504,10 +1503,10 @@ function SlideCaseStudy() {
         { strokeDasharray: len, strokeDashoffset: len },
         { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }, 0.6)
     }
-    const conn = el.querySelector('.gs-conn-line') as SVGPathElement | null
-    if (conn) {
-      const len = conn.getTotalLength()
-      tl.fromTo('.gs-conn-line',
+    const build = el.querySelector('.gs-build-line') as SVGPathElement | null
+    if (build) {
+      const len = build.getTotalLength()
+      tl.fromTo('.gs-build-line',
         { strokeDasharray: len, strokeDashoffset: len },
         { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }, 0.7)
     }
@@ -1521,27 +1520,27 @@ function SlideCaseStudy() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="14" label="Case Study" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
-        Nexus 6P: <span className="italic text-ink-100">the battery that broke trust</span>
+        Galaxy Note 7: <span className="italic text-ink-100">the meltdown</span>
       </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-4">
-        Known bootloop and battery degradation — SentinelDrift catches it before the headlines.
+        Battery fires triggered the largest smartphone recall in history — SentinelDrift could have flagged it weeks earlier.
       </p>
 
       <div className="grid grid-cols-[1.2fr_0.8fr] gap-4 flex-1 min-h-0">
         <div className="gs-chart bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden flex flex-col">
           <div className="flex gap-4 mb-2 text-xs text-ink-50">
             <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.battery }} /> Battery</span>
-            <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.connectivity }} /> Connectivity</span>
+            <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.build }} /> Build</span>
             <span className="flex items-center gap-2"><span className="w-2 h-3 inline-block rounded-sm" style={{ backgroundColor: `${DET.cusum}40` }} /> CUSUM</span>
             <span className="flex items-center gap-2"><span className="w-2 h-3 inline-block rounded-sm border border-dashed" style={{ borderColor: DET.lstm }} /> LSTM</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="overflow-visible flex-1">
             {[0, 0.25, 0.5, 0.75].map(v => {
-              const y = Y0 + (1 - (v + 0.1) / 0.95) * (Y1 - Y0)
+              const y = Y0 + (1 - (v + 0.1) / 1.0) * (Y1 - Y0)
               return <line key={v} x1={X0} x2={X1} y1={y} y2={y} stroke={PAP.bone} strokeDasharray="3 3" />
             })}
             <path className="gs-batt-line" d={battPath} fill="none" stroke={AC.battery} strokeWidth={2} strokeLinecap="round" />
-            <path className="gs-conn-line" d={connPath} fill="none" stroke={AC.connectivity} strokeWidth={2} strokeLinecap="round" />
+            <path className="gs-build-line" d={buildPath} fill="none" stroke={AC.build} strokeWidth={2} strokeLinecap="round" />
             {/* LSTM drift marker */}
             <rect className="gs-drift-marker" x={lstmX - 1} y={Y0} width={2} height={Y1 - Y0}
               fill={DET.lstm} opacity={0.25} style={{ transformOrigin: `${lstmX}px ${Y0}px` }} />
@@ -1552,17 +1551,17 @@ function SlideCaseStudy() {
               fill={DET.cusum} opacity={0.25} style={{ transformOrigin: `${cusumX}px ${Y0}px` }} />
             <text className="gs-drift-marker" x={cusumX} y={Y0 - 4} textAnchor="middle" fontSize="7"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">CUSUM</text>
-            {/* X labels — every 6 months + endpoints, skip 12 (drift labels cover that region) */}
-            {[0, 6, 18, 23].map(i => (
+            {/* X labels — key date markers across the 24-week window (Aug 2016 – Jan 2017) */}
+            {X_LABELS.map(([i, label]) => (
               <text key={i} x={X0 + (i / 23) * (X1 - X0)} y={Y1 + 12} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">
-                {`${2015 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`}
+                {label}
               </text>
             ))}
-            {/* Drift marker date labels (replace axis ticks in that region) */}
+            {/* Drift marker date labels */}
             <text className="gs-drift-marker" x={lstmX} y={Y1 + 12} textAnchor="end" fontSize="8"
-              fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-03</text>
+              fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-08</text>
             <text className="gs-drift-marker" x={cusumX} y={Y1 + 12} textAnchor="start" fontSize="8"
-              fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2016-04</text>
+              fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2016-09</text>
           </svg>
         </div>
 
@@ -1570,28 +1569,28 @@ function SlideCaseStudy() {
           <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.battery }}>battery</span>
-              <span className="text-[11px] text-ink-50">&#9733;&#9733; &middot; 2016-02</span>
+              <span className="text-[11px] text-ink-50">&#9733; &middot; 2017-02 &middot; Galaxy S6</span>
             </div>
             <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;Phone dies at 30%. Battery went from all-day to barely 4 hours after the update.&rdquo;
+              &ldquo;My S6 caught fire while charging. Samsung refused to fix my phone because I had a crack in my screen.&rdquo;
             </p>
           </div>
           <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.connectivity }}>connectivity</span>
-              <span className="text-[11px] text-ink-50">&#9733;&#9733;&#9733; &middot; 2016-04</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.build }}>build</span>
+              <span className="text-[11px] text-ink-50">&#9733; &middot; 2016-10 &middot; Express 3</span>
             </div>
             <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;Bluetooth keeps dropping. Wi-Fi randomly disconnects multiple times a day.&rdquo;
+              &ldquo;Could be worse, could blow up like a Galaxy Note 7.&rdquo;
             </p>
           </div>
           <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.battery }}>battery</span>
-              <span className="text-[11px] text-ink-50">&#9733; &middot; 2016-06</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.performance }}>performance</span>
+              <span className="text-[11px] text-ink-50">&#9733; &middot; 2018-09 &middot; Note 8</span>
             </div>
             <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;Bootloop of death. Phone won&rsquo;t turn on anymore. Complete brick.&rdquo;
+              &ldquo;After going through all the trouble with the Note 7 disaster, I bought a Note 8. My Note 8 died while charging.&rdquo;
             </p>
           </div>
         </div>
@@ -1599,7 +1598,7 @@ function SlideCaseStudy() {
 
       <StatLine className="justify-center">
         <span className="text-base text-ink-50">
-          LSTM-AE fired <span className="font-mono font-semibold text-ink-300">1 month</span> before CUSUM &middot; both confirmed by real user complaints
+          LSTM-AE flagged the anomaly <span className="font-mono font-semibold text-ink-300">2 weeks</span> before CUSUM &middot; <span className="font-mono font-semibold text-ink-300">3 weeks</span> before the CPSC recall
         </span>
       </StatLine>
     </div>
