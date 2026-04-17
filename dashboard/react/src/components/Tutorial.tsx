@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 20
+const TOTAL_SLIDES = 21
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -1294,7 +1294,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">21 &middot; Live Demo</p>
+      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">22 &middot; Live Demo</p>
       <h2 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-10">
         Now see it <span className="italic text-ink-100">in action</span>
       </h2>
@@ -1886,6 +1886,64 @@ function SlideDeployment() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE — Production ML
+   ════════════════════════════════════════════════════════════════════ */
+function SlideProductionML() {
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label',   { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24,  duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16,  duration: 0.4 }, 0.3)
+      .from('.gs-rec',     { autoAlpha: 0, y: 20,  stagger: 0.12, duration: 0.45 }, 0.5)
+      .from('.gs-stat',    { autoAlpha: 0, y: 10,  duration: 0.35 }, 1.1)
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="19" label="Production ML" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        Compress, distil, <span className="italic text-ink-100">deploy fast.</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
+        Techniques to shrink and harden SentinelDrift for production scale.
+      </p>
+
+      <div className="flex-1 flex flex-col justify-center min-h-0">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Quantization</p>
+            <p className="text-base text-ink-100 leading-relaxed">
+              Convert LSTM-AE weights to <strong className="font-semibold text-ink-200">INT8/FP16</strong>. <strong className="font-semibold" style={{ color: DET.lstm }}>~4× inference speedup</strong>, <strong className="font-semibold text-ink-200">75% model-size reduction</strong>, &lt;1% reconstruction-error increase.
+            </p>
+          </div>
+          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Knowledge Distillation</p>
+            <p className="text-base text-ink-100 leading-relaxed">
+              Train a lightweight <strong className="font-semibold text-ink-200">student</strong> from the PyABSA <strong className="font-semibold text-ink-200">teacher</strong>. Retains <strong className="font-semibold" style={{ color: SIG.teal }}>~95% macro-F1</strong> at <strong className="font-semibold" style={{ color: SIG.teal }}>10× lower</strong> per-review latency.
+            </p>
+          </div>
+          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Structured Pruning</p>
+            <p className="text-base text-ink-100 leading-relaxed">
+              Remove low-magnitude LSTM weights. <strong className="font-semibold" style={{ color: DET.cusum }}>60% sparsity</strong> achievable before recall drops; re-train with <strong className="font-semibold text-ink-200">L1 regularisation</strong>.
+            </p>
+          </div>
+          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
+            <p className="text-base font-semibold text-ink-300 mb-1.5">ONNX Export</p>
+            <p className="text-base text-ink-100 leading-relaxed">
+              Export both models to <strong className="font-semibold text-ink-200">ONNX</strong> for <strong className="font-semibold" style={{ color: SIG.red }}>framework-agnostic</strong> serving — cloud, edge, or serverless — with no runtime dependency on PyTorch.
+            </p>
+          </div>
+        </div>
+
+        <p className="gs-stat text-sm text-center text-ink-100 mt-5">
+          <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE — Limitations & Ethics
    ════════════════════════════════════════════════════════════════════ */
 function SlideLimitations() {
@@ -1914,7 +1972,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="19" label="Limitations & Ethics" />
+      <SlideLabel num="20" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         What we know. <span className="italic text-ink-100">What we don&rsquo;t.</span>
       </h2>
@@ -1974,7 +2032,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="20" label="Conclusions" />
+      <SlideLabel num="21" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -2055,9 +2113,10 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 14 && <SlideSavingsWaterfall />}
             {slide === 15 && <SlideDetectionDelayCost />}
             {slide === 16 && <SlideDeployment />}
-            {slide === 17 && <SlideLimitations />}
-            {slide === 18 && <SlideConclusions />}
-            {slide === 19 && <Slide7 onEnter={onDismiss} />}
+            {slide === 17 && <SlideProductionML />}
+            {slide === 18 && <SlideLimitations />}
+            {slide === 19 && <SlideConclusions />}
+            {slide === 20 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
