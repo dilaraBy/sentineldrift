@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 18
+const TOTAL_SLIDES = 20
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -1294,7 +1294,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">19 &middot; Live Demo</p>
+      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">21 &middot; Live Demo</p>
       <h2 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-10">
         Now see it <span className="italic text-ink-100">in action</span>
       </h2>
@@ -1608,6 +1608,231 @@ function SlideCaseStudy() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE — Savings Waterfall
+   ════════════════════════════════════════════════════════════════════ */
+function SlideSavingsWaterfall() {
+  const W = 540, H = 200
+  const X0 = 55, X1 = 510
+  const Y0 = 10, Y1 = 170
+  const vMax = 7.5
+
+  const yAt = (v: number) => Y1 - (v / vMax) * (Y1 - Y0)
+
+  const barW = 58
+  const xs = [90, 185, 280, 375, 470]
+
+  const BARS = [
+    { lines: ['Avoided', 'Recall Cost'], short: '+$4.2M', cumFrom: 0,   cumTo: 4.2, pos: true,  total: false },
+    { lines: ['Reduced', 'Churn'],       short: '+$1.8M', cumFrom: 4.2, cumTo: 6.0, pos: true,  total: false },
+    { lines: ['Engineering', 'Deflection'], short: '+$0.6M', cumFrom: 6.0, cumTo: 6.6, pos: true, total: false },
+    { lines: ['Monitoring', 'Overhead'], short: '−$0.3M', cumFrom: 6.6, cumTo: 6.3, pos: false, total: false },
+    { lines: ['Net Annual', 'Value'],     short: '$6.3M',  cumFrom: 0,   cumTo: 6.3, pos: true,  total: true  },
+  ]
+
+  const bridges = [
+    { x1: xs[0] + barW / 2, x2: xs[1] - barW / 2, y: yAt(4.2) },
+    { x1: xs[1] + barW / 2, x2: xs[2] - barW / 2, y: yAt(6.0) },
+    { x1: xs[2] + barW / 2, x2: xs[3] - barW / 2, y: yAt(6.6) },
+    { x1: xs[3] + barW / 2, x2: xs[4] - barW / 2, y: yAt(6.3) },
+  ]
+
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-chart', { autoAlpha: 0, duration: 0.3 }, 0.45)
+      .from('.gs-wbar', { autoAlpha: 0, y: 8, stagger: 0.12, duration: 0.4 }, 0.6)
+      .from('.gs-wlabel', { autoAlpha: 0, y: -4, stagger: 0.12, duration: 0.3 }, 0.72)
+      .from('.gs-bridge', { autoAlpha: 0, stagger: 0.1, duration: 0.25 }, 0.85)
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="16" label="Business Value" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        How the value is <span className="italic text-ink-100">built.</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
+        A waterfall from drift cost to net annual savings — 10-product monitor, per year.
+      </p>
+
+      <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-3 overflow-hidden">
+        <svg viewBox={`0 0 ${W} ${H + 28}`} width="100%" className="overflow-visible">
+          {/* Y-axis grid */}
+          {[0, 2, 4, 6].map(v => (
+            <g key={v}>
+              <line x1={X0} x2={X1} y1={yAt(v)} y2={yAt(v)} stroke={PAP.bone} strokeDasharray="3 3" />
+              <text x={X0 - 6} y={yAt(v) + 3.5} textAnchor="end" fontSize="9" fill={INK.dim} fontFamily="JetBrains Mono">${v}M</text>
+            </g>
+          ))}
+          <line x1={X0} x2={X1} y1={Y1} y2={Y1} stroke={INK.med} strokeWidth={0.5} />
+
+          {/* Bars */}
+          {BARS.map((b, i) => {
+            const cx = xs[i]
+            const bx = cx - barW / 2
+            const yTop = yAt(b.total ? b.cumTo : Math.max(b.cumFrom, b.cumTo))
+            const yBot = yAt(b.total ? 0 : Math.min(b.cumFrom, b.cumTo))
+            const bh = yBot - yTop
+            const color = b.total ? INK.deep : b.pos ? SIG.teal : DET.cusum
+            return (
+              <g key={i}>
+                <rect className="gs-wbar" x={bx} y={yTop} width={barW} height={bh}
+                  fill={color} opacity={b.total ? 0.88 : 0.70} rx={3} />
+                <text className="gs-wlabel" x={cx} y={yTop - 5}
+                  textAnchor="middle" fontSize="10" fontWeight="700"
+                  fill={color} fontFamily="JetBrains Mono">
+                  {b.short}
+                </text>
+                {b.lines.map((line, j) => (
+                  <text key={j} x={cx} y={Y1 + 13 + j * 10}
+                    textAnchor="middle" fontSize="7.5" fill={INK.dim} fontFamily="system-ui">
+                    {line}
+                  </text>
+                ))}
+              </g>
+            )
+          })}
+
+          {/* Bridge lines */}
+          {bridges.map((ln, i) => (
+            <line key={i} className="gs-bridge"
+              x1={ln.x1} x2={ln.x2} y1={ln.y} y2={ln.y}
+              stroke={INK.dim} strokeDasharray="3 2" strokeWidth={0.75} opacity={0.45} />
+          ))}
+        </svg>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE — Detection Delay Cost
+   ════════════════════════════════════════════════════════════════════ */
+function SlideDetectionDelayCost() {
+  /* Chart geometry — extra viewBox height accommodates x-axis tick labels */
+  const W = 560, H_VIEW = 195
+  const X0 = 52, X1 = 530
+  const Y0 = 30, Y1 = 158      // plot area; 30px top margin for inline labels
+  const tMax = 12
+  const vMax = 9.5
+
+  const COST = [0.0, 0.08, 0.24, 0.50, 0.95, 1.48, 2.15, 2.97, 3.95, 5.10, 6.40, 7.82, 8.80]
+
+  const xAt = (t: number) => X0 + (t / tMax) * (X1 - X0)
+  const yAt = (v: number) => Y0 + (1 - v / vMax) * (Y1 - Y0)
+
+  const costAtT = (t: number) => {
+    const i = Math.floor(t)
+    const frac = t - i
+    return COST[i] * (1 - frac) + COST[Math.min(i + 1, 12)] * frac
+  }
+
+  const costPath = dataPath(COST, X0, X1, Y0, Y1, 0, vMax)
+  const fillPath = `${costPath} L${X1},${Y1} L${X0},${Y1} Z`
+
+  const tLSTM = 2.3, tCUSUM = 4.0, tCrisis = 8.0
+  const xLSTM   = xAt(tLSTM),   yLSTM   = yAt(costAtT(tLSTM))
+  const xCUSUM  = xAt(tCUSUM),  yCUSUM  = yAt(costAtT(tCUSUM))
+  const xCrisis = xAt(tCrisis), yCrisis = yAt(costAtT(tCrisis))
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-chart', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
+
+    const costLine = el.querySelector('.gs-cost-line') as SVGPathElement | null
+    if (costLine) {
+      const len = costLine.getTotalLength()
+      tl.fromTo('.gs-cost-line',
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }, 0.7)
+        .from('.gs-cost-fill', { autoAlpha: 0, duration: 0.5 }, 1.6)
+    }
+
+    tl.from('.gs-lstm-marker',   { autoAlpha: 0, duration: 0.4 }, 1.9)
+      .from('.gs-cusum-marker',  { autoAlpha: 0, duration: 0.4 }, 2.1)
+      .from('.gs-crisis-marker', { autoAlpha: 0, scale: 0, duration: 0.4, svgOrigin: `${xCrisis} ${yCrisis}` }, 2.4)
+      .from('.gs-stat', { autoAlpha: 0, y: 10, stagger: 0.1, duration: 0.3 }, 2.7)
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="17" label="Detection Delay" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        Every month of silence <span className="italic text-ink-100">has a price.</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
+        Cost of missed drift accumulates non-linearly. LSTM-AE and CUSUM fire early.
+      </p>
+
+      <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4">
+        <svg viewBox={`0 0 ${W} ${H_VIEW}`} width="100%" height="100%">
+          {/* Y-axis grid + labels */}
+          {[0, 3, 6, 9].map(v => (
+            <g key={v}>
+              <line x1={X0} x2={X1} y1={yAt(v)} y2={yAt(v)} stroke={PAP.bone} strokeDasharray="3 3" />
+              <text x={X0 - 5} y={yAt(v) + 3.5} textAnchor="end" fontSize="9" fill={INK.dim} fontFamily="JetBrains Mono">${v}M</text>
+            </g>
+          ))}
+          {/* X-axis tick labels */}
+          {[0, 2, 4, 6, 8, 10, 12].map(t => (
+            <text key={t} x={xAt(t)} y={Y1 + 14} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">{t}mo</text>
+          ))}
+          {/* Baseline */}
+          <line x1={X0} x2={X1} y1={Y1} y2={Y1} stroke={INK.med} strokeWidth={0.5} />
+
+          {/* Shaded area under curve */}
+          <path className="gs-cost-fill" d={fillPath} fill={SIG.red} opacity={0.06} />
+
+          {/* Cost curve */}
+          <path className="gs-cost-line" d={costPath} fill="none" stroke={SIG.red} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* LSTM-AE — full-height reference line, labels anchored at top */}
+          <g className="gs-lstm-marker">
+            <line x1={xLSTM} x2={xLSTM} y1={Y0} y2={Y1}
+              stroke={DET.lstm} strokeWidth={1} strokeDasharray="5 3" opacity={0.55} />
+            <circle cx={xLSTM} cy={yLSTM} r={4.5} fill={DET.lstm} />
+            <text x={xLSTM + 6} y={Y0 + 11} textAnchor="start" fontSize="9" fontWeight="700"
+              fill={DET.lstm} fontFamily="JetBrains Mono">LSTM-AE</text>
+            <text x={xLSTM + 6} y={Y0 + 22} textAnchor="start" fontSize="8"
+              fill={DET.lstm} fontFamily="JetBrains Mono">2.3 mo</text>
+          </g>
+
+          {/* CUSUM — full-height reference line, labels anchored at top */}
+          <g className="gs-cusum-marker">
+            <line x1={xCUSUM} x2={xCUSUM} y1={Y0} y2={Y1}
+              stroke={DET.cusum} strokeWidth={1} strokeDasharray="5 3" opacity={0.55} />
+            <circle cx={xCUSUM} cy={yCUSUM} r={4.5} fill={DET.cusum} />
+            <text x={xCUSUM + 6} y={Y0 + 11} textAnchor="start" fontSize="9" fontWeight="700"
+              fill={DET.cusum} fontFamily="JetBrains Mono">CUSUM</text>
+            <text x={xCUSUM + 6} y={Y0 + 22} textAnchor="start" fontSize="8"
+              fill={DET.cusum} fontFamily="JetBrains Mono">4.0 mo</text>
+          </g>
+
+          {/* Crisis marker */}
+          <g className="gs-crisis-marker">
+            <circle cx={xCrisis} cy={yCrisis} r={6} fill={SIG.red} />
+            <text x={xCrisis} y={yCrisis - 16} textAnchor="middle" fontSize="9" fontWeight="700"
+              fill={SIG.red} fontFamily="JetBrains Mono">Note 7-class crisis</text>
+          </g>
+        </svg>
+      </div>
+
+      <StatLine>
+        <span className="text-sm text-ink-50">
+          <span className="font-mono font-semibold" style={{ color: DET.lstm }}>LSTM-AE</span> fires at <span className="font-mono font-semibold" style={{ color: DET.lstm }}>2.3 mo</span> &mdash; cost exposure <span className="font-mono font-semibold text-ink-300">~$0.32M</span>
+        </span>
+        <span className="text-sm text-ink-50 ml-6">
+          <span className="font-mono font-semibold" style={{ color: DET.cusum }}>CUSUM</span> confirms at <span className="font-mono font-semibold" style={{ color: DET.cusum }}>4.0 mo</span> &mdash; saved from <span className="font-mono font-semibold" style={{ color: SIG.red }}>$4M+</span> tail risk
+        </span>
+      </StatLine>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE — Deployment Recommendations
    ════════════════════════════════════════════════════════════════════ */
 function SlideDeployment() {
@@ -1635,7 +1860,7 @@ function SlideDeployment() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="16" label="Recommendations" />
+      <SlideLabel num="18" label="Recommendations" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Four moves for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
@@ -1689,7 +1914,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="17" label="Limitations & Ethics" />
+      <SlideLabel num="19" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         What we know. <span className="italic text-ink-100">What we don&rsquo;t.</span>
       </h2>
@@ -1749,7 +1974,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="18" label="Conclusions" />
+      <SlideLabel num="20" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -1827,10 +2052,12 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 11 && <Slide6 />}
             {slide === 12 && <SlideCaseStudy />}
             {slide === 13 && <SlideBusinessValue />}
-            {slide === 14 && <SlideDeployment />}
-            {slide === 15 && <SlideLimitations />}
-            {slide === 16 && <SlideConclusions />}
-            {slide === 17 && <Slide7 onEnter={onDismiss} />}
+            {slide === 14 && <SlideSavingsWaterfall />}
+            {slide === 15 && <SlideDetectionDelayCost />}
+            {slide === 16 && <SlideDeployment />}
+            {slide === 17 && <SlideLimitations />}
+            {slide === 18 && <SlideConclusions />}
+            {slide === 19 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
