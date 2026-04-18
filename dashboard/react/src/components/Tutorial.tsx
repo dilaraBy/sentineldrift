@@ -1349,7 +1349,7 @@ function SlideBusinessValue() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="16" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Same drift. <span className="italic text-ink-100">Different outcomes.</span>
+        Early Intervention
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         The shaded gap is the cost of not monitoring.
@@ -1492,8 +1492,9 @@ function SlideTitle() {
    stroke-draw arrows + glyph reveals.
    ════════════════════════════════════════════════════════════════════ */
 function SlidePipeline() {
-  /* Layout geometry. Compressed 960×240 viewBox keeps glyphs close to boxes. */
-  const BOX_W = 148, BOX_H = 78, CY = 140
+  /* Layout geometry. Tight 960×188 viewBox crops the dead space so glyphs read
+     as part of the flow, not a floating second row. Boxes stepped up to CY=112. */
+  const BOX_W = 152, BOX_H = 80, CY = 112
   const PHASES = [
     { cx: 90,  num: '00', name: 'Ingest',     sub: 'EDA',         carries: 'raw text',      metric: '312,100 reviews', color: SIG.red },
     { cx: 282, num: '01', name: 'Extract',    sub: 'ABSA',        carries: 'aspects',       metric: '(aspect, sentiment)', color: AC.camera },
@@ -1508,10 +1509,10 @@ function SlidePipeline() {
     return { x1: p.cx + BOX_W / 2 + 4, x2: next.cx - BOX_W / 2 - 6, y: CY, color: next.color, carries: p.carries }
   })
 
-  /* Glyph renderers — tiny 88×26 motifs that show the dataflow transformation above each arrow.
-     Glyph y origin is 55 → visible range 55–81, sitting comfortably above the box top at y=101. */
+  /* Glyph renderers — tiny 88×26 motifs showing the dataflow transformation above each arrow.
+     GY=20 → glyph spans 20–46, leaving 26 units of clearance above the box top at y=72. */
   type Glyph = (cx: number, color: string) => React.ReactNode
-  const GY = 55
+  const GY = 20
   const GLYPHS: Glyph[] = [
     /* After Ingest → review text lines */
     (cx, c) => (
@@ -1585,12 +1586,12 @@ function SlidePipeline() {
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         From raw reviews to <span className="italic text-ink-100">early warnings</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         Five stages turn 312,100 Amazon reviews into per-aspect drift signals &mdash; with evidence attached.
       </p>
 
-      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex items-center overflow-hidden">
-        <svg viewBox="0 0 960 240" width="100%" className="overflow-visible">
+      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 flex items-center overflow-hidden">
+        <svg viewBox="0 0 960 188" width="100%" className="overflow-visible">
           {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
           {ARROWS.map((a, i) => (
             <g key={`arrow-${i}`}>
@@ -1917,11 +1918,11 @@ function SlideCaseStudy() {
 
       <div className="grid grid-cols-[1fr_1fr] gap-4 flex-1 min-h-0">
         <div className="gs-chart bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden flex flex-col">
-          <div className="flex gap-4 mb-2 text-xs text-ink-50">
-            <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.battery }} /> Battery</span>
-            <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.build }} /> Build</span>
-            <span className="flex items-center gap-2"><span className="w-2 h-3 inline-block rounded-sm" style={{ backgroundColor: `${DET.cusum}40` }} /> CUSUM</span>
-            <span className="flex items-center gap-2"><span className="w-2 h-3 inline-block rounded-sm border border-dashed" style={{ borderColor: DET.lstm }} /> LSTM</span>
+          <div className="flex gap-4 mb-2 text-sm text-ink-50">
+            <span className="flex items-center gap-2"><span className="w-5 h-0.5 inline-block rounded" style={{ backgroundColor: AC.battery }} /> Battery</span>
+            <span className="flex items-center gap-2"><span className="w-5 h-0.5 inline-block rounded" style={{ backgroundColor: AC.build }} /> Build</span>
+            <span className="flex items-center gap-2"><span className="w-2.5 h-3.5 inline-block rounded-sm" style={{ backgroundColor: `${DET.cusum}40` }} /> CUSUM</span>
+            <span className="flex items-center gap-2"><span className="w-2.5 h-3.5 inline-block rounded-sm border border-dashed" style={{ borderColor: DET.lstm }} /> LSTM</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="overflow-visible flex-1">
             {[0, 0.25, 0.5, 0.75].map(v => {
@@ -1933,23 +1934,23 @@ function SlideCaseStudy() {
             {/* LSTM drift marker */}
             <rect className="gs-drift-marker" x={lstmX - 1} y={Y0} width={2} height={Y1 - Y0}
               fill={DET.lstm} opacity={0.25} style={{ transformOrigin: `${lstmX}px ${Y0}px` }} />
-            <text className="gs-drift-marker" x={lstmX} y={Y0 - 4} textAnchor="middle" fontSize="7"
+            <text className="gs-drift-marker" x={lstmX} y={Y0 - 4} textAnchor="middle" fontSize="10"
               fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">LSTM</text>
             {/* CUSUM drift marker */}
             <rect className="gs-drift-marker" x={cusumX - 1} y={Y0} width={2} height={Y1 - Y0}
               fill={DET.cusum} opacity={0.25} style={{ transformOrigin: `${cusumX}px ${Y0}px` }} />
-            <text className="gs-drift-marker" x={cusumX} y={Y0 - 4} textAnchor="middle" fontSize="7"
+            <text className="gs-drift-marker" x={cusumX} y={Y0 - 4} textAnchor="middle" fontSize="10"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">CUSUM</text>
             {/* X labels — key date markers across the 24-month window (Jan 2016 – Dec 2017) */}
             {X_LABELS.map(([i, label]) => (
-              <text key={i} x={X0 + (i / 23) * (X1 - X0)} y={Y1 + 12} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">
+              <text key={i} x={X0 + (i / 23) * (X1 - X0)} y={Y1 + 14} textAnchor="middle" fontSize="11" fill={INK.dim} fontFamily="JetBrains Mono">
                 {label}
               </text>
             ))}
             {/* Drift marker date labels */}
-            <text className="gs-drift-marker" x={lstmX} y={Y1 + 12} textAnchor="end" fontSize="8"
+            <text className="gs-drift-marker" x={lstmX} y={Y1 + 14} textAnchor="end" fontSize="11"
               fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-11</text>
-            <text className="gs-drift-marker" x={cusumX} y={Y1 + 12} textAnchor="start" fontSize="8"
+            <text className="gs-drift-marker" x={cusumX} y={Y1 + 14} textAnchor="start" fontSize="11"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2017-03</text>
           </svg>
         </div>
@@ -2320,7 +2321,7 @@ function SlideProductionML() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="20" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Compress, distil, <span className="italic text-ink-100">deploy fast.</span>
+        Deployment
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
         Techniques to shrink, harden, and edge-deploy SentinelDrift for production scale.
