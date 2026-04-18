@@ -1590,8 +1590,9 @@ function SlidePipeline() {
         Five stages turn 312,100 Amazon reviews into per-aspect drift signals &mdash; with evidence attached.
       </p>
 
-      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 flex items-center overflow-hidden">
-        <svg viewBox="0 0 960 188" width="100%" className="overflow-visible">
+      <div className="flex-1 flex items-center min-h-0">
+        <div className="w-full bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 overflow-hidden">
+          <svg viewBox="0 0 960 188" width="100%" className="overflow-visible block">
           {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
           {ARROWS.map((a, i) => (
             <g key={`arrow-${i}`}>
@@ -1674,10 +1675,11 @@ function SlidePipeline() {
               {p.metric}
             </text>
           ))}
-        </svg>
+          </svg>
+        </div>
       </div>
 
-      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-5 justify-center">
         <span className="font-mono text-2xl font-semibold text-signal-red">312,100</span>
         <span className="text-sm text-ink-50">reviews</span>
         <svg className="text-ink-30 mx-2" width="22" height="12" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2304,13 +2306,40 @@ function SlideProductionML() {
     { n: '4', text: 'ONNX: Bai, Lu, Chen et al., Open Neural Network Exchange specification & ONNX Runtime, Microsoft (2019). https://onnx.ai — cross-framework, cross-platform model serving.' },
   ]
 
+  const TECHNIQUES: Array<{
+    num: string; tag: string; title: string; ref: string; accent: string;
+    body: string; chips: string[];
+  }> = [
+    {
+      num: '01', tag: 'Quantize', title: 'Quantization', ref: '1', accent: DET.lstm,
+      body: 'Convert LSTM-AE weights from FP32 to lower-precision formats. Preserves reconstruction fidelity while dramatically reducing memory and compute.',
+      chips: ['INT8 / FP16', '~4\u00d7 faster', '75% smaller', '<1% error'],
+    },
+    {
+      num: '02', tag: 'Distil', title: 'Knowledge Distillation', ref: '2', accent: SIG.teal,
+      body: 'Train a lightweight student from the PyABSA teacher so a smaller network inherits the teacher\u2019s aspect-sentiment behaviour at a fraction of the cost.',
+      chips: ['Teacher \u2192 Student', '~95% macro-F1', '~10\u00d7 lower latency'],
+    },
+    {
+      num: '03', tag: 'Prune', title: 'Structured Pruning', ref: '3', accent: DET.cusum,
+      body: 'Remove low-magnitude LSTM weights, then re-train with L1 regularisation to recover accuracy on a sparser, faster network.',
+      chips: ['60% sparsity', 'L1 re-train', 'Recall-preserving'],
+    },
+    {
+      num: '04', tag: 'Export', title: 'ONNX Export', ref: '4', accent: SIG.red,
+      body: 'Export both models to ONNX for framework-agnostic serving \u2014 cloud, edge, or serverless \u2014 with no runtime dependency on PyTorch.',
+      chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
+    },
+  ]
+
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label',   { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24,  duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16,  duration: 0.4 }, 0.3)
       .from('.gs-rec',     { autoAlpha: 0, y: 20,  stagger: 0.12, duration: 0.45 }, 0.5)
-      .from('.gs-stat',    { autoAlpha: 0, y: 10,  duration: 0.35 }, 1.1)
-      .from('.gs-ref',     { autoAlpha: 0, y: 6,   stagger: 0.06, duration: 0.3 }, 1.25)
+      .from('.gs-chip',    { autoAlpha: 0, y: 6,   stagger: 0.035, duration: 0.3 }, 0.9)
+      .from('.gs-stat',    { autoAlpha: 0, y: 10,  duration: 0.35 }, 1.2)
+      .from('.gs-ref',     { autoAlpha: 0, y: 6,   stagger: 0.06, duration: 0.3 }, 1.35)
   })
 
   const refMark = (n: string) => (
@@ -2328,34 +2357,43 @@ function SlideProductionML() {
       </p>
 
       <div className="flex-1 flex flex-col justify-center min-h-0">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Quantization{refMark('1')}</p>
-            <p className="text-base text-ink-100 leading-relaxed">
-              Convert LSTM-AE weights to <strong className="font-semibold text-ink-200">INT8/FP16</strong>. <strong className="font-semibold" style={{ color: DET.lstm }}>~4× inference speedup</strong>, <strong className="font-semibold text-ink-200">75% model-size reduction</strong>, &lt;1% reconstruction-error increase.
-            </p>
-          </div>
-          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Knowledge Distillation{refMark('2')}</p>
-            <p className="text-base text-ink-100 leading-relaxed">
-              Train a lightweight <strong className="font-semibold text-ink-200">student</strong> from the PyABSA <strong className="font-semibold text-ink-200">teacher</strong>. Retains <strong className="font-semibold" style={{ color: SIG.teal }}>~95% macro-F1</strong> at <strong className="font-semibold" style={{ color: SIG.teal }}>~10× lower</strong> per-review latency.
-            </p>
-          </div>
-          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Structured Pruning{refMark('3')}</p>
-            <p className="text-base text-ink-100 leading-relaxed">
-              Remove low-magnitude LSTM weights. <strong className="font-semibold" style={{ color: DET.cusum }}>60% sparsity</strong> achievable before recall drops; re-train with <strong className="font-semibold text-ink-200">L1 regularisation</strong>.
-            </p>
-          </div>
-          <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">ONNX Export{refMark('4')}</p>
-            <p className="text-base text-ink-100 leading-relaxed">
-              Export both models to <strong className="font-semibold text-ink-200">ONNX</strong> for <strong className="font-semibold" style={{ color: SIG.red }}>framework-agnostic</strong> serving — cloud, edge, or serverless — with no runtime dependency on PyTorch.
-            </p>
-          </div>
+        <div className="grid grid-cols-2 gap-4 auto-rows-fr">
+          {TECHNIQUES.map(t => (
+            <div key={t.num}
+              className="gs-rec relative bg-paper-100 border border-paper-300 rounded-xl px-5 py-4 flex flex-col overflow-hidden">
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span className="font-mono text-sm font-semibold tabular-nums shrink-0" style={{ color: t.accent }}>
+                    {t.num}
+                  </span>
+                  <p className="text-base font-semibold text-ink-300 leading-tight">
+                    {t.title}{refMark(t.ref)}
+                  </p>
+                </div>
+                <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-1"
+                  style={{ color: t.accent }}>
+                  {t.tag}
+                </span>
+              </div>
+
+              <p className="text-sm text-ink-100 leading-relaxed mb-4 flex-1">
+                {t.body}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {t.chips.map(c => (
+                  <span key={c}
+                    className="gs-chip inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold tracking-wide"
+                    style={{ backgroundColor: `${t.accent}14`, color: t.accent, border: `1px solid ${t.accent}33` }}>
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
-        <p className="gs-stat text-sm text-center text-ink-100 mt-4">
+        <p className="gs-stat text-sm text-center text-ink-100 mt-5">
           <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
         </p>
       </div>
