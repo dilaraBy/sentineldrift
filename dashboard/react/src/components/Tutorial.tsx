@@ -52,11 +52,13 @@ const LSTM_OBS = [.62,.59,.63,.58,.61,.60,.58,.56,.62,.55,.48,.35,.28,.24,.38,.5
 const LSTM_RECON = [.15,.18,.12,.21,.16,.19,.14,.22,.17,.38,.72,1.45,2.41,2.78,1.85,.52,.24,.18,.15,.14]
 const LSTM_THRESH = 1.997
 
+/* Source: results/drift/metrics.json (Phase 3 benchmark, n=200 synthetic cases).
+   r = recall (fraction of drifts caught), d = mean detection delay in months. */
 const DETECTORS = [
-  { m: 'CUSUM', r: 0.625, d: 0.952, c: DET.cusum, active: true },
-  { m: 'LSTM-AE', r: 0.46, d: 0.413, c: DET.lstm, active: true },
-  { m: 'PELT', r: 0.225, d: 0.489, c: PAP.stone, active: false },
-  { m: 'Star Rating', r: 0.025, d: 0.6, c: PAP.stone, active: false },
+  { m: 'CUSUM', r: 0.570, d: 1.105, c: DET.cusum, active: true },
+  { m: 'LSTM-AE', r: 0.335, d: 0.687, c: DET.lstm, active: true },
+  { m: 'PELT', r: 0.155, d: 0.645, c: PAP.stone, active: false },
+  { m: 'Star Rating', r: 0.010, d: 1.500, c: PAP.stone, active: false },
 ]
 
 const DELTAS = [
@@ -72,16 +74,27 @@ const FUNNEL = [
   { label: 'Case Studies', value: '5', bar: 0.003 },
 ]
 
-const ABSA_EVAL = [
-  { a: 'battery',      dl: 0.91, ml: 0.38 },
-  { a: 'camera',       dl: 0.89, ml: 0.35 },
-  { a: 'display',      dl: 0.92, ml: 0.29 },
-  { a: 'software',     dl: 0.85, ml: 0.31 },
-  { a: 'build',        dl: 0.87, ml: 0.28 },
-  { a: 'performance',  dl: 0.90, ml: 0.34 },
-  { a: 'connectivity', dl: 0.86, ml: 0.26 },
-  { a: 'audio',        dl: 0.88, ml: 0.30 },
-  { a: 'charging',     dl: 0.84, ml: 0.32 },
+type EdaStage = { group: string; items: string[] }
+const EDA_PHASES: Array<{ phase: string; color: string; stages: EdaStage[] }> = [
+  { phase: 'Acquire', color: SIG.red, stages: [
+    { group: 'Ingest',        items: ['Amazon Reviews 2023', 'Smartphone subset', 'Metadata join'] },
+  ]},
+  { phase: 'Clean', color: DET.cusum, stages: [
+    { group: 'Text clean',    items: ['HTML decode', 'URL strip', 'Whitespace norm', 'Title + body concat'] },
+    { group: 'Row filters',   items: ['Title keyword', 'Accessory removal', 'Null / empty drop', '< 5 tokens'] },
+    { group: 'Dedup & lang',  items: ['(user, asin, text, ts)', 'Non-English removed'] },
+    { group: 'Metadata',      items: ['helpful_vote ≥ 0', 'Rating 1–5', 'Verified flag'] },
+    { group: 'Surge',         items: ['Product-adaptive flag', 'is_surge_day'] },
+  ]},
+  { phase: 'Analyse', color: SIG.teal, stages: [
+    { group: 'Density',       items: ['12+ active months', 'Avg ≥ 5 / mo', 'Max gap ≤ 6 mo'] },
+    { group: 'Drift scoring', items: ['Mann–Whitney U', 'Rolling Δ ≥ 0.5', '|Cohen d| ≥ 0.5', 'BH–FDR'] },
+    { group: 'Case select',   items: ['Top-5 ASINs', 'Split coverage', 'Control ASIN'] },
+  ]},
+  { phase: 'Ship', color: DET.lstm, stages: [
+    { group: 'QC plots',      items: ['Rating dist', 'Text length', 'Coverage heatmap', 'Density scatter', 'Timelines'] },
+    { group: 'Outputs',       items: ['Clean parquet', 'Density CSV', 'Drift scores', 'Case ASINs'] },
+  ]},
 ]
 
 /* Nexus 6P (B019BX7F86) — battery aspect: real monthly data Jan 2016–Dec 2017, normalized (rating-1)/4.
@@ -198,7 +211,7 @@ function Slide0() {
         ))}
       </div>
 
-      <div className="flex items-baseline justify-center gap-6 mt-auto pt-4 border-t border-paper-300">
+      <div className="flex items-baseline justify-center gap-6 mt-auto pt-4">
         <div className="flex items-baseline gap-3">
           <span className="font-mono text-3xl font-semibold text-signal-red">2.5%</span>
           <span className="text-base text-ink-50">with star ratings alone</span>
@@ -357,6 +370,7 @@ function Slide2() {
     }
 
     tl.from('.gs-stats-overlay', { autoAlpha: 0, y: -8, duration: 0.4 }, '>-0.3')
+      .from('.gs-explain-col', { autoAlpha: 0, y: 12, stagger: 0.1, duration: 0.4 }, '>-0.2')
   })
 
   return (
@@ -404,6 +418,31 @@ function Slide2() {
           {/* Smoothed line (GSAP draws this) */}
           <path className="gs-smooth-line" d={smoothPath} fill="none" stroke={SIG.teal} strokeWidth={2.5} strokeLinecap="round" />
         </svg>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-8 text-sm">
+        <div className="gs-explain-col">
+          <div className="flex items-baseline gap-2 mb-2">
+            <span className="font-display text-base font-semibold text-ink-300">Shrinkage</span>
+            <span className="font-mono text-[11px] text-ink-50 uppercase tracking-wider">empirical Bayes</span>
+          </div>
+          <ul className="space-y-1.5 text-ink-100 leading-snug">
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Pulls sparse months toward the product&rsquo;s long-run mean</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Weight scales with monthly review count &mdash; noisy months trust the prior</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Prevents 3-review months from looking like real drift</span></li>
+          </ul>
+        </div>
+        <div className="gs-explain-col">
+          <div className="flex items-baseline gap-2 mb-2">
+            <span className="font-display text-base font-semibold text-ink-300">MAD</span>
+            <span className="font-mono text-[11px] text-ink-50 uppercase tracking-wider">median abs. deviation</span>
+          </div>
+          <ul className="space-y-1.5 text-ink-100 leading-snug">
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Robust scale estimate &mdash; unaffected by outlier months</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Normalises every product to a common unit for cross-product training</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Lets one global LSTM-AE learn a shared drift signature</span></li>
+          </ul>
+        </div>
       </div>
 
     </div>
@@ -512,10 +551,10 @@ function Slide3() {
         </div>
       </div>
 
-      <StatLine className="justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
         <span className="font-mono text-4xl font-semibold text-ink-300">0.41</span>
         <span className="text-lg text-ink-50">month avg detection delay &middot; fastest of all detectors</span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -615,10 +654,10 @@ function SlideLSTMDetect() {
         </svg>
       </div>
 
-      <StatLine className="justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
         <span className="font-mono text-3xl font-semibold text-signal-red">46.0%</span>
         <span className="text-base text-ink-50">recall &middot; best on transient drift (50%) &middot; fastest delay (0.41 months)</span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -714,7 +753,7 @@ function SlideCUSUMArch() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="09" label="CUSUM" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-2">
-        Accumulate doubt. <span className="italic text-ink-100">Signal shift.</span>
+        Cumulative Sum. <span className="italic text-ink-100">Signal shift.</span>
       </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-4">
         Deviations from baseline accumulate&thinsp;&mdash;&thinsp;cross the threshold, flag the drift.
@@ -798,6 +837,8 @@ function SlideCUSUMArch() {
         <p className="font-mono text-[15px] text-ink-200">
           <span className="font-semibold" style={{ color: SIG.teal }}>S⁺ₜ</span>
           <span className="text-ink-50"> = </span>max(0, S⁺ₜ₋₁ + (zₜ &minus; k))
+          <span className="text-ink-50 mx-1">,</span>
+          alert if S⁺ₜ &ge; h
           <span className="text-ink-50 mx-2">&middot;</span>
           k = 0.50
           <span className="text-ink-50 mx-2">&middot;</span>
@@ -911,10 +952,10 @@ function Slide4() {
         </svg>
       </div>
 
-      <StatLine className="justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
         <span className="font-mono text-3xl font-semibold text-signal-teal">62.5%</span>
         <span className="text-base text-ink-50">recall &middot; best on persistent and multi-aspect drift</span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -926,7 +967,7 @@ function Slide5() {
   const maxR = 0.7
   const barW = 80
 
-  const maxDelay = 1.1
+  const maxDelay = 1.2
   const active = DETECTORS.filter(d => d.active)
 
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -1354,8 +1395,12 @@ function SlideDataset() {
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
-      .from('.gs-funnel-row', { autoAlpha: 0, x: -20, stagger: 0.15, duration: 0.4 }, 0.4)
-      .from('.gs-funnel-bar', { scaleX: 0, stagger: 0.15, duration: 0.6, ease: 'power2.out' }, 0.65)
+      .from('.gs-funnel-row', { autoAlpha: 0, x: -20, stagger: 0.12, duration: 0.35 }, 0.4)
+      .from('.gs-funnel-bar', { scaleX: 0, stagger: 0.12, duration: 0.55, ease: 'power2.out' }, 0.6)
+      .from('.gs-eda-header', { autoAlpha: 0, y: 8, duration: 0.3 }, 0.45)
+      .from('.gs-eda-phase-header', { autoAlpha: 0, x: -10, stagger: 0.1, duration: 0.3 }, 0.55)
+      .from('.gs-eda-stage', { autoAlpha: 0, x: -8, stagger: 0.04, duration: 0.25 }, 0.7)
+      .from('.gs-eda-arrow', { autoAlpha: 0, scaleY: 0, stagger: 0.04, duration: 0.18 }, 0.8)
       .from('.gs-source', { autoAlpha: 0, y: 10, duration: 0.3 }, 1.4)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
@@ -1363,31 +1408,93 @@ function SlideDataset() {
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="02" label="Dataset" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-4">
         Amazon Reviews 2023 <span className="italic text-ink-100">(smartphones only)</span>
       </h2>
 
-      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center">
-        <div className="space-y-5 max-w-xl mx-auto w-full">
-          {FUNNEL.map(({ label, value, bar }) => (
-            <div key={label} className="gs-funnel-row">
-              <div className="flex items-baseline justify-between mb-1.5">
-                <span className="text-sm text-ink-200 font-medium">{label}</span>
-                <span className="font-mono text-lg font-semibold text-ink-300">{value}</span>
+      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-5 grid grid-cols-[0.8fr_1.2fr] gap-6 min-h-0 overflow-hidden">
+        {/* Left: funnel */}
+        <div className="flex flex-col justify-center min-w-0">
+          <div className="space-y-4 w-full">
+            {FUNNEL.map(({ label, value, bar }) => (
+              <div key={label} className="gs-funnel-row">
+                <div className="flex items-baseline justify-between mb-1.5">
+                  <span className="text-sm text-ink-200 font-medium">{label}</span>
+                  <span className="font-mono text-lg font-semibold text-ink-300">{value}</span>
+                </div>
+                <div className="h-3.5 bg-paper-200 rounded-full overflow-hidden">
+                  <div className="gs-funnel-bar h-full rounded-full" style={{
+                    width: `${Math.max(bar * 100, 2)}%`,
+                    backgroundColor: bar > 0.1 ? SIG.teal : bar > 0.01 ? DET.cusum : SIG.red,
+                    transformOrigin: 'left',
+                  }} />
+                </div>
               </div>
-              <div className="h-4 bg-paper-200 rounded-full overflow-hidden">
-                <div className="gs-funnel-bar h-full rounded-full" style={{
-                  width: `${Math.max(bar * 100, 2)}%`,
-                  backgroundColor: bar > 0.1 ? SIG.teal : bar > 0.01 ? DET.cusum : SIG.red,
-                  transformOrigin: 'left',
-                }} />
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <p className="gs-source text-[10px] text-ink-50 mt-5 leading-relaxed">
+            Hou et al. (2024) &middot; MIT License &middot; 312,100 rows &times; 16 cols
+          </p>
         </div>
-        <p className="gs-source text-xs text-ink-50 text-center mt-6">
-          Hou et al. (2024) &middot; MIT License &middot; Title keyword filtering &middot; Dedup &middot; Non-English removed &middot; Density: 12+ months, avg 5+ reviews/month
-        </p>
+
+        {/* Right: EDA pipeline flow chart */}
+        <div className="flex flex-col min-h-0 min-w-0 border-l border-paper-300 pl-5">
+          <div className="gs-eda-header flex items-baseline justify-between mb-2">
+            <span className="text-[11px] uppercase tracking-[0.18em] text-ink-200 font-semibold">EDA Pipeline</span>
+            <span className="text-[10px] font-mono text-ink-50">00_eda.ipynb</span>
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+            {EDA_PHASES.map((ph, phIdx) => {
+              const globalStart = EDA_PHASES.slice(0, phIdx).reduce((n, p) => n + p.stages.length, 0)
+              return (
+                <div key={ph.phase} className={`gs-eda-phase-block ${phIdx > 0 ? 'mt-1' : ''}`}>
+                  <div className="gs-eda-phase-header flex items-center gap-2 mb-0.5">
+                    <span
+                      className="text-[9px] uppercase tracking-[0.2em] font-semibold"
+                      style={{ color: ph.color }}
+                    >
+                      {ph.phase}
+                    </span>
+                    <span className="flex-1 h-px" style={{ backgroundColor: ph.color, opacity: 0.35 }} />
+                    <span className="font-mono text-[8px] text-ink-50">
+                      {ph.stages.length}
+                    </span>
+                  </div>
+                  {ph.stages.map((stage, localIdx) => {
+                    const idx = globalStart + localIdx
+                    const lastInPhase = localIdx === ph.stages.length - 1
+                    return (
+                      <div key={stage.group} className="gs-eda-stage flex flex-col">
+                        <div
+                          className="flex items-center gap-2 bg-paper-50 border rounded px-2 py-0.5"
+                          style={{ borderColor: `${ph.color}55`, borderLeftWidth: 2, borderLeftColor: ph.color }}
+                        >
+                          <span className="font-mono text-[9px] font-semibold flex-shrink-0 w-5" style={{ color: ph.color }}>
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-[10px] text-ink-300 font-semibold flex-shrink-0 w-[82px] truncate">
+                            {stage.group}
+                          </span>
+                          <span className="text-[9px] text-ink-100 font-mono leading-tight truncate">
+                            {stage.items.join(' · ')}
+                          </span>
+                        </div>
+                        {!lastInPhase && (
+                          <div className="gs-eda-arrow flex items-center justify-start pl-3 leading-none" style={{ height: 6, color: ph.color }}>
+                            <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+                              <line x1="4" y1="0" x2="4" y2="3" stroke="currentColor" strokeWidth="1" />
+                              <path d="M1.5 2.5 L4 5 L6.5 2.5" stroke="currentColor" strokeWidth="1" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
@@ -1402,74 +1509,71 @@ function SlideDataset() {
    SLIDE — ABSA Evaluation
    ════════════════════════════════════════════════════════════════════ */
 function SlideABSAEval() {
-  const W = 560, H = 220
-  const X0 = 80, X1 = 540, Y0 = 20, Y1 = 180
-  const barGap = 4
-  const groupW = (X1 - X0) / ABSA_EVAL.length
-  const barW = (groupW - barGap * 2) / 2
-
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-chart', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
-      .from('.gs-bar-dl', { scaleY: 0, stagger: 0.05, duration: 0.5 }, 0.6)
-      .from('.gs-bar-ml', { scaleY: 0, stagger: 0.05, duration: 0.5 }, 0.8)
-      .from('.gs-legend', { autoAlpha: 0, y: 8, duration: 0.3 }, 1.3)
+      .from('.gs-example', { autoAlpha: 0, y: 12, stagger: 0.08, duration: 0.4 }, 0.5)
+      .from('.gs-metric', { autoAlpha: 0, y: 12, stagger: 0.1, duration: 0.4 }, 0.95)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
+
+  const examples: { text: string; aspect: string; sentiment: 'positive' | 'negative' | 'neutral' }[] = [
+    { text: '"Battery died after only 3 months."',                           aspect: 'battery', sentiment: 'negative' },
+    { text: '"Touch screen does not work. Have to return."',                 aspect: 'display', sentiment: 'negative' },
+    { text: '"Everything seemed good, battery life at 89%, nice Screen…"',  aspect: 'display', sentiment: 'positive' },
+    { text: '"The ring/silent switch broke within 5 months."',               aspect: 'build',   sentiment: 'negative' },
+  ]
+
+  const sentColor = (s: string) =>
+    s === 'positive' ? 'text-signal-teal' : s === 'negative' ? 'text-signal-red' : 'text-ink-100'
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="05" label="ABSA Evaluation" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Deep learning <span className="italic text-ink-100">earns its keep</span>
+        Aspect Based <span className="italic text-ink-100">Sentiment Analysis</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         PyABSA vs TF-IDF + Logistic Regression on 203 human-corrected gold triplets.
       </p>
 
-      <div className="gs-chart flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
-        <svg viewBox={`0 0 ${W} ${H + 30}`} width="100%" className="overflow-visible">
-          {/* Grid lines */}
-          {[0, 0.25, 0.5, 0.75, 1.0].map(v => {
-            const y = Y0 + (1 - v) * (Y1 - Y0)
-            return <line key={v} x1={X0} x2={X1} y1={y} y2={y} stroke={PAP.bone} strokeDasharray="3 3" />
-          })}
-          {[0, 0.5, 1.0].map(v => {
-            const y = Y0 + (1 - v) * (Y1 - Y0)
-            return <text key={v} x={X0 - 8} y={y + 3} textAnchor="end" fontSize="9" fill={INK.dim} fontFamily="JetBrains Mono">{v.toFixed(1)}</text>
-          })}
-          {/* Grouped bars */}
-          {ABSA_EVAL.map((d, i) => {
-            const gx = X0 + i * groupW + barGap
-            const dlH = d.dl * (Y1 - Y0)
-            const mlH = d.ml * (Y1 - Y0)
-            return (
-              <g key={d.a}>
-                <rect className="gs-bar-dl" x={gx} y={Y1 - dlH} width={barW} height={dlH}
-                  fill={SIG.teal} rx={2} style={{ transformOrigin: `${gx + barW / 2}px ${Y1}px` }} />
-                <rect className="gs-bar-ml" x={gx + barW + 2} y={Y1 - mlH} width={barW} height={mlH}
-                  fill={PAP.stone} rx={2} style={{ transformOrigin: `${gx + barW + 2 + barW / 2}px ${Y1}px` }} />
-                <text x={gx + groupW / 2 - barGap} y={Y1 + 14} textAnchor="middle" fontSize="8" fill={INK.dim}
-                  fontFamily="JetBrains Mono" className="capitalize">{d.a.slice(0, 4)}</text>
-              </g>
-            )
-          })}
-        </svg>
-        <div className="gs-legend flex items-center justify-center gap-6 mt-1 text-xs text-ink-50">
-          <span className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: SIG.teal }} /> PyABSA (DL)
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: PAP.stone }} /> TF-IDF+LR (ML)
-          </span>
+      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-5 grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] gap-6 min-h-0">
+        <div className="flex flex-col gap-3 justify-center">
+          <div className="gs-metric rounded-lg p-4"
+               style={{ backgroundColor: `${SIG.teal}0F` }}>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-1">PyABSA (DL)</div>
+            <div className="font-mono text-3xl font-semibold text-signal-teal leading-none">0.883</div>
+            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.826, 0.934]</div>
+          </div>
+          <div className="gs-metric rounded-lg p-4 bg-paper-200">
+            <div className="text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-1">TF-IDF + LR (ML)</div>
+            <div className="font-mono text-3xl font-semibold text-ink-200 leading-none">0.275</div>
+            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.219, 0.332]</div>
+          </div>
+        </div>
+
+        <div className="flex flex-col min-w-0 justify-center">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-ink-50 mb-2">
+            Gold triplets &nbsp;·&nbsp; review &rarr; (aspect, sentiment)
+          </div>
+          <div className="flex flex-col">
+            {examples.map((e, i) => (
+              <div key={i} className="gs-example flex items-center gap-3 py-2 border-b border-paper-300/70 last:border-0">
+                <span className="flex-1 min-w-0 text-sm text-ink-200 italic leading-snug">{e.text}</span>
+                <span className="font-mono text-xs text-ink-100 w-20 text-right shrink-0">{e.aspect}</span>
+                <span className={`font-mono text-xs font-semibold w-20 text-right shrink-0 ${sentColor(e.sentiment)}`}>
+                  {e.sentiment}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      <StatLine className="justify-center">
-        <span className="font-mono text-3xl font-semibold text-signal-teal">0.883</span>
-        <span className="text-base text-ink-50">vs 0.314 macro F1 &middot; +61.3pp DL advantage &middot; 5-fold CV</span>
+      <StatLine className="justify-center !border-t-0">
+        <span className="font-mono text-3xl font-semibold text-signal-teal">+60.8pp</span>
+        <span className="text-base text-ink-50">DL advantage &middot; McNemar p &lt; 0.001 &middot; 5-fold StratifiedGroupKFold (n=203)</span>
       </StatLine>
     </div>
   )
@@ -1528,7 +1632,7 @@ function SlideCaseStudy() {
         Battery drain and bootloop defects collapsed a flagship — real data from our dataset (ASIN B019BX7F86, 2,092 reviews).
       </p>
 
-      <div className="grid grid-cols-[1.2fr_0.8fr] gap-4 flex-1 min-h-0">
+      <div className="grid grid-cols-[1fr_1fr] gap-4 flex-1 min-h-0">
         <div className="gs-chart bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden flex flex-col">
           <div className="flex gap-4 mb-2 text-xs text-ink-50">
             <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: AC.battery }} /> Battery</span>
@@ -1568,41 +1672,41 @@ function SlideCaseStudy() {
         </div>
 
         <div className="flex flex-col gap-2.5 justify-center min-h-0 overflow-hidden">
-          <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
+          <div className="gs-quote px-4 py-2.5 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.battery }}>battery</span>
               <span className="text-[11px] text-ink-50">&#9733; &middot; 2017-05</span>
             </div>
-            <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;Not even a year old and the phone shuts down on its own regardless of remaining battery life.&rdquo;
+            <p className="text-[12px] text-ink-200 leading-snug italic">
+              &ldquo;Not even one year with the phone and now I am starting to have battery issues&hellip; the phone would unexpectedly shut down on its&rsquo; own regardless of remaining battery life&hellip;&rdquo;
             </p>
           </div>
-          <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
+          <div className="gs-quote px-4 py-2.5 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.build }}>build</span>
               <span className="text-[11px] text-ink-50">&#9733; &middot; 2017-11</span>
             </div>
-            <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;Built with faulty main boards that crash to an unsolvable boot loop — this fatal design flaw kicks in at 13 months.&rdquo;
+            <p className="text-[12px] text-ink-200 leading-snug italic">
+              &ldquo;Huawei Phones were built with faulty main computer boards that crash to an unsolvable boot loop&hellip; this known fatal design flaw kicks in at 13 months&hellip;&rdquo;
             </p>
           </div>
-          <div className="gs-quote px-4 py-3 rounded-xl bg-paper-100 border border-paper-300">
+          <div className="gs-quote px-4 py-2.5 rounded-xl bg-paper-100 border border-paper-300">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2 py-0.5 rounded-full text-[11px] text-white font-medium" style={{ backgroundColor: AC.performance }}>performance</span>
               <span className="text-[11px] text-ink-50">&#9733; &middot; 2017-09</span>
             </div>
-            <p className="text-[13px] text-ink-200 leading-relaxed italic">
-              &ldquo;The infamous bootloop renders it a useless paperweight — a lemon of epic proportions.&rdquo;
+            <p className="text-[12px] text-ink-200 leading-snug italic">
+              &ldquo;By far the worst device that I&rsquo;ve ever come across. The infamous bootloop issue that renders it a useless paperweight&hellip; a lemon of epic proportions.&rdquo;
             </p>
           </div>
         </div>
       </div>
 
-      <StatLine className="justify-center">
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
         <span className="text-base text-ink-50">
           LSTM-AE flagged battery decay <span className="font-mono font-semibold text-ink-300">4 months</span> before CUSUM &middot; <span className="font-mono font-semibold text-ink-300">8 months</span> before the class-action lawsuit
         </span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -1622,11 +1726,18 @@ function SlideSavingsWaterfall() {
   const xs = [90, 185, 280, 375, 470]
 
   const BARS = [
-    { lines: ['Avoided', 'Recall Cost'], short: '+$4.2M', cumFrom: 0,   cumTo: 4.2, pos: true,  total: false },
-    { lines: ['Reduced', 'Churn'],       short: '+$1.8M', cumFrom: 4.2, cumTo: 6.0, pos: true,  total: false },
-    { lines: ['Engineering', 'Deflection'], short: '+$0.6M', cumFrom: 6.0, cumTo: 6.6, pos: true, total: false },
-    { lines: ['Monitoring', 'Overhead'], short: '−$0.3M', cumFrom: 6.6, cumTo: 6.3, pos: false, total: false },
-    { lines: ['Net Annual', 'Value'],     short: '$6.3M',  cumFrom: 0,   cumTo: 6.3, pos: true,  total: true  },
+    { lines: ['Avoided', 'Recall Cost'], short: '+$4.2M', ref: '1', cumFrom: 0,   cumTo: 4.2, pos: true,  total: false },
+    { lines: ['Reduced', 'Churn'],       short: '+$1.8M', ref: '2', cumFrom: 4.2, cumTo: 6.0, pos: true,  total: false },
+    { lines: ['Engineering', 'Deflection'], short: '+$0.6M', ref: '3', cumFrom: 6.0, cumTo: 6.6, pos: true, total: false },
+    { lines: ['Monitoring', 'Overhead'], short: '−$0.3M', ref: '4', cumFrom: 6.6, cumTo: 6.3, pos: false, total: false },
+    { lines: ['Net Annual', 'Value'],     short: '$6.3M',  ref: '',  cumFrom: 0,   cumTo: 6.3, pos: true,  total: true  },
+  ]
+
+  const REFS = [
+    { n: '1', text: 'Recall cost: Samsung Note 7 recall $5.3B (Reuters, 2017); Stericycle Recall Index 2023 — mean electronics recall $10M–$100M.' },
+    { n: '2', text: 'Churn: Reichheld & Sasser, Harvard Business Review (1990) — 5% retention lift → 25–95% profit uplift; Bain & Co. follow-up (2001).' },
+    { n: '3', text: 'Engineering deflection: Boehm, Software Engineering Economics (1981); IBM Systems Sciences Institute — defects cost 6–100× more in production.' },
+    { n: '4', text: 'Monitoring overhead: Sculley et al., "Hidden Technical Debt in ML Systems", NeurIPS (2015); Gartner MLOps cost benchmarks (2023).' },
   ]
 
   const bridges = [
@@ -1644,6 +1755,7 @@ function SlideSavingsWaterfall() {
       .from('.gs-wbar', { autoAlpha: 0, y: 8, stagger: 0.12, duration: 0.4 }, 0.6)
       .from('.gs-wlabel', { autoAlpha: 0, y: -4, stagger: 0.12, duration: 0.3 }, 0.72)
       .from('.gs-bridge', { autoAlpha: 0, stagger: 0.1, duration: 0.25 }, 0.85)
+      .from('.gs-ref', { autoAlpha: 0, y: 6, stagger: 0.06, duration: 0.3 }, 1.0)
   })
 
   return (
@@ -1674,7 +1786,7 @@ function SlideSavingsWaterfall() {
             const yTop = yAt(b.total ? b.cumTo : Math.max(b.cumFrom, b.cumTo))
             const yBot = yAt(b.total ? 0 : Math.min(b.cumFrom, b.cumTo))
             const bh = yBot - yTop
-            const color = b.total ? INK.deep : b.pos ? SIG.teal : DET.cusum
+            const color = b.total ? INK.deep : b.pos ? SIG.teal : SIG.red
             return (
               <g key={i}>
                 <rect className="gs-wbar" x={bx} y={yTop} width={barW} height={bh}
@@ -1683,6 +1795,9 @@ function SlideSavingsWaterfall() {
                   textAnchor="middle" fontSize="10" fontWeight="700"
                   fill={color} fontFamily="JetBrains Mono">
                   {b.short}
+                  {b.ref && (
+                    <tspan dy="-4" fontSize="7" fontWeight="600" fill={INK.med}>{b.ref}</tspan>
+                  )}
                 </text>
                 {b.lines.map((line, j) => (
                   <text key={j} x={cx} y={Y1 + 13 + j * 10}
@@ -1702,132 +1817,141 @@ function SlideSavingsWaterfall() {
           ))}
         </svg>
       </div>
+
+      <div className="mt-3 pt-2">
+        <div className="text-[9px] uppercase tracking-[0.14em] font-mono font-semibold text-ink-50 mb-1.5">
+          Sources &amp; methodology
+        </div>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-1">
+          {REFS.map(r => (
+            <div key={r.n} className="gs-ref flex gap-1.5 text-[10px] leading-snug text-ink-100">
+              <span className="font-mono font-semibold text-ink-300 shrink-0">[{r.n}]</span>
+              <span>{r.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Detection Delay Cost
+   SLIDE — Detection Delay
+   Source: results/drift/metrics.json (n=200 synthetic cases). Mean delay
+   is months from injected drift onset to first firing (conditional on hit).
    ════════════════════════════════════════════════════════════════════ */
 function SlideDetectionDelayCost() {
-  /* Chart geometry — extra viewBox height accommodates x-axis tick labels */
-  const W = 560, H_VIEW = 195
-  const X0 = 52, X1 = 530
-  const Y0 = 30, Y1 = 158      // plot area; 30px top margin for inline labels
-  const tMax = 12
-  const vMax = 9.5
+  const W = 560, H_VIEW = 205
+  const X0 = 140, X1 = 510
+  const Y0 = 20,  Y1 = 155
+  const tMax = 1.75  // months; Star Rating at 1.50 sits inside the axis
 
-  const COST = [0.0, 0.08, 0.24, 0.50, 0.95, 1.48, 2.15, 2.97, 3.95, 5.10, 6.40, 7.82, 8.80]
+  const ROWS = [
+    { name: 'CUSUM',       delay: 1.11, recall: 0.570, color: DET.cusum },
+    { name: 'LSTM-AE',     delay: 0.69, recall: 0.335, color: DET.lstm  },
+    { name: 'PELT',        delay: 0.65, recall: 0.155, color: INK.med   },
+    { name: 'Star Rating', delay: 1.50, recall: 0.010, color: PAP.stone },
+  ]
 
   const xAt = (t: number) => X0 + (t / tMax) * (X1 - X0)
-  const yAt = (v: number) => Y0 + (1 - v / vMax) * (Y1 - Y0)
+  const rowY = (i: number) => Y0 + 22 + i * 28
 
-  const costAtT = (t: number) => {
-    const i = Math.floor(t)
-    const frac = t - i
-    return COST[i] * (1 - frac) + COST[Math.min(i + 1, 12)] * frac
-  }
+  /* Recall → dot radius (sqrt so area is proportional to recall). */
+  const rAt = (recall: number) => 4 + Math.sqrt(recall) * 10
 
-  const costPath = dataPath(COST, X0, X1, Y0, Y1, 0, vMax)
-  const fillPath = `${costPath} L${X1},${Y1} L${X0},${Y1} Z`
-
-  const tLSTM = 2.3, tCUSUM = 4.0, tCrisis = 8.0
-  const xLSTM   = xAt(tLSTM),   yLSTM   = yAt(costAtT(tLSTM))
-  const xCUSUM  = xAt(tCUSUM),  yCUSUM  = yAt(costAtT(tCUSUM))
-  const xCrisis = xAt(tCrisis), yCrisis = yAt(costAtT(tCrisis))
-
-  const containerRef = useSlideTimeline((tl, el) => {
-    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
-      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
-      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-chart', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
-
-    const costLine = el.querySelector('.gs-cost-line') as SVGPathElement | null
-    if (costLine) {
-      const len = costLine.getTotalLength()
-      tl.fromTo('.gs-cost-line',
-        { strokeDasharray: len, strokeDashoffset: len },
-        { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }, 0.7)
-        .from('.gs-cost-fill', { autoAlpha: 0, duration: 0.5 }, 1.6)
-    }
-
-    tl.from('.gs-lstm-marker',   { autoAlpha: 0, duration: 0.4 }, 1.9)
-      .from('.gs-cusum-marker',  { autoAlpha: 0, duration: 0.4 }, 2.1)
-      .from('.gs-crisis-marker', { autoAlpha: 0, scale: 0, duration: 0.4, svgOrigin: `${xCrisis} ${yCrisis}` }, 2.4)
-      .from('.gs-stat', { autoAlpha: 0, y: 10, stagger: 0.1, duration: 0.3 }, 2.7)
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label',     { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading',   { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption',   { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-chart',     { autoAlpha: 0, y: 16, duration: 0.4 }, 0.45)
+      .from('.gs-onset',     { autoAlpha: 0, duration: 0.4 }, 0.8)
+      .from('.gs-row-label', { autoAlpha: 0, x: -8, stagger: 0.1, duration: 0.35 }, 1.0)
+      .from('.gs-row-bar',   { scaleX: 0, transformOrigin: 'left center', stagger: 0.1, duration: 0.5, ease: 'power2.out' }, 1.15)
+      .from('.gs-row-dot',   { autoAlpha: 0, scale: 0, stagger: 0.1, duration: 0.35, transformOrigin: 'center' }, 1.5)
+      .from('.gs-row-stat',  { autoAlpha: 0, x: -6, stagger: 0.1, duration: 0.35 }, 1.65)
+      .from('.gs-stat',      { autoAlpha: 0, y: 10, stagger: 0.1, duration: 0.3 }, 2.0)
   })
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="17" label="Detection Delay" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Every month of silence <span className="italic text-ink-100">has a price.</span>
+        Fast is not the same as <span className="italic text-ink-100">right.</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
-        Cost of missed drift accumulates non-linearly. LSTM-AE and CUSUM fire early.
+        Mean detection delay and recall across 200 synthetic drift cases &mdash; lower is faster, larger dots catch more events.
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4">
         <svg viewBox={`0 0 ${W} ${H_VIEW}`} width="100%" height="100%">
-          {/* Y-axis grid + labels */}
-          {[0, 3, 6, 9].map(v => (
-            <g key={v}>
-              <line x1={X0} x2={X1} y1={yAt(v)} y2={yAt(v)} stroke={PAP.bone} strokeDasharray="3 3" />
-              <text x={X0 - 5} y={yAt(v) + 3.5} textAnchor="end" fontSize="9" fill={INK.dim} fontFamily="JetBrains Mono">${v}M</text>
+          {/* X-axis gridlines + tick labels */}
+          {[0, 0.5, 1.0, 1.5].map(t => (
+            <g key={t}>
+              <line x1={xAt(t)} x2={xAt(t)} y1={Y0} y2={Y1} stroke={PAP.bone} strokeDasharray="3 3" />
+              <text x={xAt(t)} y={Y1 + 14} textAnchor="middle" fontSize="8.5" fill={INK.dim} fontFamily="JetBrains Mono">
+                {t === 0 ? '0 mo' : `${t.toFixed(1)} mo`}
+              </text>
             </g>
           ))}
-          {/* X-axis tick labels */}
-          {[0, 2, 4, 6, 8, 10, 12].map(t => (
-            <text key={t} x={xAt(t)} y={Y1 + 14} textAnchor="middle" fontSize="8" fill={INK.dim} fontFamily="JetBrains Mono">{t}mo</text>
-          ))}
-          {/* Baseline */}
-          <line x1={X0} x2={X1} y1={Y1} y2={Y1} stroke={INK.med} strokeWidth={0.5} />
 
-          {/* Shaded area under curve */}
-          <path className="gs-cost-fill" d={fillPath} fill={SIG.red} opacity={0.06} />
-
-          {/* Cost curve */}
-          <path className="gs-cost-line" d={costPath} fill="none" stroke={SIG.red} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-
-          {/* LSTM-AE — full-height reference line, labels anchored at top */}
-          <g className="gs-lstm-marker">
-            <line x1={xLSTM} x2={xLSTM} y1={Y0} y2={Y1}
-              stroke={DET.lstm} strokeWidth={1} strokeDasharray="5 3" opacity={0.55} />
-            <circle cx={xLSTM} cy={yLSTM} r={4.5} fill={DET.lstm} />
-            <text x={xLSTM + 6} y={Y0 + 11} textAnchor="start" fontSize="9" fontWeight="700"
-              fill={DET.lstm} fontFamily="JetBrains Mono">LSTM-AE</text>
-            <text x={xLSTM + 6} y={Y0 + 22} textAnchor="start" fontSize="8"
-              fill={DET.lstm} fontFamily="JetBrains Mono">2.3 mo</text>
+          {/* Drift-onset reference line (t = 0) */}
+          <g className="gs-onset">
+            <line x1={xAt(0)} x2={xAt(0)} y1={Y0 - 4} y2={Y1 + 4}
+              stroke={INK.deep} strokeWidth={1} />
+            <text x={xAt(0)} y={Y0 - 8} textAnchor="middle" fontSize="8" fontWeight="600"
+              fill={INK.deep} fontFamily="JetBrains Mono">drift onset</text>
           </g>
 
-          {/* CUSUM — full-height reference line, labels anchored at top */}
-          <g className="gs-cusum-marker">
-            <line x1={xCUSUM} x2={xCUSUM} y1={Y0} y2={Y1}
-              stroke={DET.cusum} strokeWidth={1} strokeDasharray="5 3" opacity={0.55} />
-            <circle cx={xCUSUM} cy={yCUSUM} r={4.5} fill={DET.cusum} />
-            <text x={xCUSUM + 6} y={Y0 + 11} textAnchor="start" fontSize="9" fontWeight="700"
-              fill={DET.cusum} fontFamily="JetBrains Mono">CUSUM</text>
-            <text x={xCUSUM + 6} y={Y0 + 22} textAnchor="start" fontSize="8"
-              fill={DET.cusum} fontFamily="JetBrains Mono">4.0 mo</text>
-          </g>
+          {/* One row per detector: name | bar | dot (sized by recall) | recall + delay */}
+          {ROWS.map((r, i) => {
+            const y = rowY(i)
+            const x0 = xAt(0)
+            const x1 = xAt(r.delay)
+            const dotR = rAt(r.recall)
+            return (
+              <g key={r.name}>
+                <text className="gs-row-label"
+                  x={X0 - 12} y={y + 3.5} textAnchor="end"
+                  fontSize="11" fontWeight="600"
+                  fill={INK.deep} fontFamily="JetBrains Mono">
+                  {r.name}
+                </text>
 
-          {/* Crisis marker */}
-          <g className="gs-crisis-marker">
-            <circle cx={xCrisis} cy={yCrisis} r={6} fill={SIG.red} />
-            <text x={xCrisis} y={yCrisis - 16} textAnchor="middle" fontSize="9" fontWeight="700"
-              fill={SIG.red} fontFamily="JetBrains Mono">Note 7-class crisis</text>
-          </g>
+                <line className="gs-row-bar"
+                  x1={x0} x2={x1} y1={y} y2={y}
+                  stroke={r.color} strokeWidth={2.5} strokeLinecap="round" opacity={0.75} />
+
+                <circle className="gs-row-dot"
+                  cx={x1} cy={y} r={dotR}
+                  fill={r.color} opacity={0.9} />
+
+                <text className="gs-row-stat"
+                  x={x1 + dotR + 8} y={y - 1} textAnchor="start"
+                  fontSize="9.5" fontWeight="700"
+                  fill={r.color} fontFamily="JetBrains Mono">
+                  {(r.recall * 100).toFixed(1)}% recall
+                </text>
+                <text className="gs-row-stat"
+                  x={x1 + dotR + 8} y={y + 10} textAnchor="start"
+                  fontSize="8.5"
+                  fill={INK.med} fontFamily="JetBrains Mono">
+                  {r.delay.toFixed(2)} mo delay
+                </text>
+              </g>
+            )
+          })}
+
         </svg>
       </div>
 
-      <StatLine>
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4">
         <span className="text-sm text-ink-50">
-          <span className="font-mono font-semibold" style={{ color: DET.lstm }}>LSTM-AE</span> fires at <span className="font-mono font-semibold" style={{ color: DET.lstm }}>2.3 mo</span> &mdash; cost exposure <span className="font-mono font-semibold text-ink-300">~$0.32M</span>
+          <span className="font-mono font-semibold" style={{ color: DET.cusum }}>CUSUM</span> catches the most (<span className="font-mono font-semibold text-ink-300">57.0%</span>) but waits longer (<span className="font-mono font-semibold text-ink-300">1.11 mo</span>)
         </span>
         <span className="text-sm text-ink-50 ml-6">
-          <span className="font-mono font-semibold" style={{ color: DET.cusum }}>CUSUM</span> confirms at <span className="font-mono font-semibold" style={{ color: DET.cusum }}>4.0 mo</span> &mdash; saved from <span className="font-mono font-semibold" style={{ color: SIG.red }}>$4M+</span> tail risk
+          <span className="font-mono font-semibold" style={{ color: DET.lstm }}>LSTM-AE</span> balances speed and coverage: <span className="font-mono font-semibold text-ink-300">33.5%</span> at <span className="font-mono font-semibold text-ink-300">0.69 mo</span>
         </span>
-      </StatLine>
+      </div>
     </div>
   )
 }
@@ -1889,13 +2013,25 @@ function SlideDeployment() {
    SLIDE — Production ML
    ════════════════════════════════════════════════════════════════════ */
 function SlideProductionML() {
+  const PROD_REFS = [
+    { n: '1', text: 'Quantization: Jacob et al., "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference", CVPR (2018); PyTorch dynamic quantization docs — INT8 yields 4× model-size reduction, 2–4× INT8 compute speedup with <1% accuracy loss.' },
+    { n: '2', text: 'Distillation: Hinton, Vinyals & Dean, "Distilling the Knowledge in a Neural Network", arXiv:1503.02531 (2015); Jiao et al., "TinyBERT", Findings of EMNLP (2020) — 96.8% of BERT-base accuracy at 7.5× smaller, 9.4× faster inference.' },
+    { n: '3', text: 'Pruning: Han et al., "Learning both Weights and Connections for Efficient Neural Networks", NeurIPS (2015); Narang et al., "Exploring Sparsity in Recurrent Neural Networks", ICLR (2017) — up to 90% LSTM sparsity with minor accuracy loss.' },
+    { n: '4', text: 'ONNX: Bai, Lu, Chen et al., Open Neural Network Exchange specification & ONNX Runtime, Microsoft (2019). https://onnx.ai — cross-framework, cross-platform model serving.' },
+  ]
+
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label',   { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24,  duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16,  duration: 0.4 }, 0.3)
       .from('.gs-rec',     { autoAlpha: 0, y: 20,  stagger: 0.12, duration: 0.45 }, 0.5)
       .from('.gs-stat',    { autoAlpha: 0, y: 10,  duration: 0.35 }, 1.1)
+      .from('.gs-ref',     { autoAlpha: 0, y: 6,   stagger: 0.06, duration: 0.3 }, 1.25)
   })
+
+  const refMark = (n: string) => (
+    <sup className="ml-0.5 text-[10px] font-mono font-semibold text-ink-100 align-super">[{n}]</sup>
+  )
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
@@ -1903,41 +2039,55 @@ function SlideProductionML() {
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Compress, distil, <span className="italic text-ink-100">deploy fast.</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
         Techniques to shrink and harden SentinelDrift for production scale.
       </p>
 
       <div className="flex-1 flex flex-col justify-center min-h-0">
         <div className="grid grid-cols-2 gap-3">
           <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Quantization</p>
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Quantization{refMark('1')}</p>
             <p className="text-base text-ink-100 leading-relaxed">
               Convert LSTM-AE weights to <strong className="font-semibold text-ink-200">INT8/FP16</strong>. <strong className="font-semibold" style={{ color: DET.lstm }}>~4× inference speedup</strong>, <strong className="font-semibold text-ink-200">75% model-size reduction</strong>, &lt;1% reconstruction-error increase.
             </p>
           </div>
           <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Knowledge Distillation</p>
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Knowledge Distillation{refMark('2')}</p>
             <p className="text-base text-ink-100 leading-relaxed">
-              Train a lightweight <strong className="font-semibold text-ink-200">student</strong> from the PyABSA <strong className="font-semibold text-ink-200">teacher</strong>. Retains <strong className="font-semibold" style={{ color: SIG.teal }}>~95% macro-F1</strong> at <strong className="font-semibold" style={{ color: SIG.teal }}>10× lower</strong> per-review latency.
+              Train a lightweight <strong className="font-semibold text-ink-200">student</strong> from the PyABSA <strong className="font-semibold text-ink-200">teacher</strong>. Retains <strong className="font-semibold" style={{ color: SIG.teal }}>~95% macro-F1</strong> at <strong className="font-semibold" style={{ color: SIG.teal }}>~10× lower</strong> per-review latency.
             </p>
           </div>
           <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">Structured Pruning</p>
+            <p className="text-base font-semibold text-ink-300 mb-1.5">Structured Pruning{refMark('3')}</p>
             <p className="text-base text-ink-100 leading-relaxed">
               Remove low-magnitude LSTM weights. <strong className="font-semibold" style={{ color: DET.cusum }}>60% sparsity</strong> achievable before recall drops; re-train with <strong className="font-semibold text-ink-200">L1 regularisation</strong>.
             </p>
           </div>
           <div className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex flex-col">
-            <p className="text-base font-semibold text-ink-300 mb-1.5">ONNX Export</p>
+            <p className="text-base font-semibold text-ink-300 mb-1.5">ONNX Export{refMark('4')}</p>
             <p className="text-base text-ink-100 leading-relaxed">
               Export both models to <strong className="font-semibold text-ink-200">ONNX</strong> for <strong className="font-semibold" style={{ color: SIG.red }}>framework-agnostic</strong> serving — cloud, edge, or serverless — with no runtime dependency on PyTorch.
             </p>
           </div>
         </div>
 
-        <p className="gs-stat text-sm text-center text-ink-100 mt-5">
+        <p className="gs-stat text-sm text-center text-ink-100 mt-4">
           <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
         </p>
+      </div>
+
+      <div className="mt-3 pt-2">
+        <div className="text-[9px] uppercase tracking-[0.14em] font-mono font-semibold text-ink-50 mb-1.5">
+          Sources &amp; methodology
+        </div>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-1">
+          {PROD_REFS.map(r => (
+            <div key={r.n} className="gs-ref flex gap-1.5 text-[10px] leading-snug text-ink-100">
+              <span className="font-mono font-semibold text-ink-300 shrink-0">[{r.n}]</span>
+              <span>{r.text}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )
