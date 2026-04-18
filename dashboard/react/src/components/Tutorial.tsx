@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 22
+const TOTAL_SLIDES = 23
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -202,7 +202,7 @@ function SlideBrief() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="02" label="The Brief" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        A client. <span className="italic text-ink-100">A blind spot.</span>
+        Business Understanding
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
         IntelliSys Ltd. asked us to detect product sentiment shift <span className="italic">before</span> it hits the bottom line.
@@ -214,24 +214,20 @@ function SlideBrief() {
             key={c.tag}
             className="gs-card relative p-5 rounded-xl bg-paper-100 border border-paper-300 flex flex-col"
           >
-            <div
-              className="absolute left-0 top-5 bottom-5 w-1 rounded-r-full"
-              style={{ backgroundColor: c.accent }}
-            />
-            <span className="pl-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-3">
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-4">
               {c.tag}
             </span>
-            <h3 className="pl-3 font-display text-xl text-ink-300 leading-snug mb-3">
+            <h3 className="font-display text-2xl text-ink-300 leading-snug mb-4">
               {c.title}
             </h3>
-            <p className="pl-3 text-sm text-ink-100 leading-relaxed">
+            <p className="text-base text-ink-100 leading-relaxed">
               {c.body}
             </p>
           </div>
         ))}
       </div>
 
-      <StatLine>
+      <StatLine className="!border-t-0">
         <span className="font-mono text-sm uppercase tracking-[0.2em] text-ink-50">Reactive</span>
         <svg className="text-ink-30" width="28" height="14" viewBox="0 0 28 14" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 7h24M19 1l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -349,7 +345,7 @@ function Slide1() {
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <div>
-        <SlideLabel num="05" label="ABSA" />
+        <SlideLabel num="06" label="ABSA" />
         <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
           Aspect-Based <span className="italic text-ink-100">Sentiment Analysis</span>
         </h2>
@@ -473,7 +469,7 @@ function Slide2() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="07" label="Feature Construction" />
+      <SlideLabel num="08" label="Feature Construction" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         From reviews to <span className="italic text-ink-100">time series</span>
       </h2>
@@ -587,7 +583,7 @@ function Slide3() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="08" label="LSTM-Autoencoder" />
+      <SlideLabel num="09" label="LSTM-Autoencoder" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Long Short-Term Memory. <span className="italic text-ink-100">Detect anomaly.</span>
       </h2>
@@ -710,7 +706,7 @@ function SlideLSTMDetect() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="09" label="LSTM-AE Detection" />
+      <SlideLabel num="10" label="LSTM-AE Detection" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Reconstruction error <span className="italic text-ink-100">reveals drift</span>
       </h2>
@@ -849,7 +845,7 @@ function SlideCUSUMArch() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="10" label="CUSUM" />
+      <SlideLabel num="11" label="CUSUM" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-2">
         Cumulative Sum. <span className="italic text-ink-100">Signal shift.</span>
       </h2>
@@ -1002,7 +998,7 @@ function Slide4() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="11" label="CUSUM Detection" />
+      <SlideLabel num="12" label="CUSUM Detection" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         The accumulator <span className="italic text-ink-100">that never forgets</span>
       </h2>
@@ -1087,7 +1083,7 @@ function Slide5() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0 items-center text-center">
-      <SlideLabel num="12" label="DL vs Classical" />
+      <SlideLabel num="13" label="DL vs Classical" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Classical <span className="italic text-ink-100">beat</span> Deep Learning.
       </h2>
@@ -1201,7 +1197,7 @@ function Slide6() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="13" label="Explainability" />
+      <SlideLabel num="14" label="Explainability" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Every alert speaks <span className="italic text-ink-100">customer language</span>
       </h2>
@@ -1351,7 +1347,7 @@ function SlideBusinessValue() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="15" label="Business Value" />
+      <SlideLabel num="16" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Same drift. <span className="italic text-ink-100">Different outcomes.</span>
       </h2>
@@ -1490,6 +1486,215 @@ function SlideTitle() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE — Overall Pipeline (raw reviews → early warnings)
+   Inserted between Problem (03) and Dataset (05) to frame the system
+   before any EDA detail lands. Horizontal 5-stage flow, SVG, GSAP
+   stroke-draw arrows + glyph reveals.
+   ════════════════════════════════════════════════════════════════════ */
+function SlidePipeline() {
+  /* Layout geometry. Compressed 960×240 viewBox keeps glyphs close to boxes. */
+  const BOX_W = 148, BOX_H = 78, CY = 140
+  const PHASES = [
+    { cx: 90,  num: '00', name: 'Ingest',     sub: 'EDA',         carries: 'raw text',      metric: '312,100 reviews', color: SIG.red },
+    { cx: 282, num: '01', name: 'Extract',    sub: 'ABSA',        carries: 'aspects',       metric: '(aspect, sentiment)', color: AC.camera },
+    { cx: 474, num: '02', name: 'Aggregate',  sub: 'Features',    carries: 'time series',   metric: '328 × 24 monthly bins', color: DET.cusum },
+    { cx: 666, num: '03', name: 'Detect',     sub: 'Changepoint', carries: 'changepoint',   metric: 'CUSUM · LSTM-AE · PELT', color: DET.lstm },
+    { cx: 858, num: '04', name: 'Explain',    sub: 'Attribution', carries: '',              metric: 'Δ · evidence · trajectory', color: SIG.teal },
+  ]
+
+  /* Arrow endpoints: box-right-edge → next-box-left-edge, with a 6-unit gap for the head. */
+  const ARROWS = PHASES.slice(0, -1).map((p, i) => {
+    const next = PHASES[i + 1]
+    return { x1: p.cx + BOX_W / 2 + 4, x2: next.cx - BOX_W / 2 - 6, y: CY, color: next.color, carries: p.carries }
+  })
+
+  /* Glyph renderers — tiny 88×26 motifs that show the dataflow transformation above each arrow.
+     Glyph y origin is 55 → visible range 55–81, sitting comfortably above the box top at y=101. */
+  type Glyph = (cx: number, color: string) => React.ReactNode
+  const GY = 55
+  const GLYPHS: Glyph[] = [
+    /* After Ingest → review text lines */
+    (cx, c) => (
+      <g transform={`translate(${cx - 44}, ${GY})`} stroke={c} strokeLinecap="round">
+        <line x1={10} y1={6}  x2={78} y2={6}  strokeWidth={1.6} opacity={0.5} />
+        <line x1={10} y1={14} x2={66} y2={14} strokeWidth={1.6} opacity={0.7} />
+        <line x1={10} y1={22} x2={52} y2={22} strokeWidth={1.6} />
+      </g>
+    ),
+    /* After Extract → three aspect dots (battery, camera, software) */
+    (cx) => (
+      <g transform={`translate(${cx - 44}, ${GY})`}>
+        <circle cx={22} cy={14} r={5} fill={AC.battery}  />
+        <circle cx={44} cy={14} r={5} fill={AC.camera}   />
+        <circle cx={66} cy={14} r={5} fill={AC.software} />
+      </g>
+    ),
+    /* After Aggregate → monthly zigzag */
+    (cx, c) => (
+      <g transform={`translate(${cx - 44}, ${GY})`}>
+        <polyline
+          points="8,18 20,9 32,16 44,7 56,20 68,11 80,15"
+          fill="none" stroke={c} strokeWidth={1.7}
+          strokeLinecap="round" strokeLinejoin="round"
+        />
+      </g>
+    ),
+    /* After Detect → zigzag with a red changepoint tick */
+    (cx, c) => (
+      <g transform={`translate(${cx - 44}, ${GY})`}>
+        <polyline
+          points="8,18 20,9 32,16 44,7 56,20 68,11 80,15"
+          fill="none" stroke={c} strokeWidth={1.7}
+          strokeLinecap="round" strokeLinejoin="round" opacity={0.45}
+        />
+        <line x1={50} y1={0} x2={50} y2={26} stroke={SIG.red} strokeWidth={1.8} strokeLinecap="round" />
+        <circle cx={50} cy={0} r={2.6} fill={SIG.red} />
+      </g>
+    ),
+  ]
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label',   { autoAlpha: 0, x: -10,   duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24,    duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16,    duration: 0.4 }, 0.3)
+      .from('.gs-phase',   { autoAlpha: 0, scale: 0.88, transformOrigin: 'center center',
+                             stagger: 0.1, duration: 0.45 }, 0.5)
+
+    /* Arrow stroke-draw. Per-path length from getTotalLength — matches Slide2's pattern. */
+    const arrows = el.querySelectorAll<SVGPathElement>('.gs-arrow')
+    arrows.forEach((p, i) => {
+      const len = p.getTotalLength()
+      tl.fromTo(p,
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 0.45, ease: 'power2.inOut' },
+        0.62 + i * 0.1,
+      )
+    })
+
+    tl.from('.gs-arrow-head', { autoAlpha: 0, scale: 0.6, transformOrigin: 'center center',
+                                stagger: 0.1, duration: 0.25 }, 0.8)
+      .from('.gs-glyph',    { autoAlpha: 0, y: 6,  stagger: 0.1, duration: 0.3 }, 0.9)
+      .from('.gs-carries',  { autoAlpha: 0, y: -4, stagger: 0.1, duration: 0.3 }, 1.0)
+      .from('.gs-metric',   { autoAlpha: 0, y: 4,  stagger: 0.08, duration: 0.3 }, 1.1)
+      .from('.gs-stat',     { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="04" label="Pipeline" />
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
+        From raw reviews to <span className="italic text-ink-100">early warnings</span>
+      </h2>
+      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
+        Five stages turn 312,100 Amazon reviews into per-aspect drift signals &mdash; with evidence attached.
+      </p>
+
+      <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex items-center overflow-hidden">
+        <svg viewBox="0 0 960 240" width="100%" className="overflow-visible">
+          {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
+          {ARROWS.map((a, i) => (
+            <g key={`arrow-${i}`}>
+              <path
+                className="gs-arrow"
+                d={`M ${a.x1} ${a.y} L ${a.x2} ${a.y}`}
+                stroke={a.color} strokeWidth={1.8} fill="none" strokeLinecap="round"
+                opacity={0.8}
+              />
+              {/* Arrowhead — tapered triangle, sized to match the bolder stroke */}
+              <polygon
+                className="gs-arrow-head"
+                points={`${a.x2},${a.y - 5} ${a.x2 + 8},${a.y} ${a.x2},${a.y + 5}`}
+                fill={a.color}
+              />
+            </g>
+          ))}
+
+          {/* Glyphs — tiny dataflow transformation motifs centred above each arrow */}
+          {GLYPHS.map((g, i) => {
+            const cx = (ARROWS[i].x1 + ARROWS[i].x2) / 2
+            return <g key={`glyph-${i}`} className="gs-glyph">{g(cx, ARROWS[i].color)}</g>
+          })}
+
+          {/* Carries label — what the arrow transports (italic serif, ink-dim) */}
+          {ARROWS.map((a, i) => {
+            const cx = (a.x1 + a.x2) / 2
+            return (
+              <text key={`carries-${i}`}
+                    className="gs-carries"
+                    x={cx} y={a.y + 16}
+                    textAnchor="middle"
+                    fontFamily="Instrument Serif, serif"
+                    fontStyle="italic" fontSize="11.5"
+                    fill={INK.dim}>
+                {a.carries}
+              </text>
+            )
+          })}
+
+          {/* Phase boxes */}
+          {PHASES.map(p => (
+            <g key={p.num} className="gs-phase" transform={`translate(${p.cx}, ${CY})`}>
+              {/* Subtle colour-washed fill gives each phase its own DNA without shouting */}
+              <rect
+                x={-BOX_W / 2} y={-BOX_H / 2} width={BOX_W} height={BOX_H} rx={10}
+                fill={`${p.color}10`} stroke={p.color} strokeWidth={1.5}
+              />
+              {/* Phase number — mono, coloured, heavier weight */}
+              <text x={-BOX_W / 2 + 12} y={-BOX_H / 2 + 18}
+                    fontFamily="JetBrains Mono" fontSize="10" fontWeight="700"
+                    fill={p.color} letterSpacing="0.08em">
+                {p.num}
+              </text>
+              {/* Sub-label — uppercase mono on the right */}
+              <text x={BOX_W / 2 - 12} y={-BOX_H / 2 + 18}
+                    textAnchor="end"
+                    fontFamily="JetBrains Mono" fontSize="8"
+                    fill={INK.dim} letterSpacing="0.18em">
+                {p.sub.toUpperCase()}
+              </text>
+              {/* Phase name — display serif, centred, slightly below geometric centre */}
+              <text x={0} y={10}
+                    textAnchor="middle"
+                    fontFamily="Instrument Serif, serif"
+                    fontSize="24" fontWeight="400" fill={INK.black}>
+                {p.name}
+              </text>
+            </g>
+          ))}
+
+          {/* Per-phase metric beneath each box */}
+          {PHASES.map(p => (
+            <text key={`m-${p.num}`}
+                  className="gs-metric"
+                  x={p.cx} y={CY + BOX_H / 2 + 20}
+                  textAnchor="middle"
+                  fontFamily="JetBrains Mono" fontSize="10"
+                  fill={INK.med}>
+              {p.metric}
+            </text>
+          ))}
+        </svg>
+      </div>
+
+      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
+        <span className="font-mono text-2xl font-semibold text-signal-red">312,100</span>
+        <span className="text-sm text-ink-50">reviews</span>
+        <svg className="text-ink-30 mx-2" width="22" height="12" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 8h24M19 1l6 7-6 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <span className="font-mono text-2xl font-semibold text-ink-300">328</span>
+        <span className="text-sm text-ink-50">monitored products</span>
+        <svg className="text-ink-30 mx-2" width="22" height="12" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 8h24M19 1l6 7-6 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <span className="font-mono text-2xl font-semibold text-signal-teal">5</span>
+        <span className="text-sm text-ink-50 italic">case-study drifts, explained</span>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE — Dataset & EDA
    ════════════════════════════════════════════════════════════════════ */
 function SlideDataset() {
@@ -1507,7 +1712,7 @@ function SlideDataset() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="04" label="Dataset" />
+      <SlideLabel num="05" label="Dataset" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-4">
         Amazon Reviews 2023 <span className="italic text-ink-100">(smartphones only)</span>
       </h2>
@@ -1608,7 +1813,7 @@ function SlideABSAEval() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="06" label="ABSA Evaluation" />
+      <SlideLabel num="07" label="ABSA Evaluation" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Evaluating against <span className="italic text-ink-100">gold labels</span>
       </h2>
@@ -1702,7 +1907,7 @@ function SlideCaseStudy() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="14" label="Case Study" />
+      <SlideLabel num="15" label="Case Study" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Nexus 6P
       </h2>
@@ -1838,7 +2043,7 @@ function SlideSavingsWaterfall() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="16" label="Business Value" />
+      <SlideLabel num="17" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Cost <span className="italic text-ink-100">Savings</span>
       </h2>
@@ -1952,7 +2157,7 @@ function SlideDetectionDelayCost() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="17" label="Detection Delay" />
+      <SlideLabel num="18" label="Detection Delay" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Fast is not the same as <span className="italic text-ink-100">right.</span>
       </h2>
@@ -2062,7 +2267,7 @@ function SlideDeployment() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="18" label="Recommendations" />
+      <SlideLabel num="19" label="Recommendations" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Four moves for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
@@ -2113,7 +2318,7 @@ function SlideProductionML() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="19" label="Production ML" />
+      <SlideLabel num="20" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Compress, distil, <span className="italic text-ink-100">deploy fast.</span>
       </h2>
@@ -2200,7 +2405,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="20" label="Limitations & Ethics" />
+      <SlideLabel num="21" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         What we know. <span className="italic text-ink-100">What we don&rsquo;t.</span>
       </h2>
@@ -2260,7 +2465,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="21" label="Conclusions" />
+      <SlideLabel num="22" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -2327,25 +2532,26 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 0 && <SlideTitle />}
             {slide === 1 && <SlideBrief />}
             {slide === 2 && <Slide0 />}
-            {slide === 3 && <SlideDataset />}
-            {slide === 4 && <Slide1 />}
-            {slide === 5 && <SlideABSAEval />}
-            {slide === 6 && <Slide2 />}
-            {slide === 7 && <Slide3 />}
-            {slide === 8 && <SlideLSTMDetect />}
-            {slide === 9 && <SlideCUSUMArch />}
-            {slide === 10 && <Slide4 />}
-            {slide === 11 && <Slide5 />}
-            {slide === 12 && <Slide6 />}
-            {slide === 13 && <SlideCaseStudy />}
-            {slide === 14 && <SlideBusinessValue />}
-            {slide === 15 && <SlideSavingsWaterfall />}
-            {slide === 16 && <SlideDetectionDelayCost />}
-            {slide === 17 && <SlideDeployment />}
-            {slide === 18 && <SlideProductionML />}
-            {slide === 19 && <SlideLimitations />}
-            {slide === 20 && <SlideConclusions />}
-            {slide === 21 && <Slide7 onEnter={onDismiss} />}
+            {slide === 3 && <SlidePipeline />}
+            {slide === 4 && <SlideDataset />}
+            {slide === 5 && <Slide1 />}
+            {slide === 6 && <SlideABSAEval />}
+            {slide === 7 && <Slide2 />}
+            {slide === 8 && <Slide3 />}
+            {slide === 9 && <SlideLSTMDetect />}
+            {slide === 10 && <SlideCUSUMArch />}
+            {slide === 11 && <Slide4 />}
+            {slide === 12 && <Slide5 />}
+            {slide === 13 && <Slide6 />}
+            {slide === 14 && <SlideCaseStudy />}
+            {slide === 15 && <SlideBusinessValue />}
+            {slide === 16 && <SlideSavingsWaterfall />}
+            {slide === 17 && <SlideDetectionDelayCost />}
+            {slide === 18 && <SlideDeployment />}
+            {slide === 19 && <SlideProductionML />}
+            {slide === 20 && <SlideLimitations />}
+            {slide === 21 && <SlideConclusions />}
+            {slide === 22 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
