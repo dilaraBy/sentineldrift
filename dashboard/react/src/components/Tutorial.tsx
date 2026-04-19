@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 26
+const TOTAL_SLIDES = 27
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -1753,9 +1753,10 @@ function SlideTitle() {
    stroke-draw arrows + glyph reveals.
    ════════════════════════════════════════════════════════════════════ */
 function SlidePipeline() {
-  /* Layout geometry. Tight 960×188 viewBox crops the dead space so glyphs read
-     as part of the flow, not a floating second row. Boxes stepped up to CY=112. */
-  const BOX_W = 152, BOX_H = 80, CY = 112
+  /* Layout geometry. Wider 1200×235 viewBox (≈5.1:1, same ratio as original
+     960×188) gives arrow gaps enough room for "time series"/"changepoint"
+     labels while keeping box proportions unchanged. CY=136 centres content. */
+  const BOX_W = 152, BOX_H = 80, CY = 136
   type Phase = {
     cx: number; num: string; name: string; sub: string;
     carries: string; metric: string; color: string;
@@ -1781,9 +1782,9 @@ function SlidePipeline() {
   })
 
   /* Glyph renderers — tiny 88×26 motifs showing the dataflow transformation above each arrow.
-     GY=20 → glyph spans 20–46, leaving 26 units of clearance above the box top at y=72. */
+     GY=44 → glyph spans 44–70, leaving 26 units of clearance above the box top at y=96. */
   type Glyph = (cx: number, color: string) => React.ReactNode
-  const GY = 20
+  const GY = 44
   const GLYPHS: Glyph[] = [
     /* After Ingest → review text lines */
     (cx, c) => (
@@ -1863,7 +1864,7 @@ function SlidePipeline() {
 
       <div className="flex-1 flex items-center min-h-0">
         <div className="w-full bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 overflow-hidden">
-          <svg viewBox="0 0 1200 188" width="100%" className="overflow-visible block">
+          <svg viewBox="0 0 1200 235" width="100%" className="overflow-visible block">
           {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
           {ARROWS.map((a, i) => (
             <g key={`arrow-${i}`}>
@@ -2388,14 +2389,14 @@ function SlideSavingsWaterfall() {
                   textAnchor="middle" fontSize="10" fontWeight="700"
                   fill={color} fontFamily="JetBrains Mono">
                   {b.short}
-                  {b.ref && (
-                    <tspan dy="-4" fontSize="7" fontWeight="600" fill={INK.med}>{b.ref}</tspan>
-                  )}
                 </text>
                 {b.lines.map((line, j) => (
                   <text key={j} x={cx} y={Y1 + 13 + j * 10}
                     textAnchor="middle" fontSize="7.5" fill={INK.dim} fontFamily="system-ui">
                     {line}
+                    {b.ref && j === b.lines.length - 1 && (
+                      <tspan dy="-2" fontSize="6" fontWeight="600" fill={INK.med}>{b.ref}</tspan>
+                    )}
                   </text>
                 ))}
               </g>
@@ -2864,6 +2865,55 @@ function SlideReferences() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE — Team Contribution
+   ════════════════════════════════════════════════════════════════════ */
+function SlideTeam() {
+  const TEAM: Array<{ name: string; role: string; areas: string[] }> = [
+    { name: 'Alex Young',      role: 'M1 Data lead',    areas: ['EDA + cleaning (00)', 'Monthly aggregation (02)', 'Dashboard + slides'] },
+    { name: 'Ghulam Ahmed',    role: 'Modelling',        areas: ['ABSA evaluation (01)', 'Gold-label validation'] },
+    { name: 'Dilara Bayram',   role: 'Modelling',        areas: ['LSTM-AE architecture (03)', 'Threshold tuning'] },
+    { name: 'Ubay Alshamali',  role: 'Baselines',        areas: ['PELT + CUSUM (03)', 'Synthetic benchmark design'] },
+    { name: 'Adam Okeahalam',  role: 'Explainability',   areas: ['Aspect-delta ranking (04)', 'Case-study curation'] },
+    { name: 'Nicholas Saremi', role: 'Business framing', areas: ['IntelliSys recommendations', 'Risk / ethics narrative'] },
+  ]
+
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label',    { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading',  { autoAlpha: 0, y: 24,  duration: 0.5 }, 0.15)
+      .from('.gs-caption',  { autoAlpha: 0, y: 16,  duration: 0.4 }, 0.3)
+      .from('.gs-member',   { autoAlpha: 0, y: 10, stagger: 0.07, duration: 0.35 }, 0.45)
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="25" label="Team" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Team &amp; <span className="italic text-ink-100">contribution.</span>
+      </h2>
+      <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-4">
+        Every member contributed substantively. Peer-review scores filed on Moodle separately.
+      </p>
+
+      <div className="grid grid-cols-2 gap-2 flex-1 min-h-0 overflow-hidden">
+        {TEAM.map(m => (
+          <div key={m.name} className="gs-member bg-paper-100 border border-paper-300 rounded-lg px-3 py-2 flex flex-col">
+            <div className="flex items-baseline justify-between mb-1">
+              <p className="text-sm font-semibold text-ink-300">{m.name}</p>
+              <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-signal-teal">{m.role}</span>
+            </div>
+            <ul className="text-[11px] text-ink-100 leading-snug space-y-0.5">
+              {m.areas.map(a => (
+                <li key={a} className="flex gap-1.5"><span className="text-signal-teal">&bull;</span><span>{a}</span></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE — Conclusions
    ════════════════════════════════════════════════════════════════════ */
 function SlideConclusions() {
@@ -2887,7 +2937,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="25" label="Conclusions" />
+      <SlideLabel num="26" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -2975,8 +3025,9 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 21 && <SlideProductionML />}
             {slide === 22 && <SlideLimitations />}
             {slide === 23 && <SlideReferences />}
-            {slide === 24 && <SlideConclusions />}
-            {slide === 25 && <Slide7 onEnter={onDismiss} />}
+            {slide === 24 && <SlideTeam />}
+            {slide === 25 && <SlideConclusions />}
+            {slide === 26 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
