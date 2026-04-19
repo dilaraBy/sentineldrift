@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 23
+const TOTAL_SLIDES = 25
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -1183,6 +1183,134 @@ function Slide5() {
 /* ════════════════════════════════════════════════════════════════════
    SLIDE 7 — Explainability
    ════════════════════════════════════════════════════════════════════ */
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE — Explanation Primitives (bridge Phase 3 → Phase 4)
+   Introduces the four tools we use to turn a detected drift into a story.
+   ════════════════════════════════════════════════════════════════════ */
+function SlideExplainPrimitives() {
+  const CARDS = [
+    {
+      num: '01',
+      title: 'Aspect delta',
+      caption: 'What changed',
+      body: 'Raw before/after sentiment per aspect. Flagged high-confidence when both windows have ≥2 observations.',
+      accent: SIG.red,
+    },
+    {
+      num: '02',
+      title: 'Reconstruction error',
+      caption: 'Where in latent space',
+      body: 'Per-aspect LSTM-AE error decomposition — which aspect the deep detector found anomalous in its learned manifold.',
+      accent: DET.lstm,
+    },
+    {
+      num: '03',
+      title: 'Detector agreement',
+      caption: 'Do the methods converge',
+      body: 'Overlap between CUSUM\u2019s aspect ranking and the LSTM-AE\u2019s top contributors — consensus or complementary signal.',
+      accent: DET.cusum,
+    },
+    {
+      num: '04',
+      title: 'Review evidence',
+      caption: 'Customer language',
+      body: 'Representative quotes drawn from the drift window, aspect-filtered through PyABSA. Analyst-readable sanity check.',
+      accent: SIG.teal,
+    },
+  ]
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-card', { autoAlpha: 0, y: 24, stagger: 0.09, duration: 0.5 }, 0.45)
+      .from('.gs-card-num', { autoAlpha: 0, scale: 0.4, stagger: 0.09, duration: 0.35 }, 0.6)
+
+    /* Stroke-draw on each card's small glyph, matching SlidePipeline's arrow pattern. */
+    const glyphs = el.querySelectorAll<SVGPathElement>('.gs-glyph path')
+    glyphs.forEach((p, i) => {
+      const len = p.getTotalLength()
+      tl.fromTo(p,
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' },
+        0.8 + i * 0.09)
+    })
+
+    tl.from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="14" label="From Detection to Explanation" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Beyond <span className="italic text-ink-100">when</span> — four primitives
+      </h2>
+      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-5 max-w-3xl">
+        Detection hands us a month and a product. Explanation hands analysts a story they can act on.
+      </p>
+
+      <div className="grid grid-cols-2 grid-rows-2 gap-4 flex-1 min-h-0">
+        {CARDS.map((c) => (
+          <div key={c.num} className="gs-card relative bg-paper-100 border border-paper-300 rounded-xl p-5 flex gap-4 min-h-0 overflow-hidden">
+            <span className="gs-card-num font-mono text-xs uppercase tracking-[0.18em] flex-shrink-0 w-7 pt-1" style={{ color: c.accent }}>{c.num}</span>
+            <div className="flex-1 min-w-0 flex flex-col">
+              <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                <h3 className="font-display text-2xl text-ink-300 leading-tight">{c.title}</h3>
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">{c.caption}</span>
+              </div>
+              <p className="text-sm text-ink-100 leading-relaxed">{c.body}</p>
+              <svg className="gs-glyph mt-auto pt-3 self-end" width="82" height="28" viewBox="0 0 82 28" fill="none">
+                {c.num === '01' && (
+                  <>
+                    <path d="M4 24 L22 24" stroke={c.accent} strokeWidth="2" strokeLinecap="round" />
+                    <path d="M4 17 L34 17" stroke={c.accent} strokeWidth="2" strokeLinecap="round" />
+                    <path d="M4 10 L56 10" stroke={c.accent} strokeWidth="2" strokeLinecap="round" />
+                    <path d="M52 24 L78 24" stroke={c.accent} strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+                  </>
+                )}
+                {c.num === '02' && (
+                  <>
+                    <path d="M4 14 Q20 4 36 14 T68 14" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" />
+                    <path d="M4 22 Q20 12 36 22 T68 22" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+                    <path d="M72 14 L78 14" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" />
+                    <path d="M72 22 L78 22" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+                  </>
+                )}
+                {c.num === '03' && (
+                  <>
+                    <path d="M22 14 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0" stroke={c.accent} strokeWidth="1.6" fill="none" />
+                    <path d="M40 14 m -14 0 a 14 14 0 1 0 28 0 a 14 14 0 1 0 -28 0" stroke={c.accent} strokeWidth="1.6" fill="none" opacity="0.55" />
+                  </>
+                )}
+                {c.num === '04' && (
+                  <>
+                    <path d="M6 8 Q6 20 18 22" stroke={c.accent} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                    <path d="M14 8 Q14 20 26 22" stroke={c.accent} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                    <path d="M36 18 L74 18" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.5" />
+                    <path d="M36 23 L64 23" stroke={c.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.35" />
+                  </>
+                )}
+              </svg>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="gs-stat flex items-baseline gap-3 mt-4 justify-center">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-50">Applied across</span>
+        <span className="font-mono text-sm font-semibold text-ink-300">5 products</span>
+        <span className="text-ink-50">&middot;</span>
+        <span className="font-mono text-sm font-semibold text-ink-300">77 events</span>
+        <span className="text-ink-50">&middot;</span>
+        <span className="font-mono text-sm font-semibold text-ink-300">9 aspects</span>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE 7 — Explainability (aspect delta + review evidence)
+   ════════════════════════════════════════════════════════════════════ */
 function Slide6() {
   const maxDelta = Math.max(...DELTAS.map(d => Math.abs(d.d)))
 
@@ -1197,7 +1325,7 @@ function Slide6() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="14" label="Explainability" />
+      <SlideLabel num="15" label="Explainability" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Every alert speaks <span className="italic text-ink-100">customer language</span>
       </h2>
@@ -1256,6 +1384,137 @@ function Slide6() {
             </div>
             <p className="text-sm text-ink-200 leading-relaxed italic">
               &ldquo;Speaker crackles at any volume. Previous phone was much better.&rdquo;
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE — Aspect frequency across all detected events
+   Real counts from results/explainability/product_*.json (top-1 aspect
+   per event, 77 events total across 5 case-study products).
+   ════════════════════════════════════════════════════════════════════ */
+function SlideAspectFrequency() {
+  /* Top-1 aspect frequency across 77 events — computed from product JSONs. */
+  const FREQ: Array<{ a: keyof typeof AC; n: number }> = [
+    { a: 'build',        n: 18 },
+    { a: 'connectivity', n: 17 },
+    { a: 'audio',        n: 13 },
+    { a: 'camera',       n: 11 },
+    { a: 'software',     n:  7 },
+    { a: 'charging',     n:  4 },
+    { a: 'display',      n:  3 },
+    { a: 'battery',      n:  2 },
+    { a: 'performance',  n:  2 },
+  ]
+  const TOTAL = FREQ.reduce((s, r) => s + r.n, 0)
+  const maxN = FREQ[0].n
+  const topThreeShare = Math.round(((FREQ[0].n + FREQ[1].n + FREQ[2].n) / TOTAL) * 100)
+
+  const containerRef = useSlideTimeline((tl, el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-freq-band', { autoAlpha: 0, scaleY: 0.6, duration: 0.45, transformOrigin: 'center' }, 0.45)
+      .from('.gs-bar-row', { autoAlpha: 0, x: -14, stagger: 0.07, duration: 0.38 }, 0.55)
+      .from('.gs-bar-fill', { scaleX: 0, stagger: 0.07, duration: 0.65, ease: 'power2.out', transformOrigin: 'left center' }, 0.6)
+      .from('.gs-bar-count', { autoAlpha: 0, x: -6, stagger: 0.07, duration: 0.3 }, 0.8)
+
+    /* Count-up on the hero "62%" number. */
+    const heroEl = el.querySelector<HTMLSpanElement>('.gs-hero-num')
+    if (heroEl) {
+      const obj = { v: 0 }
+      tl.to(obj, {
+        v: topThreeShare,
+        duration: 1.0,
+        ease: 'power2.out',
+        onUpdate: () => { heroEl.textContent = Math.round(obj.v).toString() },
+      }, 0.9)
+    }
+
+    tl.from('.gs-hero-frame', { autoAlpha: 0, y: 12, duration: 0.45 }, 0.7)
+      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="16" label="Aspect Frequency" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Hardware aspects <span className="italic text-ink-100">dominate</span> drift
+      </h2>
+      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-5 max-w-3xl">
+        Across 77 detected events, build, connectivity and audio are the top-ranked driver in nearly two thirds of cases.
+      </p>
+
+      <div className="grid grid-cols-[1.4fr_1fr] gap-6 flex-1 min-h-0 items-center">
+
+        {/* Bar chart — top-1 aspect per event */}
+        <div className="relative bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col justify-center min-h-0">
+          <div className="flex items-baseline justify-between mb-4">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-50">Rank-1 driver · 77 events</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">count</p>
+          </div>
+
+          {/* Highlight band behind top-3 rows — the narrative anchor */}
+          <div
+            className="gs-freq-band absolute left-3 right-3 rounded-lg pointer-events-none"
+            style={{
+              top: 'calc(3rem + 4px)',
+              height: 'calc(3 * (1.15rem + 10px))',
+              background: `${SIG.teal}10`,
+              border: `1px dashed ${SIG.teal}30`,
+            }}
+          />
+
+          <div className="relative space-y-2.5">
+            {FREQ.map(({ a, n }) => {
+              const pct = (n / TOTAL) * 100
+              return (
+                <div key={a} className="gs-bar-row flex items-center gap-3">
+                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: AC[a] }} />
+                  <span className="text-sm text-ink-200 w-24 capitalize">{a}</span>
+                  <div className="flex-1 h-3 bg-paper-200 rounded-full overflow-hidden">
+                    <div
+                      className="gs-bar-fill h-full rounded-full"
+                      style={{
+                        width: `${(n / maxN) * 100}%`,
+                        backgroundColor: AC[a],
+                        opacity: n >= FREQ[2].n ? 1 : 0.55,
+                      }}
+                    />
+                  </div>
+                  <span className="gs-bar-count font-mono text-sm text-ink-300 w-14 text-right tabular-nums">
+                    {n}<span className="text-ink-50 ml-1 text-[11px]">·{pct.toFixed(0)}%</span>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Hero call-out */}
+        <div className="gs-hero-frame flex flex-col gap-4">
+          <div className="bg-paper-100 border border-paper-300 rounded-xl p-6">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-2">Top-3 concentration</p>
+            <div className="flex items-baseline gap-2">
+              <span className="gs-hero-num font-display text-7xl leading-none" style={{ color: SIG.teal }}>0</span>
+              <span className="font-display text-4xl leading-none text-ink-200">%</span>
+            </div>
+            <p className="text-sm text-ink-100 leading-relaxed mt-3">
+              of all top-ranked drift drivers are <span className="font-medium text-ink-200">build</span>,{' '}
+              <span className="font-medium text-ink-200">connectivity</span> or{' '}
+              <span className="font-medium text-ink-200">audio</span>.
+            </p>
+          </div>
+
+          <div className="bg-paper-100 border border-paper-300 rounded-xl p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-2">Why this matters</p>
+            <p className="text-sm text-ink-100 leading-relaxed">
+              Drift is not random noise — radio and physical-build issues concentrate where warranties and returns hurt most.
+              A monitoring spend targeted at these aspects recovers the majority of risk.
             </p>
           </div>
         </div>
@@ -1347,7 +1606,7 @@ function SlideBusinessValue() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="16" label="Business Value" />
+      <SlideLabel num="18" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Early Intervention
       </h2>
@@ -1432,7 +1691,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">22 &middot; Live Demo</p>
+      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">25 &middot; Live Demo</p>
       <h2 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-10">
         Now see it <span className="italic text-ink-100">in action</span>
       </h2>
@@ -1882,6 +2141,15 @@ function SlideCaseStudy() {
   /* Key dates for X-axis labels (24 monthly points: Jan 2016 – Dec 2017) */
   const X_LABELS: [number, string][] = [[0, '2016-01'], [6, '2016-07'], [12, '2017-01'], [18, '2017-07'], [23, '2017-12']]
 
+  /* Review pointers — map each quote card to its month on the chart.
+     Y is taken from the corresponding data line (performance→build since bootloop is a build defect). */
+  const yAt = (v: number) => Y0 + (1 - (v + 0.05) / 1.0) * (Y1 - Y0)
+  const REVIEW_MARKERS = [
+    { idx: 16, color: AC.battery,     v: NEXUS6P_BATTERY[16] }, /* 2017-05 battery */
+    { idx: 20, color: AC.performance, v: NEXUS6P_BUILD[20]   }, /* 2017-09 performance (bootloop → build line) */
+    { idx: 22, color: AC.build,       v: NEXUS6P_BUILD[22]   }, /* 2017-11 build */
+  ]
+
   const containerRef = useSlideTimeline((tl, el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
@@ -1905,12 +2173,13 @@ function SlideCaseStudy() {
 
     tl.from('.gs-drift-marker', { autoAlpha: 0, scaleY: 0, stagger: 0.15, duration: 0.4 }, 1.8)
       .from('.gs-quote', { autoAlpha: 0, x: 20, stagger: 0.12, duration: 0.35 }, 2.2)
+      .from('.gs-review-pin', { autoAlpha: 0, scale: 0, stagger: 0.12, duration: 0.3, transformOrigin: 'center' }, 2.25)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="15" label="Case Study" />
+      <SlideLabel num="17" label="Case Study" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Nexus 6P
       </h2>
@@ -1954,6 +2223,18 @@ function SlideCaseStudy() {
               fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-11</text>
             <text className="gs-drift-marker" x={cusumX} y={Y1 + 14} textAnchor="start" fontSize="11"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2017-03</text>
+            {/* Review pointers — subtle color-matched pins anchoring each quote card to its timestamp */}
+            {REVIEW_MARKERS.map(({ idx, color, v }) => {
+              const x = X0 + (idx / 23) * (X1 - X0)
+              const y = yAt(v)
+              return (
+                <g key={idx} className="gs-review-pin">
+                  <line x1={x} x2={x} y1={Y1} y2={y + 4} stroke={color} strokeWidth={0.75} strokeDasharray="2 2" opacity={0.4} />
+                  <circle cx={x} cy={y} r={4} fill={PAP.cream} stroke={color} strokeWidth={1.25} />
+                  <circle cx={x} cy={y} r={1.75} fill={color} />
+                </g>
+              )
+            })}
           </svg>
         </div>
 
@@ -2046,7 +2327,7 @@ function SlideSavingsWaterfall() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="17" label="Business Value" />
+      <SlideLabel num="19" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Cost <span className="italic text-ink-100">Savings</span>
       </h2>
@@ -2160,7 +2441,7 @@ function SlideDetectionDelayCost() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="18" label="Detection Delay" />
+      <SlideLabel num="20" label="Detection Delay" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Fast is not the same as <span className="italic text-ink-100">right.</span>
       </h2>
@@ -2270,7 +2551,7 @@ function SlideDeployment() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="19" label="Recommendations" />
+      <SlideLabel num="21" label="Recommendations" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Four moves for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
@@ -2348,7 +2629,7 @@ function SlideProductionML() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="20" label="Production ML" />
+      <SlideLabel num="22" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Deployment
       </h2>
@@ -2444,7 +2725,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="21" label="Limitations & Ethics" />
+      <SlideLabel num="23" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         What we know. <span className="italic text-ink-100">What we don&rsquo;t.</span>
       </h2>
@@ -2504,7 +2785,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="22" label="Conclusions" />
+      <SlideLabel num="24" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -2581,16 +2862,18 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 10 && <SlideCUSUMArch />}
             {slide === 11 && <Slide4 />}
             {slide === 12 && <Slide5 />}
-            {slide === 13 && <Slide6 />}
-            {slide === 14 && <SlideCaseStudy />}
-            {slide === 15 && <SlideBusinessValue />}
-            {slide === 16 && <SlideSavingsWaterfall />}
-            {slide === 17 && <SlideDetectionDelayCost />}
-            {slide === 18 && <SlideDeployment />}
-            {slide === 19 && <SlideProductionML />}
-            {slide === 20 && <SlideLimitations />}
-            {slide === 21 && <SlideConclusions />}
-            {slide === 22 && <Slide7 onEnter={onDismiss} />}
+            {slide === 13 && <SlideExplainPrimitives />}
+            {slide === 14 && <Slide6 />}
+            {slide === 15 && <SlideAspectFrequency />}
+            {slide === 16 && <SlideCaseStudy />}
+            {slide === 17 && <SlideBusinessValue />}
+            {slide === 18 && <SlideSavingsWaterfall />}
+            {slide === 19 && <SlideDetectionDelayCost />}
+            {slide === 20 && <SlideDeployment />}
+            {slide === 21 && <SlideProductionML />}
+            {slide === 22 && <SlideLimitations />}
+            {slide === 23 && <SlideConclusions />}
+            {slide === 24 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
