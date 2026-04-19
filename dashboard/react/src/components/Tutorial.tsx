@@ -2843,7 +2843,7 @@ function SlideReferences() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="24" label="References" />
+      <SlideLabel num="26" label="References" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Sources <span className="italic text-ink-100">&amp; methods.</span>
       </h2>
@@ -2939,7 +2939,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="26" label="Conclusions" />
+      <SlideLabel num="24" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -3026,9 +3026,9 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 20 && <SlideDeployment />}
             {slide === 21 && <SlideProductionML />}
             {slide === 22 && <SlideLimitations />}
-            {slide === 23 && <SlideReferences />}
+            {slide === 23 && <SlideConclusions />}
             {slide === 24 && <SlideTeam />}
-            {slide === 25 && <SlideConclusions />}
+            {slide === 25 && <SlideReferences />}
             {slide === 26 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
