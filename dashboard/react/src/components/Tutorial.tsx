@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 27
+const TOTAL_SLIDES = 28
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -469,7 +469,7 @@ function Slide2() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="08" label="Feature Construction" />
+      <SlideLabel num="09" label="Feature Construction" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         From reviews to <span className="italic text-ink-100">time series</span>
       </h2>
@@ -584,7 +584,7 @@ function Slide3() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="09" label="LSTM-Autoencoder" />
+      <SlideLabel num="10" label="LSTM-Autoencoder" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Long Short-Term Memory. <span className="italic text-ink-100">Detect anomaly.</span>
       </h2>
@@ -708,7 +708,7 @@ function SlideLSTMDetect() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="10" label="LSTM-AE Detection" />
+      <SlideLabel num="11" label="LSTM-AE Detection" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Reconstruction error <span className="italic text-ink-100">reveals drift</span>
       </h2>
@@ -847,7 +847,7 @@ function SlideCUSUMArch() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="11" label="CUSUM" />
+      <SlideLabel num="12" label="CUSUM" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-2">
         Cumulative Sum.<span className="font-mono text-sm font-semibold text-ink-50 align-super ml-1">[5]</span> <span className="italic text-ink-100">Signal shift.</span>
       </h2>
@@ -1000,7 +1000,7 @@ function Slide4() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="12" label="CUSUM Detection" />
+      <SlideLabel num="13" label="CUSUM Detection" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         The accumulator <span className="italic text-ink-100">that never forgets</span>
       </h2>
@@ -1085,7 +1085,7 @@ function Slide5() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0 items-center text-center">
-      <SlideLabel num="13" label="DL vs Classical" />
+      <SlideLabel num="14" label="DL vs Classical" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Classical <span className="italic text-ink-100">beat</span> Deep Learning.
       </h2>
@@ -1243,7 +1243,7 @@ function SlideExplainPrimitives() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="14" label="From Detection to Explanation" />
+      <SlideLabel num="15" label="From Detection to Explanation" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Explainability
       </h2>
@@ -1327,7 +1327,7 @@ function Slide6() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="15" label="Explainability" />
+      <SlideLabel num="16" label="Explainability" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Every alert speaks <span className="italic text-ink-100">customer language</span>
       </h2>
@@ -1395,6 +1395,104 @@ function Slide6() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE: Integrated Gradients (token-level attribution)
+   Real output from src/explain/captum_ig.py · 50 IG steps ·
+   LayerIntegratedGradients on PyABSA APC word embeddings.
+   Source: results/explainability/ig_demo_tokens.json
+   ════════════════════════════════════════════════════════════════════ */
+function SlideIGAttribution() {
+  /* Scores are attribution-to-predicted-class, max-abs normalized per review
+     by the Python exporter. Trailing LCF aspect-marker token stripped. */
+  type IGRow = {
+    aspect: keyof typeof AC
+    label: 'negative' | 'positive'
+    confidence: number
+    tokens: string[]
+    scores: number[]
+  }
+  const IG: IGRow[] = [
+    {
+      aspect: 'battery', label: 'negative', confidence: 0.97,
+      tokens: ['The','battery','dies','after','only','2','hours','.','I','need','to','charge','it','constantly','.'],
+      scores: [0.241,0.424,1.0,0.501,0.594,0.275,0.239,0.308,0.104,0.167,0.084,0.109,0.086,0.134,0.202],
+    },
+    {
+      aspect: 'camera', label: 'positive', confidence: 1.00,
+      tokens: ['The','camera','is','still','excellent',';','photos','look','great','in','daylight','.'],
+      scores: [-0.339,0.281,-0.169,0.819,0.926,0.808,0.094,0.688,1.0,0.094,-0.048,0.258],
+    },
+    {
+      aspect: 'software', label: 'negative', confidence: 0.99,
+      tokens: ['Software','update','made','everything','slower','and','the','phone','restarts','randomly','.'],
+      scores: [0.292,0.393,0.414,0.613,1.0,0.251,0.189,0.071,0.176,0.053,0.141],
+    },
+  ]
+
+  const containerRef = useSlideTimeline((tl) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-ig-row', { autoAlpha: 0, y: 16, stagger: 0.18, duration: 0.45 }, 0.45)
+      .from('.gs-ig-tok', { autoAlpha: 0, stagger: 0.012, duration: 0.25 }, 0.75)
+      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="07" label="Token Attribution" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Which words <span className="italic text-ink-100">drove the call?</span>
+      </h2>
+      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-5 max-w-3xl">
+        Layer Integrated Gradients<span className="font-mono text-[11px] font-semibold text-ink-50 align-super ml-0.5">[7,8]</span> on the PyABSA APC encoder. Per-token evidence, aspect-conditioned, 50 steps.
+      </p>
+
+      <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-hidden">
+        {IG.map(r => {
+          const bandColor = r.label === 'positive' ? SIG.teal : SIG.red
+          return (
+            <div key={r.aspect} className="gs-ig-row bg-paper-100 border border-paper-300 rounded-xl px-5 py-4 flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <span className="px-2.5 py-0.5 rounded-full text-xs text-white font-medium capitalize" style={{ backgroundColor: AC[r.aspect] }}>
+                  {r.aspect}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] font-semibold" style={{ color: bandColor }}>
+                  {r.label}
+                </span>
+                <span className="font-mono text-xs text-ink-50">p = {r.confidence.toFixed(2)}</span>
+              </div>
+              <p className="text-lg md:text-xl leading-relaxed text-ink-200">
+                {r.tokens.map((t, i) => {
+                  const s = r.scores[i]
+                  const mag = Math.max(0, s)
+                  const alpha = Math.round(mag * 0.55 * 255).toString(16).padStart(2, '0')
+                  const punct = /^[.,;!?]$/.test(t)
+                  const bg = mag > 0.05 ? `${bandColor}${alpha}` : 'transparent'
+                  return (
+                    <span key={i}>
+                      {!punct && i > 0 ? ' ' : ''}
+                      <span className="gs-ig-tok rounded px-0.5" style={{ backgroundColor: bg }}>{t}</span>
+                    </span>
+                  )
+                })}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="gs-stat flex items-baseline gap-3 mt-3 justify-center">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-50">Captum</span>
+        <span className="text-ink-50">&middot;</span>
+        <span className="font-mono text-xs text-ink-100">3 reviews</span>
+        <span className="text-ink-50">&middot;</span>
+        <span className="font-mono text-xs text-ink-100">all predictions agree with human label</span>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE: Aspect frequency across all detected events
    Real counts from results/explainability/product_*.json (top-1 aspect
    per event, 77 events total across 5 case-study products).
@@ -1443,7 +1541,7 @@ function SlideAspectFrequency() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="16" label="Aspect Frequency" />
+      <SlideLabel num="17" label="Aspect Frequency" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Hardware aspects <span className="italic text-ink-100">dominate</span> drift
       </h2>
@@ -1608,7 +1706,7 @@ function SlideBusinessValue() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="18" label="Business Value" />
+      <SlideLabel num="19" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Early Intervention
       </h2>
@@ -2110,7 +2208,7 @@ function SlideABSAEval() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="07" label="ABSA Evaluation" />
+      <SlideLabel num="08" label="ABSA Evaluation" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Evaluating against <span className="italic text-ink-100">gold labels</span>
       </h2>
@@ -2220,7 +2318,7 @@ function SlideCaseStudy() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="17" label="Case Study" />
+      <SlideLabel num="18" label="Case Study" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Nexus 6P
       </h2>
@@ -2359,7 +2457,7 @@ function SlideSavingsWaterfall() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="19" label="Business Value" />
+      <SlideLabel num="20" label="Business Value" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Cost <span className="italic text-ink-100">Savings</span>
       </h2>
@@ -2459,7 +2557,7 @@ function SlideDetectionDelayCost() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="20" label="Detection Delay" />
+      <SlideLabel num="21" label="Detection Delay" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Fast is not the same as <span className="italic text-ink-100">right.</span>
       </h2>
@@ -2577,7 +2675,7 @@ function SlideDeployment() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="21" label="Recommendations" />
+      <SlideLabel num="22" label="Recommendations" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Four moves for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
@@ -2651,7 +2749,7 @@ function SlideProductionML() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="22" label="Production ML" />
+      <SlideLabel num="23" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Deployment
       </h2>
@@ -2745,7 +2843,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="23" label="Limitations & Ethics" />
+      <SlideLabel num="24" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Reflection on boundaries and responsibilities.
       </h2>
@@ -2804,10 +2902,10 @@ function SlideReferences() {
       use: 'Justifies method choice and benchmarking protocol.' },
     { n: '7', tag: 'Attribution',
       cite: 'Sundararajan, M., Taly, A. & Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML 2017.',
-      use: 'Integrated Gradients method (future work on token-level attribution).' },
+      use: 'Layer Integrated Gradients for per-token attribution on the PyABSA encoder (slide 7).' },
     { n: '8', tag: 'Attribution library',
       cite: 'Kokhlikyan, N. et al. (2020). Captum: A Unified and Generic Model Interpretability Library for PyTorch. arXiv:2009.07896.',
-      use: 'Reference implementation for IG; deferred in favour of aspect-delta attribution.' },
+      use: 'Captum LayerIntegratedGradients drives the token-level heatmaps on slide 7.' },
     { n: '9', tag: 'Quantization',
       cite: 'Jacob, B. et al. (2018). Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference. CVPR.',
       use: 'INT8 yields 4\u00d7 model-size reduction, 2\u20134\u00d7 compute speedup at <1% accuracy loss.' },
@@ -2822,16 +2920,16 @@ function SlideReferences() {
       use: 'Cross-framework, cross-platform model serving for deployment.' },
     { n: '13', tag: 'Recall cost',
       cite: 'Reuters (2017). Samsung Note 7 recall cost estimate US$5.3B; Stericycle Recall Index (2023), mean electronics recall US$10M\u2013100M.',
-      use: 'Waterfall input: avoided recall cost, i.e., +$4.2M (slide 19).' },
+      use: 'Waterfall input: avoided recall cost, i.e., +$4.2M (slide 20).' },
     { n: '14', tag: 'Churn',
       cite: 'Reichheld, F. & Sasser, W. E. (1990). Zero Defections: Quality Comes to Services. Harvard Business Review; Bain & Co. (2001) follow-up.',
-      use: 'Waterfall input: reduced churn, i.e., +$1.8M (slide 19). 5% retention lift \u2192 25\u201395% profit uplift.' },
+      use: 'Waterfall input: reduced churn, i.e., +$1.8M (slide 20). 5% retention lift \u2192 25\u201395% profit uplift.' },
     { n: '15', tag: 'Engineering cost',
       cite: 'Boehm, B. (1981). Software Engineering Economics. Prentice Hall; IBM Systems Sciences Institute, defects cost 6\u2013100\u00d7 more in production.',
-      use: 'Waterfall input: engineering deflection, i.e., +$0.6M (slide 19).' },
+      use: 'Waterfall input: engineering deflection, i.e., +$0.6M (slide 20).' },
     { n: '16', tag: 'ML ops cost',
       cite: 'Sculley, D. et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS; Gartner MLOps cost benchmarks (2023).',
-      use: 'Waterfall input: monitoring overhead, i.e., \u2212$0.3M (slide 19).' },
+      use: 'Waterfall input: monitoring overhead, i.e., \u2212$0.3M (slide 20).' },
   ]
 
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -2843,7 +2941,7 @@ function SlideReferences() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="26" label="References" />
+      <SlideLabel num="27" label="References" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Sources <span className="italic text-ink-100">&amp; methods.</span>
       </h2>
@@ -2888,7 +2986,7 @@ function SlideTeam() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="25" label="Team" />
+      <SlideLabel num="26" label="Team" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Team &amp; <span className="italic text-ink-100">contribution.</span>
       </h2>
@@ -2939,7 +3037,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="24" label="Conclusions" />
+      <SlideLabel num="25" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -3009,27 +3107,28 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 3 && <SlidePipeline />}
             {slide === 4 && <SlideDataset />}
             {slide === 5 && <Slide1 />}
-            {slide === 6 && <SlideABSAEval />}
-            {slide === 7 && <Slide2 />}
-            {slide === 8 && <Slide3 />}
-            {slide === 9 && <SlideLSTMDetect />}
-            {slide === 10 && <SlideCUSUMArch />}
-            {slide === 11 && <Slide4 />}
-            {slide === 12 && <Slide5 />}
-            {slide === 13 && <SlideExplainPrimitives />}
-            {slide === 14 && <Slide6 />}
-            {slide === 15 && <SlideAspectFrequency />}
-            {slide === 16 && <SlideCaseStudy />}
-            {slide === 17 && <SlideBusinessValue />}
-            {slide === 18 && <SlideSavingsWaterfall />}
-            {slide === 19 && <SlideDetectionDelayCost />}
-            {slide === 20 && <SlideDeployment />}
-            {slide === 21 && <SlideProductionML />}
-            {slide === 22 && <SlideLimitations />}
-            {slide === 23 && <SlideConclusions />}
-            {slide === 24 && <SlideTeam />}
-            {slide === 25 && <SlideReferences />}
-            {slide === 26 && <Slide7 onEnter={onDismiss} />}
+            {slide === 6 && <SlideIGAttribution />}
+            {slide === 7 && <SlideABSAEval />}
+            {slide === 8 && <Slide2 />}
+            {slide === 9 && <Slide3 />}
+            {slide === 10 && <SlideLSTMDetect />}
+            {slide === 11 && <SlideCUSUMArch />}
+            {slide === 12 && <Slide4 />}
+            {slide === 13 && <Slide5 />}
+            {slide === 14 && <SlideExplainPrimitives />}
+            {slide === 15 && <Slide6 />}
+            {slide === 16 && <SlideAspectFrequency />}
+            {slide === 17 && <SlideCaseStudy />}
+            {slide === 18 && <SlideBusinessValue />}
+            {slide === 19 && <SlideSavingsWaterfall />}
+            {slide === 20 && <SlideDetectionDelayCost />}
+            {slide === 21 && <SlideDeployment />}
+            {slide === 22 && <SlideProductionML />}
+            {slide === 23 && <SlideLimitations />}
+            {slide === 24 && <SlideConclusions />}
+            {slide === 25 && <SlideTeam />}
+            {slide === 26 && <SlideReferences />}
+            {slide === 27 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
