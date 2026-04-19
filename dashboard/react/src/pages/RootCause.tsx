@@ -9,8 +9,9 @@ import AlertBadge from '../components/AlertBadge'
 import AspectPill, { ASPECT_COLORS } from '../components/AspectPill'
 
 interface AspectEntry { aspect: string; delta: number; direction: string; confidence: string; recon_contrib?: number }
+interface ReconBreakdownEntry { aspect: string; contribution_pct: number }
 interface Quote { text: string; aspect: string; sentiment: number; stars: number; month: string }
-interface DriftEvent { event_month: string; detector: string; top_aspects: AspectEntry[]; agreement: string; quotes: Quote[] }
+interface DriftEvent { event_month: string; detector: string; top_aspects: AspectEntry[]; recon_breakdown?: ReconBreakdownEntry[]; agreement: string; quotes: Quote[] }
 interface ActionItem { aspect: string; severity: number; direction: string; evidence_strength: string }
 interface ProductResult {
   parent_asin: string; product_name: string; n_events: number
@@ -201,22 +202,32 @@ export default function RootCause() {
                   <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50 mb-4">
                     LSTM-AE Error Decomposition
                   </p>
-                  <ResponsiveContainer width="100%" height={240}>
-                    <BarChart
-                      data={event.top_aspects.filter(a => a.recon_contrib != null).map(a => ({ aspect: a.aspect, contribution: a.recon_contrib ?? 0 }))}
-                      layout="vertical" margin={{ left: 8, right: 16 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DF" horizontal={false} />
-                      <XAxis type="number" tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} unit="%" />
-                      <YAxis type="category" dataKey="aspect" tick={{ fontSize: 11, fill: '#3D3D37' }} width={85} axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(v: number) => `${v.toFixed(1)}%`} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
-                      <Bar dataKey="contribution" radius={[0, 4, 4, 0]} barSize={14} animationDuration={800} animationBegin={400} animationEasing="ease-out">
-                        {event.top_aspects.filter(a => a.recon_contrib != null).map((a, i) => (
-                          <Cell key={i} fill={ASPECT_COLORS[a.aspect] ?? '#6B8CA3'} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+                  {(() => {
+                    // Prefer the full recon_breakdown (all aspects with non-zero LSTM-AE
+                    // reconstruction error, sorted desc). Fall back to filtering top_aspects
+                    // for older data bundles that predate recon_breakdown.
+                    const reconData =
+                      event.recon_breakdown && event.recon_breakdown.length > 0
+                        ? event.recon_breakdown.map(r => ({ aspect: r.aspect, contribution: r.contribution_pct }))
+                        : event.top_aspects
+                            .filter(a => a.recon_contrib != null)
+                            .map(a => ({ aspect: a.aspect, contribution: a.recon_contrib ?? 0 }))
+                    return (
+                      <ResponsiveContainer width="100%" height={240}>
+                        <BarChart data={reconData} layout="vertical" margin={{ left: 8, right: 16 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DF" horizontal={false} />
+                          <XAxis type="number" tick={{ fontSize: 10, fill: '#6B6B63', fontFamily: 'JetBrains Mono' }} unit="%" />
+                          <YAxis type="category" dataKey="aspect" tick={{ fontSize: 11, fill: '#3D3D37' }} width={85} axisLine={false} tickLine={false} />
+                          <Tooltip formatter={(v: number) => `${v.toFixed(1)}%`} contentStyle={{ backgroundColor: '#FDFCFA', border: '1px solid #E8E5DF', borderRadius: 8, fontSize: 12 }} />
+                          <Bar dataKey="contribution" radius={[0, 4, 4, 0]} barSize={14} animationDuration={800} animationBegin={400} animationEasing="ease-out">
+                            {reconData.map((d, i) => (
+                              <Cell key={i} fill={ASPECT_COLORS[d.aspect] ?? '#6B8CA3'} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )
+                  })()}
                   <div className="mt-2 text-[10px] text-ink-50">
                     Agreement: <span className={
                       event.agreement === 'strong' ? 'text-signal-teal font-medium' :

@@ -69,18 +69,40 @@
               "month": "2020-07"
             },
             {
-              "text": "Great for the price ! A steal. Almost like new! It had a couple light scratches in the back and a bit deeper one on the bottom side (not the screen but on the gold/black part) it isn\u2019t anything to be upset about since it\u2019ll be covered by a case and isn\u2019t that visible unless you look for it. The phone heats up a little bit sometimes but I\u2019ve noticed it\u2019s when I\u2019m holding my phone more by the...",
+              "text": "Great for the price ! A steal. Almost like new! It had a couple light scratches in the back and a bit deeper one on the bottom side (not the screen but on the gold/black part) it isn’t anything to be upset about since it’ll be covered by a case and isn’t that visible unless you look for it. The phone heats up a little bit sometimes but I’ve noticed it’s when I’m holding my phone more by the...",
               "aspect": "software",
               "sentiment": -0.23561188578605652,
               "stars": 5,
               "month": "2020-05"
             },
             {
-              "text": "It\u2019s ok. The battery life really sucks On the phone. Miss my android.",
+              "text": "It’s ok. The battery life really sucks On the phone. Miss my android.",
               "aspect": "software",
               "sentiment": -0.9852416976355016,
               "stars": 4,
               "month": "2020-05"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 29.430687
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 5.336072
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.087194
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.065138
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 0.03949
             }
           ]
         },
@@ -141,32 +163,54 @@
               "month": "2020-10"
             },
             {
-              "text": "Great phone! As for the charger?.... Phone arrived in great shape, battery seems to hold a charge very well. I did have a problem with the supplied aftermarket charging cable, as the phone would give the \u201caccessory not supported\u201d notification. When I swapped to another charge cable the problem stopped and the battery was able to fully charge. Although mine did not arrive in the original...",
+              "text": "Great phone! As for the charger?.... Phone arrived in great shape, battery seems to hold a charge very well. I did have a problem with the supplied aftermarket charging cable, as the phone would give the “accessory not supported” notification. When I swapped to another charge cable the problem stopped and the battery was able to fully charge. Although mine did not arrive in the original...",
               "aspect": "build",
               "sentiment": 0.3423036290332675,
               "stars": 4,
               "month": "2020-09"
             },
             {
-              "text": "Good Phone. Came like brand new, with no back scratches and a glass screen protector already applied also has 100% Maximum battery capacity. It\u2019s only about 100 dollars cheaper than on apple's online store and does not include the Apple iphone box, earbuds or charger.",
+              "text": "Good Phone. Came like brand new, with no back scratches and a glass screen protector already applied also has 100% Maximum battery capacity. It’s only about 100 dollars cheaper than on apple's online store and does not include the Apple iphone box, earbuds or charger.",
               "aspect": "build",
               "sentiment": 0.9259042012854479,
               "stars": 5,
               "month": "2020-09"
             },
             {
-              "text": "Surprised in a good way!!. Love it. Didn\u2019t come with generic charger or box but it charges perfectly looks brand new and it was unlocked as well. I have t mobile and no problems. Very satisfied and well worth the price... can\u2019t beat it. Also came 2 days early!!",
+              "text": "Surprised in a good way!!. Love it. Didn’t come with generic charger or box but it charges perfectly looks brand new and it was unlocked as well. I have t mobile and no problems. Very satisfied and well worth the price... can’t beat it. Also came 2 days early!!",
               "aspect": "charging",
               "sentiment": 0.4312620609998703,
               "stars": 5,
               "month": "2020-09"
             },
             {
-              "text": "MUST BUY!. [[VIDEOID:3a5449a70b4ee84086c7c453623fef8c]] I always buy used phones but the last phone I bought battery was messed up (it\u2019s was a iPhone 6s) and desperately needed a new phone I came across this phone on here and was Skeptical because not a lot of people left reviews but the reviews that were left were good there was only two bad reviews so I decided to buy it I bought This phone in...",
+              "text": "MUST BUY!. [[VIDEOID:3a5449a70b4ee84086c7c453623fef8c]] I always buy used phones but the last phone I bought battery was messed up (it’s was a iPhone 6s) and desperately needed a new phone I came across this phone on here and was Skeptical because not a lot of people left reviews but the reviews that were left were good there was only two bad reviews so I decided to buy it I bought This phone in...",
               "aspect": "charging",
               "sentiment": 0.9882326254155487,
               "stars": 5,
               "month": "2020-08"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "build",
+              "contribution_pct": 23.201359
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 3.526235
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 3.235812
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 1.64377
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 1.205855
             }
           ]
         },
@@ -227,14 +271,14 @@
               "month": "2020-11"
             },
             {
-              "text": "I love this phone \ud83d\ude0d. I love it so much!! Definitely an upgrade for sure i had the iPhone 8 previously ! It was about $100 cheaper than the apple website!! A few people mentioned in there reviews that they received a screen protector with there phone but i did not, it did come with a charger, the block for it!! I am very satisfied I didn\u2019t have to call my phone company either to have the phones/...",
+              "text": "I love this phone 😍. I love it so much!! Definitely an upgrade for sure i had the iPhone 8 previously ! It was about $100 cheaper than the apple website!! A few people mentioned in there reviews that they received a screen protector with there phone but i did not, it did come with a charger, the block for it!! I am very satisfied I didn’t have to call my phone company either to have the phones/...",
               "aspect": "charging",
               "sentiment": 0.042220268631353974,
               "stars": 5,
               "month": "2021-01"
             },
             {
-              "text": "Destined for e-waste after only a year. I got an iPhone 11 a year ago. Over the course of that year, it\u2019s had countless issues. The display is discolored, the back is cracked, wireless charging isn\u2019t functional, the flashlight doesn\u2019t work, the battery dies at 70%, and the Face ID is tedious, and doesn\u2019t work at times. TLDR: Avoid the iPhone 11.",
+              "text": "Destined for e-waste after only a year. I got an iPhone 11 a year ago. Over the course of that year, it’s had countless issues. The display is discolored, the back is cracked, wireless charging isn’t functional, the flashlight doesn’t work, the battery dies at 70%, and the Face ID is tedious, and doesn’t work at times. TLDR: Avoid the iPhone 11.",
               "aspect": "charging",
               "sentiment": -0.9934415474417619,
               "stars": 1,
@@ -248,11 +292,33 @@
               "month": "2021-01"
             },
             {
-              "text": "Amazing. iPhone 11 black very good camera is amazing sound quality good thickness is amazing i\u2019ve had it for a year and a half it is amazing thank you",
+              "text": "Amazing. iPhone 11 black very good camera is amazing sound quality good thickness is amazing i’ve had it for a year and a half it is amazing thank you",
               "aspect": "camera",
               "sentiment": 0.998516584164463,
               "stars": 5,
               "month": "2020-12"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 10.44653
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 7.098947
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 3.698681
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 2.729312
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -320,7 +386,7 @@
               "month": "2021-02"
             },
             {
-              "text": "Some won\u2019t get 5G. Doesn\u2019t get 5G say not compatible",
+              "text": "Some won’t get 5G. Doesn’t get 5G say not compatible",
               "aspect": "connectivity",
               "sentiment": -0.17687354981899261,
               "stars": 3,
@@ -334,11 +400,33 @@
               "month": "2021-01"
             },
             {
-              "text": "Poor condition of the device. The phones condition was disappointing, the earpiece volume is too low I have to put the phone on loudspeaker, visible signs of screen replacement it generally doesn\u2019t feel like a new phone to me.",
+              "text": "Poor condition of the device. The phones condition was disappointing, the earpiece volume is too low I have to put the phone on loudspeaker, visible signs of screen replacement it generally doesn’t feel like a new phone to me.",
               "aspect": "audio",
               "sentiment": -0.9934311814140528,
               "stars": 2,
               "month": "2021-02"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "build",
+              "contribution_pct": 48.476597
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 4.509611
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 2.159549
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.921044
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.089414
             }
           ]
         },
@@ -406,7 +494,7 @@
               "month": "2021-12"
             },
             {
-              "text": "Great Phone. I\u2019ve had my phone for a couple months now and it works great. I\u2019ve had no issues. It\u2019s fast and the battery life is great.",
+              "text": "Great Phone. I’ve had my phone for a couple months now and it works great. I’ve had no issues. It’s fast and the battery life is great.",
               "aspect": "performance",
               "sentiment": 0.998061127087567,
               "stars": 5,
@@ -425,6 +513,28 @@
               "sentiment": 0.9987092210794799,
               "stars": 4,
               "month": "2022-01"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 30.861744
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 14.820748
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 13.423059
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.861952
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 0.169146
             }
           ]
         },
@@ -471,14 +581,14 @@
           "agreement": "strong",
           "quotes": [
             {
-              "text": "The speaker doesn\u2019t work. Refurbished, my a$$. This phone is broken. The volume doesn\u2019t work. Only on Bluetooth.",
+              "text": "The speaker doesn’t work. Refurbished, my a$$. This phone is broken. The volume doesn’t work. Only on Bluetooth.",
               "aspect": "audio",
               "sentiment": -0.9820085535757244,
               "stars": 1,
               "month": "2022-04"
             },
             {
-              "text": "Not a scam. I really expected it to feel used but feels new, camera works, Face ID works, speaker work it\u2019s amazing. Even though it doesn\u2019t come with the original box and charger the phone is really. It\u2019s worth the wait.",
+              "text": "Not a scam. I really expected it to feel used but feels new, camera works, Face ID works, speaker work it’s amazing. Even though it doesn’t come with the original box and charger the phone is really. It’s worth the wait.",
               "aspect": "audio",
               "sentiment": 0.9978207078529522,
               "stars": 4,
@@ -504,6 +614,28 @@
               "sentiment": 0.6053339036880061,
               "stars": 5,
               "month": "2022-02"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "camera",
+              "contribution_pct": 31.162903
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 26.711151
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 15.630627
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 8.271914
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 2.69523
             }
           ]
         },
@@ -591,6 +723,28 @@
               "stars": 5,
               "month": "2022-07"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 25.708672
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 16.975088
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 4.587351
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.596461
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
+            }
           ]
         },
         {
@@ -636,21 +790,21 @@
           "agreement": "none",
           "quotes": [
             {
-              "text": "Don\u2019t do it.. They sent me 2 phones neither of them worked. One had a charging port that was faulty the second one they sent had a bad signal reader. 90 warranty expired now they are telling me to pay for it to be repaired. Last time I buy Refurbished phone from this seller. They both were supposed to be excellent condition too.",
+              "text": "Don’t do it.. They sent me 2 phones neither of them worked. One had a charging port that was faulty the second one they sent had a bad signal reader. 90 warranty expired now they are telling me to pay for it to be repaired. Last time I buy Refurbished phone from this seller. They both were supposed to be excellent condition too.",
               "aspect": "connectivity",
               "sentiment": -0.9915426654042676,
               "stars": 1,
               "month": "2023-05"
             },
             {
-              "text": "Great phone but needs a sturdy case. I upgraded from the 8 plus which is bigger than the 11. It took a little bit to get used to the smaller size but it\u2019s all good now. I love the green color! It\u2019s a great phone for the price as I\u2019m not going to spend $500-$1000 for a phone. The face recognition works great (does not work when wearing sunglasses) but I do miss the ease of opening my phone with my...",
+              "text": "Great phone but needs a sturdy case. I upgraded from the 8 plus which is bigger than the 11. It took a little bit to get used to the smaller size but it’s all good now. I love the green color! It’s a great phone for the price as I’m not going to spend $500-$1000 for a phone. The face recognition works great (does not work when wearing sunglasses) but I do miss the ease of opening my phone with my...",
               "aspect": "build",
               "sentiment": -0.9717075400985777,
               "stars": 4,
               "month": "2023-04"
             },
             {
-              "text": "Significantly visible deep scratches on the screen.. My iPhone came with multiple significantly deep scratches on the screen. Top, center and bottom right side. They are clearly seen even more than 12 inches away. There are few scratches around camera rings and on the sides of the phone. Description said that it\u2019s a good condition (was the best condition option to choose from) and scratches will...",
+              "text": "Significantly visible deep scratches on the screen.. My iPhone came with multiple significantly deep scratches on the screen. Top, center and bottom right side. They are clearly seen even more than 12 inches away. There are few scratches around camera rings and on the sides of the phone. Description said that it’s a good condition (was the best condition option to choose from) and scratches will...",
               "aspect": "build",
               "sentiment": -0.9761320669203997,
               "stars": 3,
@@ -669,6 +823,28 @@
               "sentiment": 0.9976505085942335,
               "stars": 5,
               "month": "2023-05"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "build",
+              "contribution_pct": 8.494459
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 4.683857
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 0.572398
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 0.059316
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -729,14 +905,14 @@
               "month": "2023-08"
             },
             {
-              "text": "great looks, awful audio.. phone looks brand new but the audio is terrible. it sounds muffled and it only comes out the right side. the battery health is at 85% too. good for a renewed phone, just thought it be better since it said \u201cexcellent condition\u201d.",
+              "text": "great looks, awful audio.. phone looks brand new but the audio is terrible. it sounds muffled and it only comes out the right side. the battery health is at 85% too. good for a renewed phone, just thought it be better since it said “excellent condition”.",
               "aspect": "audio",
               "sentiment": -0.928856085985899,
               "stars": 3,
               "month": "2023-08"
             },
             {
-              "text": "good but not reliable. dropped it from less than a foot high and the screen got lines (inner phone not screen) so i have to get it fixed \u2014 the phone functions normally, the battery health came at 85%",
+              "text": "good but not reliable. dropped it from less than a foot high and the screen got lines (inner phone not screen) so i have to get it fixed — the phone functions normally, the battery health came at 85%",
               "aspect": "battery",
               "sentiment": -0.043466657400131226,
               "stars": 3,
@@ -748,6 +924,28 @@
               "sentiment": 0.9967276260722429,
               "stars": 4,
               "month": "2023-08"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "display",
+              "contribution_pct": 47.176567
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 20.215637
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 2.518242
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 1.985585
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -808,32 +1006,54 @@
               "month": "2020-10"
             },
             {
-              "text": "Great phone! As for the charger?.... Phone arrived in great shape, battery seems to hold a charge very well. I did have a problem with the supplied aftermarket charging cable, as the phone would give the \u201caccessory not supported\u201d notification. When I swapped to another charge cable the problem stopped and the battery was able to fully charge. Although mine did not arrive in the original...",
+              "text": "Great phone! As for the charger?.... Phone arrived in great shape, battery seems to hold a charge very well. I did have a problem with the supplied aftermarket charging cable, as the phone would give the “accessory not supported” notification. When I swapped to another charge cable the problem stopped and the battery was able to fully charge. Although mine did not arrive in the original...",
               "aspect": "build",
               "sentiment": 0.3423036290332675,
               "stars": 4,
               "month": "2020-09"
             },
             {
-              "text": "Good Phone. Came like brand new, with no back scratches and a glass screen protector already applied also has 100% Maximum battery capacity. It\u2019s only about 100 dollars cheaper than on apple's online store and does not include the Apple iphone box, earbuds or charger.",
+              "text": "Good Phone. Came like brand new, with no back scratches and a glass screen protector already applied also has 100% Maximum battery capacity. It’s only about 100 dollars cheaper than on apple's online store and does not include the Apple iphone box, earbuds or charger.",
               "aspect": "build",
               "sentiment": 0.9259042012854479,
               "stars": 5,
               "month": "2020-09"
             },
             {
-              "text": "Surprised in a good way!!. Love it. Didn\u2019t come with generic charger or box but it charges perfectly looks brand new and it was unlocked as well. I have t mobile and no problems. Very satisfied and well worth the price... can\u2019t beat it. Also came 2 days early!!",
+              "text": "Surprised in a good way!!. Love it. Didn’t come with generic charger or box but it charges perfectly looks brand new and it was unlocked as well. I have t mobile and no problems. Very satisfied and well worth the price... can’t beat it. Also came 2 days early!!",
               "aspect": "charging",
               "sentiment": 0.4312620609998703,
               "stars": 5,
               "month": "2020-09"
             },
             {
-              "text": "MUST BUY!. [[VIDEOID:3a5449a70b4ee84086c7c453623fef8c]] I always buy used phones but the last phone I bought battery was messed up (it\u2019s was a iPhone 6s) and desperately needed a new phone I came across this phone on here and was Skeptical because not a lot of people left reviews but the reviews that were left were good there was only two bad reviews so I decided to buy it I bought This phone in...",
+              "text": "MUST BUY!. [[VIDEOID:3a5449a70b4ee84086c7c453623fef8c]] I always buy used phones but the last phone I bought battery was messed up (it’s was a iPhone 6s) and desperately needed a new phone I came across this phone on here and was Skeptical because not a lot of people left reviews but the reviews that were left were good there was only two bad reviews so I decided to buy it I bought This phone in...",
               "aspect": "charging",
               "sentiment": 0.9882326254155487,
               "stars": 5,
               "month": "2020-08"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "build",
+              "contribution_pct": 23.201359
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 3.526235
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 3.235812
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 1.64377
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 1.205855
             }
           ]
         },
@@ -894,14 +1114,14 @@
               "month": "2020-11"
             },
             {
-              "text": "I love this phone \ud83d\ude0d. I love it so much!! Definitely an upgrade for sure i had the iPhone 8 previously ! It was about $100 cheaper than the apple website!! A few people mentioned in there reviews that they received a screen protector with there phone but i did not, it did come with a charger, the block for it!! I am very satisfied I didn\u2019t have to call my phone company either to have the phones/...",
+              "text": "I love this phone 😍. I love it so much!! Definitely an upgrade for sure i had the iPhone 8 previously ! It was about $100 cheaper than the apple website!! A few people mentioned in there reviews that they received a screen protector with there phone but i did not, it did come with a charger, the block for it!! I am very satisfied I didn’t have to call my phone company either to have the phones/...",
               "aspect": "charging",
               "sentiment": 0.042220268631353974,
               "stars": 5,
               "month": "2021-01"
             },
             {
-              "text": "Destined for e-waste after only a year. I got an iPhone 11 a year ago. Over the course of that year, it\u2019s had countless issues. The display is discolored, the back is cracked, wireless charging isn\u2019t functional, the flashlight doesn\u2019t work, the battery dies at 70%, and the Face ID is tedious, and doesn\u2019t work at times. TLDR: Avoid the iPhone 11.",
+              "text": "Destined for e-waste after only a year. I got an iPhone 11 a year ago. Over the course of that year, it’s had countless issues. The display is discolored, the back is cracked, wireless charging isn’t functional, the flashlight doesn’t work, the battery dies at 70%, and the Face ID is tedious, and doesn’t work at times. TLDR: Avoid the iPhone 11.",
               "aspect": "charging",
               "sentiment": -0.9934415474417619,
               "stars": 1,
@@ -915,11 +1135,33 @@
               "month": "2021-01"
             },
             {
-              "text": "Amazing. iPhone 11 black very good camera is amazing sound quality good thickness is amazing i\u2019ve had it for a year and a half it is amazing thank you",
+              "text": "Amazing. iPhone 11 black very good camera is amazing sound quality good thickness is amazing i’ve had it for a year and a half it is amazing thank you",
               "aspect": "camera",
               "sentiment": 0.998516584164463,
               "stars": 5,
               "month": "2020-12"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 10.44653
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 7.098947
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 3.698681
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 2.729312
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -966,7 +1208,7 @@
           "agreement": "partial",
           "quotes": [
             {
-              "text": "Bad product. I bought this phone and ever since, it keeps telling me can\u2019t find sim, I\u2019ve been using WiFi all thru. Will not buy from this company again.",
+              "text": "Bad product. I bought this phone and ever since, it keeps telling me can’t find sim, I’ve been using WiFi all thru. Will not buy from this company again.",
               "aspect": "connectivity",
               "sentiment": -0.4292898145504296,
               "stars": 1,
@@ -980,14 +1222,14 @@
               "month": "2021-06"
             },
             {
-              "text": "Poor condition. Speaker phone didn\u2019t work then two weeks later ear speaker failed as well. Only way I can use my phone is through my AirPods.",
+              "text": "Poor condition. Speaker phone didn’t work then two weeks later ear speaker failed as well. Only way I can use my phone is through my AirPods.",
               "aspect": "audio",
               "sentiment": -0.9631238449364901,
               "stars": 1,
               "month": "2021-05"
             },
             {
-              "text": "GREAT BUY! Fantastic Price! AWESOME. After a three year hiatus of wanting another phone from the iPhone 6plus which by the way was a replacement from my 8plus at the time \u2026 yea I know you all like what the \u2026 lol yes times was hard lol came across this phone read the reviews and since I\u2019ve purchased online in the past I\u2019m like why not shipping was like less then 48 hrs! Phone arrived without...",
+              "text": "GREAT BUY! Fantastic Price! AWESOME. After a three year hiatus of wanting another phone from the iPhone 6plus which by the way was a replacement from my 8plus at the time … yea I know you all like what the … lol yes times was hard lol came across this phone read the reviews and since I’ve purchased online in the past I’m like why not shipping was like less then 48 hrs! Phone arrived without...",
               "aspect": "audio",
               "sentiment": 0.9922442892566323,
               "stars": 5,
@@ -1006,6 +1248,28 @@
               "sentiment": -0.9921769835054874,
               "stars": 3,
               "month": "2021-05"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 17.686699
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 9.107928
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 7.277972
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 2.795926
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -1052,7 +1316,7 @@
           "agreement": "strong",
           "quotes": [
             {
-              "text": "Left speaker doesn\u2019t work. Very disappointed should have spent $100 more and bought from apple. My left speaker doesn\u2019t work at all.",
+              "text": "Left speaker doesn’t work. Very disappointed should have spent $100 more and bought from apple. My left speaker doesn’t work at all.",
               "aspect": "audio",
               "sentiment": -0.9857108967844397,
               "stars": 1,
@@ -1066,7 +1330,7 @@
               "month": "2021-08"
             },
             {
-              "text": "Battery life at 97%. Only one minor scuff on the glass near rear camera. Very pleased!. Everything is perfect I\u2019m very pleased with my purchase.",
+              "text": "Battery life at 97%. Only one minor scuff on the glass near rear camera. Very pleased!. Everything is perfect I’m very pleased with my purchase.",
               "aspect": "build",
               "sentiment": 0.339877113699913,
               "stars": 5,
@@ -1092,6 +1356,28 @@
               "sentiment": -0.9896060533355922,
               "stars": 3,
               "month": "2021-09"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 57.497894
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 11.072155
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 3.85946
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.289924
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.062985
             }
           ]
         },
@@ -1171,6 +1457,28 @@
               "sentiment": 0.08427893463522196,
               "stars": 5,
               "month": "2022-10"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "camera",
+              "contribution_pct": 9.197372
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 1.695571
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 1.565503
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.084241
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.004842
             }
           ]
         },
@@ -1257,6 +1565,28 @@
               "sentiment": -0.9890977921895683,
               "stars": 1,
               "month": "2020-11"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 53.519386
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 22.915205
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 1.844649
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.028735
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         }
@@ -1968,7 +2298,7 @@
               "month": "2019-06"
             },
             {
-              "text": "Great. Fantastic camera! Terrific pictures I can take with this! I have had no problems buying from the seller any of the phones I\u2019ve purchased from them. I even returned one that was not compatible and got a complete refund",
+              "text": "Great. Fantastic camera! Terrific pictures I can take with this! I have had no problems buying from the seller any of the phones I’ve purchased from them. I even returned one that was not compatible and got a complete refund",
               "aspect": "camera",
               "sentiment": 0.9986021894728765,
               "stars": 5,
@@ -1987,6 +2317,28 @@
               "sentiment": -0.9885630139615387,
               "stars": 1,
               "month": "2019-07"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "build",
+              "contribution_pct": 49.116219
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 3.806242
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 3.366026
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.101201
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 0.099595
             }
           ]
         },
@@ -2040,7 +2392,7 @@
               "month": "2019-11"
             },
             {
-              "text": "Don\u2019t like the camera. Not happy with iPhone 8. I should of ordered the 8 plus.",
+              "text": "Don’t like the camera. Not happy with iPhone 8. I should of ordered the 8 plus.",
               "aspect": "camera",
               "sentiment": -0.9876367000397295,
               "stars": 1,
@@ -2061,7 +2413,7 @@
               "month": "2019-09"
             },
             {
-              "text": "Great value for like new phone. Nothing about this phone seems used. Extremely pleased with the appearance, quality and price. This \u2018used\u2019 phone had 4x the memory at a much lower price than the Apple Store store. Be smart and save your money. The phone came with an Apple charger and cube. Did not include the headphones but NBD.",
+              "text": "Great value for like new phone. Nothing about this phone seems used. Extremely pleased with the appearance, quality and price. This ‘used’ phone had 4x the memory at a much lower price than the Apple Store store. Be smart and save your money. The phone came with an Apple charger and cube. Did not include the headphones but NBD.",
               "aspect": "performance",
               "sentiment": 0.883881381014362,
               "stars": 5,
@@ -2073,6 +2425,28 @@
               "sentiment": -0.9907727397512645,
               "stars": 4,
               "month": "2019-11"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "battery",
+              "contribution_pct": 11.357013
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 4.437441
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 2.115395
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.962714
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.903749
             }
           ]
         },
@@ -2154,11 +2528,33 @@
               "month": "2022-07"
             },
             {
-              "text": "Poor quality and not a true refurbished.. The phone battery performance is not optimAl. I accidentally dropped the phone and the front screen damaged, so I took it to a repair center for screen replacement and that\u2019s when we noticed there were several screws inside the phone are missing. The phone is not useless.",
+              "text": "Poor quality and not a true refurbished.. The phone battery performance is not optimAl. I accidentally dropped the phone and the front screen damaged, so I took it to a repair center for screen replacement and that’s when we noticed there were several screws inside the phone are missing. The phone is not useless.",
               "aspect": "performance",
               "sentiment": -0.9899319175165147,
               "stars": 3,
               "month": "2022-08"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 38.207748
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 28.897699
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 2.609892
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 2.484162
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.069805
             }
           ]
         },
@@ -2219,7 +2615,7 @@
               "month": "2023-02"
             },
             {
-              "text": "Umm, initial thought\u2026\u2026wow!. Just came in the mail. Going to be for my son and daughter. Appears to be working on WiFi with no initial indications of blemishes. Cord and plug are not Apple, but are working. I will update review once I install SIMs.",
+              "text": "Umm, initial thought……wow!. Just came in the mail. Going to be for my son and daughter. Appears to be working on WiFi with no initial indications of blemishes. Cord and plug are not Apple, but are working. I will update review once I install SIMs.",
               "aspect": "connectivity",
               "sentiment": 0.24620802234858274,
               "stars": 5,
@@ -2245,6 +2641,28 @@
               "sentiment": 0.9649892651941627,
               "stars": 1,
               "month": "2023-02"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 10.24668
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 6.295103
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 4.318017
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 3.825386
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.496883
             }
           ]
         },
@@ -2326,11 +2744,33 @@
               "month": "2023-04"
             },
             {
-              "text": "It works like a charm. It works great good battery life and it came with a charger, SIM card eject tool, oh yeah also came with a screen protector almost forgot lol. It\u2019s a great phone though and worth buying",
+              "text": "It works like a charm. It works great good battery life and it came with a charger, SIM card eject tool, oh yeah also came with a screen protector almost forgot lol. It’s a great phone though and worth buying",
               "aspect": "charging",
               "sentiment": 0.7620443364139646,
               "stars": 5,
               "month": "2023-06"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 20.905382
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 16.268854
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 6.621284
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 2.458764
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 2.308769
             }
           ]
         },
@@ -2384,7 +2824,7 @@
               "month": "2021-12"
             },
             {
-              "text": "Worth buying refurbished. I bought this iPhone in March of 2020. I had always been an iPhone user before, but decided to try a google pixel\u2026 I hated the android phone. I didn\u2019t want to break the bank on a brand new phone which at the time was the iPhone 11. I purchased the 8 because it was very reasonably priced, and I just wanted an iPhone again badly. I didn\u2019t know what to expect from a...",
+              "text": "Worth buying refurbished. I bought this iPhone in March of 2020. I had always been an iPhone user before, but decided to try a google pixel… I hated the android phone. I didn’t want to break the bank on a brand new phone which at the time was the iPhone 11. I purchased the 8 because it was very reasonably priced, and I just wanted an iPhone again badly. I didn’t know what to expect from a...",
               "aspect": "software",
               "sentiment": -0.9875735775567591,
               "stars": 5,
@@ -2405,7 +2845,7 @@
               "month": "2021-12"
             },
             {
-              "text": "Good 2nd Time Experience With 3rd Party Seller - Renewed iPhone 8, 256GB, Silver. Review - Apple iPhone 8, US Version, 256GB, Silver - Unlocked (Renewed) - Good Experience with Second Time Purchasing from Chosen 3rd Party Seller - Two years ago I purchased a used (\u201crenewed\u201d) iPhone from the same 3rd Party seller that provided this 256GB iPhone 8, with just as good an experience. In my experience,...",
+              "text": "Good 2nd Time Experience With 3rd Party Seller - Renewed iPhone 8, 256GB, Silver. Review - Apple iPhone 8, US Version, 256GB, Silver - Unlocked (Renewed) - Good Experience with Second Time Purchasing from Chosen 3rd Party Seller - Two years ago I purchased a used (“renewed”) iPhone from the same 3rd Party seller that provided this 256GB iPhone 8, with just as good an experience. In my experience,...",
               "aspect": "build",
               "sentiment": 0.4258524945471436,
               "stars": 5,
@@ -2417,6 +2857,28 @@
               "sentiment": -0.8563656713813543,
               "stars": 2,
               "month": "2021-12"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 34.482887
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 16.038771
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 4.436106
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.120937
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -2477,14 +2939,14 @@
               "month": "2022-08"
             },
             {
-              "text": "Good product. Good price.. Don\u2019t need a lot of bells and whistles but wanted more memory than I had on my IPhone 5. Got what a wanted for a good price.",
+              "text": "Good product. Good price.. Don’t need a lot of bells and whistles but wanted more memory than I had on my IPhone 5. Got what a wanted for a good price.",
               "aspect": "performance",
               "sentiment": 0.1282559442333877,
               "stars": 5,
               "month": "2022-10"
             },
             {
-              "text": "Poor quality and not a true refurbished.. The phone battery performance is not optimAl. I accidentally dropped the phone and the front screen damaged, so I took it to a repair center for screen replacement and that\u2019s when we noticed there were several screws inside the phone are missing. The phone is not useless.",
+              "text": "Poor quality and not a true refurbished.. The phone battery performance is not optimAl. I accidentally dropped the phone and the front screen damaged, so I took it to a repair center for screen replacement and that’s when we noticed there were several screws inside the phone are missing. The phone is not useless.",
               "aspect": "performance",
               "sentiment": -0.9899319175165147,
               "stars": 3,
@@ -2496,6 +2958,28 @@
               "sentiment": 0.9982633542094845,
               "stars": 5,
               "month": "2022-09"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "camera",
+              "contribution_pct": 81.095863
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 9.941736
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 5.548138
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 2.395142
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.820782
             }
           ]
         },
@@ -2542,7 +3026,7 @@
           "agreement": "partial",
           "quotes": [
             {
-              "text": "Sort of happy w it.. Worked okay for a few months then slowed down so much it almost had been thrown across the room. Most apps can\u2019t run because the processor I\u2019m guessing. It will try it but then close the app. Sometimes goes to a frozen screen and can\u2019t do anything until you do a hard reset. This was my first refurbished phone and not impressed. Even on 5g Wi-Fi it\u2019s slow. I know it\u2019s this...",
+              "text": "Sort of happy w it.. Worked okay for a few months then slowed down so much it almost had been thrown across the room. Most apps can’t run because the processor I’m guessing. It will try it but then close the app. Sometimes goes to a frozen screen and can’t do anything until you do a hard reset. This was my first refurbished phone and not impressed. Even on 5g Wi-Fi it’s slow. I know it’s this...",
               "aspect": "connectivity",
               "sentiment": -0.9797757691703737,
               "stars": 3,
@@ -2568,6 +3052,28 @@
               "sentiment": 0.998077674099477,
               "stars": 3,
               "month": "2023-04"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "display",
+              "contribution_pct": 28.768454
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 16.35689
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 6.505672
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 2.704671
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 0.020026
             }
           ]
         }
@@ -3531,6 +4037,28 @@
               "stars": 1,
               "month": "2021-10"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "camera",
+              "contribution_pct": 53.827477
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 26.852545
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 2.286257
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.170191
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
+            }
           ]
         },
         {
@@ -3617,6 +4145,28 @@
               "stars": 4,
               "month": "2020-06"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "software",
+              "contribution_pct": 41.4804
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 15.751211
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 7.777257
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 5.084261
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.427667
+            }
           ]
         },
         {
@@ -3676,7 +4226,7 @@
               "month": "2021-06"
             },
             {
-              "text": "Small. Small. Details say 5.8 or 5.9 inches, but it\u2019s barely 5.5 inches. We were trying to get something my mother in law could easily see. I don\u2019t know about this. Will update when she activates it.",
+              "text": "Small. Small. Details say 5.8 or 5.9 inches, but it’s barely 5.5 inches. We were trying to get something my mother in law could easily see. I don’t know about this. Will update when she activates it.",
               "aspect": "software",
               "sentiment": 0.17235284997150302,
               "stars": 3,
@@ -3702,6 +4252,28 @@
               "sentiment": -0.9875891227275133,
               "stars": 3,
               "month": "2021-08"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 15.012916
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 14.454497
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 6.87725
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 0.213494
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -3789,6 +4361,28 @@
               "stars": 3,
               "month": "2022-09"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 42.775089
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 31.951227
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 9.71611
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 6.685156
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.474811
+            }
           ]
         },
         {
@@ -3874,6 +4468,28 @@
               "sentiment": -0.057426873594522476,
               "stars": 2,
               "month": "2023-06"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "display",
+              "contribution_pct": 83.48539
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 9.52698
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.0
             }
           ]
         }
@@ -4627,6 +5243,28 @@
               "stars": 5,
               "month": "2020-01"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "software",
+              "contribution_pct": 44.026966
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 2.016174
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 1.143776
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 0.424536
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
+            }
           ]
         },
         {
@@ -4698,6 +5336,28 @@
               "sentiment": 0.9688204790581949,
               "stars": 5,
               "month": "2021-09"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "battery",
+              "contribution_pct": 83.245895
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 16.744167
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 0.004013
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 0.0
             }
           ]
         }
@@ -5337,6 +5997,28 @@
               "stars": 4,
               "month": "2019-07"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 53.919022
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 15.849066
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 11.662104
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 10.322765
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.8299
+            }
           ]
         },
         {
@@ -5415,6 +6097,28 @@
               "sentiment": -0.9895996500272304,
               "stars": 3,
               "month": "2019-10"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 24.542009
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 18.20265
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 17.987385
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 12.812418
+            },
+            {
+              "aspect": "performance",
+              "contribution_pct": 1.877112
             }
           ]
         },
@@ -5502,6 +6206,28 @@
               "stars": 5,
               "month": "2019-12"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 33.759789
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 10.686113
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 7.914439
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 4.316164
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 2.196994
+            }
           ]
         },
         {
@@ -5588,6 +6314,28 @@
               "stars": 1,
               "month": "2020-10"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 41.698025
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 22.492908
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 11.777412
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 10.306029
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 3.023444
+            }
           ]
         },
         {
@@ -5659,6 +6407,28 @@
               "sentiment": 0.9976324408198707,
               "stars": 5,
               "month": "2021-02"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "software",
+              "contribution_pct": 22.604437
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 14.511524
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 2.933317
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 1.141772
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -5746,6 +6516,28 @@
               "stars": 5,
               "month": "2021-03"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "performance",
+              "contribution_pct": 46.831665
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 8.831887
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 3.407876
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.862688
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.454484
+            }
           ]
         },
         {
@@ -5825,6 +6617,28 @@
               "stars": 5,
               "month": "2022-04"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "battery",
+              "contribution_pct": 98.728729
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 1.271275
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 0.0
+            }
           ]
         },
         {
@@ -5896,6 +6710,28 @@
               "sentiment": -0.9884841899620369,
               "stars": 2,
               "month": "2023-01"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 100.0
+            },
+            {
+              "aspect": "camera",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 0.0
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 0.0
             }
           ]
         },
@@ -5983,6 +6819,28 @@
               "stars": 5,
               "month": "2019-11"
             }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "audio",
+              "contribution_pct": 45.765434
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 29.250992
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 3.420529
+            },
+            {
+              "aspect": "battery",
+              "contribution_pct": 2.555872
+            },
+            {
+              "aspect": "build",
+              "contribution_pct": 0.400069
+            }
           ]
         },
         {
@@ -6035,7 +6893,7 @@
               "month": "2020-03"
             },
             {
-              "text": "Non working phone and improper refund.. Could not update. I could not update apps transferred to phone or download any. Really couldn\u2019t get past startup . I also didn\u2019t get my money properly refunded. Instead of putting the money back on my credit card they refunded by an Amazon gift card. Useless!",
+              "text": "Non working phone and improper refund.. Could not update. I could not update apps transferred to phone or download any. Really couldn’t get past startup . I also didn’t get my money properly refunded. Instead of putting the money back on my credit card they refunded by an Amazon gift card. Useless!",
               "aspect": "software",
               "sentiment": -0.989635523990728,
               "stars": 1,
@@ -6068,6 +6926,28 @@
               "sentiment": -0.9935804852866568,
               "stars": 1,
               "month": "2020-05"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "charging",
+              "contribution_pct": 51.614822
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 30.378172
+            },
+            {
+              "aspect": "display",
+              "contribution_pct": 6.653025
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 1.006229
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.285139
             }
           ]
         },
@@ -6147,6 +7027,28 @@
               "sentiment": -0.0129852001555264,
               "stars": 3,
               "month": "2021-03"
+            }
+          ],
+          "recon_breakdown": [
+            {
+              "aspect": "battery",
+              "contribution_pct": 36.717472
+            },
+            {
+              "aspect": "software",
+              "contribution_pct": 27.441252
+            },
+            {
+              "aspect": "charging",
+              "contribution_pct": 9.277968
+            },
+            {
+              "aspect": "connectivity",
+              "contribution_pct": 0.868521
+            },
+            {
+              "aspect": "audio",
+              "contribution_pct": 0.014405
             }
           ]
         }

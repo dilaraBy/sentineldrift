@@ -126,6 +126,22 @@ def build_product_result(
                         entry["recon_contrib"] = recon_match.iloc[0]["contribution_pct"]
                 top_aspects_list.append(entry)
 
+        # Full reconstruction breakdown: ALL aspects with recon contribution for
+        # this event, sorted by contribution desc. Fixes the data-integrity issue
+        # where aspects with high recon error but low sentiment delta would be
+        # dropped from the UI because they weren't in the top-5 delta.
+        recon_breakdown: list[dict] = []
+        if recon_df is not None and not recon_df.empty:
+            event_recon = recon_df[
+                (recon_df["parent_asin"] == product)
+                & (pd.to_datetime(recon_df["event_month"]).dt.to_period("M") == em_period)
+            ].sort_values("contribution_pct", ascending=False)
+            for _, r in event_recon.iterrows():
+                recon_breakdown.append({
+                    "aspect": r["canonical_aspect"],
+                    "contribution_pct": r["contribution_pct"],
+                })
+
         # Get quotes for this event
         event_quotes = []
         if quotes_df is not None and not quotes_df.empty:
@@ -151,6 +167,7 @@ def build_product_result(
             "event_month": em,
             "detector": detector,
             "top_aspects": top_aspects_list,
+            "recon_breakdown": recon_breakdown,
             "agreement": agreement,
             "quotes": event_quotes,
         })

@@ -134,8 +134,8 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 - [x] Implement CUSUM (two-sided, per-aspect, cooldown=2) in `src/drift/cusum.py`
 - [x] Semi-synthetic benchmark: 200 cases with 4 drift types, observable injection
 - [x] CUSUM h tuned via grid search {3,4,5}; PELT beta=2.0; LSTM-AE threshold tuned on synthetic val
-- [x] Comparison: CUSUM 62.5% recall, LSTM-AE 46.0%, PELT 22.5%, Star Rating 2.5%
-- [x] LSTM-AE wins on transient detection (50% vs 42%) and fastest delay (0.41 months)
+- [x] Comparison: CUSUM 57.0% recall, LSTM-AE 33.5%, PELT 15.5%, Star Rating 1.0%
+- [x] LSTM-AE delay 0.69 mo vs CUSUM 1.11 mo — ~1.6× faster firing conditional on a hit
 - [x] CUSUM best overall — per-aspect cumulative monitoring matches persistent drift structure
 - [x] Trinity plots for case studies (Nexus 6P + control), disagreement analysis
 

@@ -4,6 +4,14 @@
 
 SentinelDrift monitors how customer sentiment shifts over time at the aspect level (e.g., battery life, customer service, price) and surfaces statistically significant change points — giving product and ops teams early warning of emerging issues.
 
+## Dataset & citation
+
+This project uses the **Amazon Reviews 2023** dataset (smartphone / Cell Phones & Accessories subset) released by the McAuley Lab under the **MIT licence**. If you reuse this work, cite:
+
+> Hou, Y., Li, J., He, Z., Yan, A., Chen, X., & McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation.* arXiv:2403.03952.
+
+Full BibTeX for all methods (PyABSA, PELT, CUSUM, Captum, IG, InstructABSA) is in [`references.bib`](references.bib).
+
 ---
 
 ## Project Structure
@@ -23,10 +31,10 @@ sentineldrift/
 ├── src/
 │   ├── data/           # load, preprocess, aggregate
 │   ├── absa/           # PyABSA runner + TF-IDF baseline
-│   ├── drift/          # PELT, CUSUM, BOCPD, LSTM-AE
-│   ├── explain/        # aspect delta + Captum IntegratedGradients
+│   ├── drift/          # PELT, CUSUM, LSTM-AE
+│   ├── explain/        # aspect delta + per-aspect LSTM-AE reconstruction decomposition
 │   └── utils.py
-├── dashboard/          # Streamlit app
+├── dashboard/          # React + TypeScript dashboard (Command Center, Product Pulse, Root Cause, System Health)
 ├── models/             # saved checkpoints (not committed)
 ├── results/            # figures and metrics
 ├── presentation/
@@ -106,10 +114,7 @@ conda run -n sentineldrift jupyter notebook
 ## Usage
 
 ```bash
-# Streamlit dashboard
-conda run -n sentineldrift streamlit run dashboard/streamlit/app.py
-
-# React dashboard (choose one)
+# React dashboard
 cd dashboard/react && npm install && npm run dev
 ```
 
@@ -117,6 +122,6 @@ cd dashboard/react && npm install && npm run dev
 
 1. **Phase 1 — ABSA**: Extract aspect-sentiment pairs using PyABSA (zero-shot + fine-tuned) and a TF-IDF/LogReg baseline.
 2. **Phase 2 — Aggregation**: Bin reviews into 30-day windows; compute z-scored sentiment trends per aspect.
-3. **Phase 3 — Drift Detection**: Run PELT, CUSUM, BOCPD, and LSTM-AE to flag change points.
-4. **Phase 4 — Explainability**: Rank aspects by before/after delta; highlight token attributions via Captum.
-5. **Dashboard**: Interactive Streamlit app with portfolio overview, time-series drill-down, and model comparison.
+3. **Phase 3 — Drift Detection**: Run LSTM-AE (DL) and compare against PELT + CUSUM (statistical baselines).
+4. **Phase 4 — Explainability**: Rank aspects by before/after sentiment delta; decompose LSTM-AE reconstruction error by aspect.
+5. **Dashboard**: Interactive React dashboard with Command Center, Product Pulse, Root Cause, and System Health views + embedded 26-slide presentation tutorial.
