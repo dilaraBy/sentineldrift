@@ -2,58 +2,58 @@
   "n_products": 5,
   "products": [
     {
-      "parent_asin": "B097M74GSR",
-      "product_name": "Apple iPhone 11",
-      "n_events": 15,
+      "parent_asin": "B019BX7F86",
+      "product_name": "Google Nexus 6P",
+      "n_events": 14,
       "top_action": {
-        "aspect": "connectivity",
-        "severity": 1.2354095288477158,
+        "aspect": "build",
+        "severity": 1.4559999202756444,
         "direction": "deterioration",
         "evidence_strength": "low"
       }
     },
     {
-      "parent_asin": "B086RM3DQS",
-      "product_name": "Apple iPhone 8",
-      "n_events": 8,
+      "parent_asin": "B07HD2X91Q",
+      "product_name": "Samsung Galaxy S9+",
+      "n_events": 9,
       "top_action": {
-        "aspect": "connectivity",
-        "severity": 1.2737179859412007,
-        "direction": "deterioration",
-        "evidence_strength": "low"
-      }
-    },
-    {
-      "parent_asin": "B09JJCXC2M",
-      "product_name": "Samsung Galaxy S10e",
-      "n_events": 5,
-      "top_action": {
-        "aspect": "performance",
-        "severity": 1.2713221187871466,
+        "aspect": "software",
+        "severity": 1.1037532523558993,
         "direction": "deterioration",
         "evidence_strength": "high"
       }
     },
     {
-      "parent_asin": "B07H8PXT7K",
-      "product_name": "Samsung Galaxy Note 9",
-      "n_events": 2,
+      "parent_asin": "B0178GE72K",
+      "product_name": "Samsung Galaxy S6",
+      "n_events": 6,
       "top_action": {
-        "aspect": "battery",
-        "severity": 0.6234833937160955,
+        "aspect": "build",
+        "severity": 1.98012907942757,
         "direction": "deterioration",
-        "evidence_strength": "high"
+        "evidence_strength": "low"
       }
     },
     {
-      "parent_asin": "B07RWPFQLM",
-      "product_name": "Google Pixel 3a",
-      "n_events": 11,
+      "parent_asin": "B0178GE4FU",
+      "product_name": "Samsung Galaxy S6 Edge",
+      "n_events": 3,
       "top_action": {
-        "aspect": "camera",
-        "severity": 1.1704305306775495,
+        "aspect": "connectivity",
+        "severity": 1.017595294174195,
         "direction": "deterioration",
         "evidence_strength": "low"
+      }
+    },
+    {
+      "parent_asin": "B00OL4DEMC",
+      "product_name": "LG G3",
+      "n_events": 4,
+      "top_action": {
+        "aspect": "build",
+        "severity": 1.6869166582328035,
+        "direction": "deterioration",
+        "evidence_strength": "high"
       }
     }
   ]

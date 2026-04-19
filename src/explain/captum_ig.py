@@ -6,6 +6,25 @@ aspect-polarity label. Complements the aspect-delta ranking (coarse-grained,
 post-hoc) with a gradient-based, token-level explanation (fine-grained,
 model-intrinsic) per the WM9B7 AIDL interpretability criterion.
 
+Implementation notes
+--------------------
+PyABSA 2.x's FAST-LSA-T-V2 APC head does not accept the standard HuggingFace
+``input_ids``/``attention_mask`` kwargs. Its ``forward`` takes a dict of
+task-specific tensors (``text_indices`` + several LCF masks) pre-computed from
+the tagged review. We therefore:
+
+1. Run ``clf.predict()`` on the ``[B-ASP]aspect[E-ASP]``-tagged review once so
+   PyABSA populates its internal inference dataloader with the fully
+   pre-processed ``inputs`` dict.
+2. Pull the dict out, then re-run the model under
+   ``captum.attr.LayerIntegratedGradients`` against the DeBERTa embedding
+   layer, holding all LCF masks fixed while LIG interpolates the input
+   embeddings from a zero baseline.
+
+This is the standard Layer IG pattern: LIG substitutes embeddings produced by
+the target layer, so ``text_indices`` itself never changes — the LCF masks
+therefore stay valid and the attribution is well-defined.
+
 Usage
 -----
 >>> from src.explain.captum_ig import compute_attributions, render_heatmap
@@ -17,16 +36,12 @@ Usage
 
 Limitations
 -----------
-- PyABSA wraps a HuggingFace transformer with a custom aspect-boundary tagging
-  scheme. Captum attributes the transformer inputs (token embeddings), not any
-  downstream PyABSA bookkeeping. That is the correct target for token-level
-  interpretability but it will NOT surface the learned aspect marker tokens as
-  "important" in the visual heatmap (they're model scaffolding, not content).
-- Requires CUDA for practical runtime on a typical review (50 IG steps
-  × full-sequence forward). CPU fallback works but is ~20\u00d7 slower.
-- PyABSA 2.x internals are not a stable public API; if an upgrade breaks
-  ``classifier.model`` / ``classifier.tokenizer`` accessors, this module will
-  raise ``AttributeError`` at import time of the classifier.
+- PyABSA 2.x internals are not a stable public API; if an upgrade renames
+  ``bert4global`` or the ``inputs_cols`` schema, this module will need updating.
+- First call pays a ~5-10s checkpoint-load cost. Subsequent calls reuse the
+  cached classifier.
+- No ground-truth token importance labels exist — attributions are a visual
+  sanity check, not a quantitative evaluation.
 """
 from __future__ import annotations
 
@@ -37,25 +52,56 @@ __all__ = ["compute_attributions", "render_heatmap"]
 
 
 _LABEL_NAMES = ("negative", "neutral", "positive")
+_CLF_CACHE: dict[str, Any] = {}
 
 
-def _get_pyabsa_internals(checkpoint: str = "english") -> tuple[Any, Any, Any]:
-    """Load PyABSA classifier and extract the underlying HF model + tokenizer."""
+def _get_classifier(checkpoint: str = "english") -> Any:
+    """Load (and cache) a PyABSA SentimentClassifier."""
+    if checkpoint in _CLF_CACHE:
+        return _CLF_CACHE[checkpoint]
+
+    # transformers >=5 removed is_decoder from PreTrainedConfig; PyABSA 2.4.2
+    # still reads it directly. Same monkey-patch as src/absa/pyabsa_runner.py —
+    # DeBERTa is encoder-only so False is correct.
+    try:
+        from transformers.models.deberta_v2.configuration_deberta_v2 import (
+            DebertaV2Config,
+        )
+        if not hasattr(DebertaV2Config, "is_decoder"):
+            DebertaV2Config.is_decoder = False
+    except ImportError:
+        pass
+
     from pyabsa import AspectPolarityClassification as APC  # type: ignore[import]
 
     clf = APC.SentimentClassifier(checkpoint, auto_device=True)
+    _CLF_CACHE[checkpoint] = clf
+    return clf
 
-    # PyABSA 2.x exposes the wrapped model as `.model` and tokenizer as `.tokenizer`.
-    # These are not part of a documented public API, so guard with clear errors.
-    model = getattr(clf, "model", None)
-    tokenizer = getattr(clf, "tokenizer", None)
-    if model is None or tokenizer is None:
-        raise AttributeError(
-            "Could not locate model/tokenizer on PyABSA classifier. "
-            "This module targets PyABSA 2.x internals and may need updating "
-            "for the installed version."
+
+def _extract_inputs(clf: Any) -> tuple[dict, Any]:
+    """Pull the fully pre-processed ``inputs`` dict for the single example
+    currently held in ``clf.infer_dataloader`` (populated by the most recent
+    ``clf.predict(...)`` call). Also returns the raw sample for token decoding.
+    """
+    import torch  # type: ignore[import]
+
+    dl = clf.infer_dataloader
+    if dl is None or len(dl.dataset) == 0:
+        raise RuntimeError(
+            "PyABSA infer_dataloader is empty. Call clf.predict(tagged_text) first."
         )
-    return clf, model, tokenizer
+
+    samples = list(iter(dl))
+    if len(samples) != 1:
+        # Not a hard error — we take the last one — but flag it for visibility.
+        pass
+    sample = samples[-1]
+
+    inputs_cols = [c for c in clf.config.inputs_cols if c != "polarity"]
+    device = clf.config.device
+    inputs = {col: sample[col].to(device) for col in inputs_cols}
+    return inputs, sample
 
 
 def compute_attributions(
@@ -71,11 +117,11 @@ def compute_attributions(
     Parameters
     ----------
     text : str
-        Raw review text.
+        Raw review text. Must contain ``aspect`` as a substring; the first
+        occurrence is wrapped with PyABSA's ``[B-ASP]...[E-ASP]`` boundary tags
+        to mirror how the classifier is normally called.
     aspect : str
-        Aspect keyword present in ``text`` (e.g. ``"battery"``). The keyword is
-        wrapped with PyABSA's ``[B-ASP]...[E-ASP]`` boundary tags before
-        tokenisation, mirroring how the classifier is normally called.
+        Aspect keyword present in ``text`` (e.g. ``"battery"``).
     target_label : int | None
         Label index to attribute against: 0=negative, 1=neutral, 2=positive.
         If ``None`` (default) the model's predicted class is used.
@@ -84,12 +130,12 @@ def compute_attributions(
     n_steps : int
         Number of IG interpolation steps. 50 is the Sundararajan et al. default.
     device : str | None
-        ``"cuda"``, ``"cpu"``, or ``None`` to auto-detect.
+        Ignored — PyABSA owns device placement. Kept for API compatibility.
 
     Returns
     -------
     dict with keys:
-        - ``tokens``: list[str] of word-piece tokens (from the tokenizer).
+        - ``tokens``: list[str] of word-piece tokens (after trimming padding).
         - ``scores``: list[float] of per-token attribution (signed, normalised
           to [-1, 1] by max absolute magnitude).
         - ``predicted_label``: "negative" | "neutral" | "positive".
@@ -99,47 +145,80 @@ def compute_attributions(
     import torch  # type: ignore[import]
     from captum.attr import LayerIntegratedGradients  # type: ignore[import]
 
-    _, model, tokenizer = _get_pyabsa_internals(checkpoint)
-    if device is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = model.to(device)
-    model.eval()
+    import re
 
-    # Inject PyABSA aspect boundary tags so the tokenised sequence matches the
-    # distribution the classifier was trained on. Replace only the first match.
-    tagged = text.replace(aspect, f"[B-ASP]{aspect}[E-ASP]", 1)
-    enc = tokenizer(tagged, return_tensors="pt", truncation=True, max_length=512)
-    input_ids = enc["input_ids"].to(device)
-    attention_mask = enc["attention_mask"].to(device)
+    # Case-insensitive whole-word search so "software" matches "Software update".
+    match = re.search(rf"\b{re.escape(aspect)}\b", text, flags=re.IGNORECASE)
+    if match is None:
+        raise ValueError(f"Aspect {aspect!r} not found in text.")
+    surface = match.group(0)  # preserve the actual casing in the text
 
-    def forward_fn(ids: "torch.Tensor") -> "torch.Tensor":
-        out = model(input_ids=ids, attention_mask=attention_mask)
-        # transformers models return ModelOutput with .logits, or a tuple
-        return out.logits if hasattr(out, "logits") else out[0]
+    clf = _get_classifier(checkpoint)
 
+    # Tag aspect boundaries (first occurrence) then force PyABSA to preprocess.
+    tagged = text[: match.start()] + f"[B-ASP]{surface}[E-ASP]" + text[match.end():]
+    clf.predict(tagged, print_result=False)
+
+    inputs, _ = _extract_inputs(clf)
+    text_indices = inputs["text_indices"]  # (1, seq_len) long
+
+    # Single inner model — we handle the 1-model ensemble case; multi-model
+    # ensembles would need per-model attribution then averaging, which is out
+    # of scope for the demo.
+    outer = clf.model
+    inner_models = list(getattr(outer, "models", []))
+    if len(inner_models) != 1:
+        raise NotImplementedError(
+            f"Captum IG wrapper only supports single-model ensembles "
+            f"(got {len(inner_models)} inner models)."
+        )
+    inner = inner_models[0]
+    embedding_layer = inner.bert4global.get_input_embeddings()
+    inner.eval()
+
+    # Predicted label (for default target) + confidence
     with torch.no_grad():
-        logits = forward_fn(input_ids)
-    predicted = int(logits.argmax(dim=-1).item())
-    probs = torch.softmax(logits.squeeze(0), dim=-1)
+        logits_pred = inner(inputs)["logits"]
+    predicted = int(logits_pred.argmax(dim=-1).item())
+    probs = torch.softmax(logits_pred.squeeze(0), dim=-1)
     target = int(target_label) if target_label is not None else predicted
 
-    # LayerIntegratedGradients over the embedding layer. The zeroed-embedding
-    # baseline is conventional for text classification; an alternative is to
-    # use the `[PAD]` / `<pad>` token embedding as the baseline, which gives
-    # smoother attributions — toggle by passing baselines= the pad token ids.
-    lig = LayerIntegratedGradients(forward_fn, model.get_input_embeddings())
+    def forward_on_ids(ids: "torch.Tensor") -> "torch.Tensor":
+        # LIG substitutes embeddings at the target layer, but calls forward
+        # with the original ids. We swap in ids (which will be a single
+        # batch-dim tensor) while keeping all LCF masks fixed.
+        inputs_local = dict(inputs)
+        inputs_local["text_indices"] = ids
+        return inner(inputs_local)["logits"]
+
+    lig = LayerIntegratedGradients(forward_on_ids, embedding_layer)
     attributions = lig.attribute(
-        inputs=input_ids,
-        baselines=torch.zeros_like(input_ids),
+        inputs=text_indices,
+        baselines=torch.zeros_like(text_indices),
         target=target,
         n_steps=n_steps,
+        internal_batch_size=4,
     )
 
-    # Reduce embedding dim \u2192 signed per-token score; then normalise.
+    # (1, seq_len, emb_dim) -> (seq_len,)
     token_attrs = attributions.sum(dim=-1).squeeze(0)
     max_abs = float(token_attrs.abs().max().item()) or 1.0
-    scores = (token_attrs / max_abs).detach().cpu().tolist()
-    tokens = tokenizer.convert_ids_to_tokens(input_ids.squeeze(0).tolist())
+    scores_full = (token_attrs / max_abs).detach().cpu().tolist()
+    token_ids = text_indices.squeeze(0).tolist()
+
+    tokenizer = getattr(clf, "tokenizer", None)
+    # PyABSA exposes a custom Tokenizer wrapper; unwrap to HF tokenizer if needed.
+    hf_tok = getattr(tokenizer, "tokenizer", tokenizer)
+    tokens_full = hf_tok.convert_ids_to_tokens(token_ids)
+
+    # Trim trailing padding for display. Pad id = hf_tok.pad_token_id if set.
+    pad_id = getattr(hf_tok, "pad_token_id", None)
+    if pad_id is not None:
+        keep_mask = [tid != pad_id for tid in token_ids]
+    else:
+        keep_mask = [t not in {"[PAD]", "<pad>"} for t in tokens_full]
+    tokens = [t for t, k in zip(tokens_full, keep_mask) if k]
+    scores = [s for s, k in zip(scores_full, keep_mask) if k]
 
     return {
         "tokens": tokens,
@@ -183,6 +262,11 @@ def render_heatmap(
             keep.append((tok, s))
         tokens = [t for t, _ in keep]
         scores = [s for _, s in keep]
+
+    if not tokens:
+        # Nothing to plot — render a placeholder so the notebook doesn't break.
+        tokens = ["(no content tokens)"]
+        scores = [0.0]
 
     fig, ax = plt.subplots(figsize=figsize)
     arr = np.array([scores])

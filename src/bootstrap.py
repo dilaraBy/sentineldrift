@@ -42,9 +42,10 @@ PHASE_OUTPUTS: dict[str, list[Path]] = {
         DATA_TIMESERIES / "star_rating_monthly.parquet",
     ],
     "03_drift_detection": [
-        MODELS_DIR / "best_lstm_ae.pt",
+        MODELS_DIR / "drift" / "lstm_ae" / "best_lstm_ae.pt",
         ROOT / "results" / "drift" / "metrics.json",
     ],
+    "04_explainability": [],
 }
 
 PHASE_ORDER: list[str] = [
@@ -52,6 +53,7 @@ PHASE_ORDER: list[str] = [
     "01_absa",
     "02_aggregation",
     "03_drift_detection",
+    "04_explainability",
 ]
 
 
