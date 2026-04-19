@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 25
+const TOTAL_SLIDES = 26
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -50,7 +50,7 @@ const CUSUM_THRESH = 0.5
 
 const LSTM_OBS = [.62,.59,.63,.58,.61,.60,.58,.56,.62,.55,.48,.35,.28,.24,.38,.52,.57,.60,.59,.61]
 const LSTM_RECON = [.15,.18,.12,.21,.16,.19,.14,.22,.17,.38,.72,1.45,2.41,2.78,1.85,.52,.24,.18,.15,.14]
-const LSTM_THRESH = 1.997
+const LSTM_THRESH = 2.197
 
 /* Source: results/drift/metrics.json (Phase 3 benchmark, n=200 synthetic cases).
    r = recall (fraction of drifts caught), d = mean detection delay in months. */
@@ -287,7 +287,7 @@ function Slide0() {
         Same rating. <span className="italic text-ink-100">Different products.</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
-        Star ratings caught only 2.5% of drift events. Aspect-level analysis is essential.
+        Star ratings caught only 1.0% of drift events. Aspect-level analysis is essential.
       </p>
 
       <div className="grid grid-cols-2 gap-6 flex-1 min-h-0">
@@ -307,14 +307,14 @@ function Slide0() {
 
       <div className="flex items-baseline justify-center gap-6 mt-auto pt-4">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-3xl font-semibold text-signal-red">2.5%</span>
+          <span className="font-mono text-3xl font-semibold text-signal-red">1.0%</span>
           <span className="text-base text-ink-50">with star ratings alone</span>
         </div>
         <svg className="text-ink-30" width="28" height="16" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 8h24M19 1l6 7-6 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-3xl font-semibold text-signal-teal">62.5%</span>
+          <span className="font-mono text-3xl font-semibold text-signal-teal">57.0%</span>
           <span className="text-base text-ink-50">with aspect-level analysis</span>
         </div>
       </div>
@@ -474,7 +474,8 @@ function Slide2() {
         From reviews to <span className="italic text-ink-100">time series</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
-        Monthly aggregation with shrinkage smoothing and MAD normalization.
+        Monthly aggregation with shrinkage smoothing and MAD normalisation
+        <span className="text-base text-ink-50"> &mdash; sparse months get pulled toward the product&rsquo;s long-run mean; scale uses robust spread, not z-score.</span>
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
@@ -589,6 +590,7 @@ function Slide3() {
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         Trained on drift-free products only. High reconstruction error signals drift.
+        <span className="block text-sm text-ink-50 mt-1">MC-Dropout is on during training, off at validation &mdash; so val loss can sit below train loss without overfitting.</span>
       </p>
 
       <div className="gs-arch flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center overflow-hidden">
@@ -640,14 +642,14 @@ function Slide3() {
             <div className="h-px w-14 bg-paper-300" />
           </div>
           <p className="text-sm text-ink-50 text-center mt-1.5">
-            Threshold: 1.997 &middot; 3-seed ensemble &middot; 226 drift-free training products
+            Threshold: 2.197 &middot; 3-seed ensemble &middot; 226 drift-free training products
           </p>
         </div>
       </div>
 
       <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
-        <span className="font-mono text-4xl font-semibold text-ink-300">0.41</span>
-        <span className="text-lg text-ink-50">month avg detection delay &middot; fastest of all detectors</span>
+        <span className="font-mono text-4xl font-semibold text-ink-300">0.69</span>
+        <span className="text-lg text-ink-50">month avg detection delay &middot; faster than CUSUM (1.11) when it fires</span>
       </div>
     </div>
   )
@@ -674,7 +676,7 @@ function SlideLSTMDetect() {
     return crossIdxRaw - 1 + (LSTM_THRESH - prev) / (cur - prev)
   })()
   const crossX = crossIdx >= 0 ? X0 + (crossFrac / (LSTM_RECON.length - 1)) * (X1 - X0) : 0
-  const peakReconY = Y0 + (1 - Math.max(...LSTM_RECON) / maxRecon) * (Y1 - Y0)
+  const _peakReconY = Y0 + (1 - Math.max(...LSTM_RECON) / maxRecon) * (Y1 - Y0); void _peakReconY
 
   const containerRef = useSlideTimeline((tl, el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
@@ -749,8 +751,8 @@ function SlideLSTMDetect() {
       </div>
 
       <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
-        <span className="font-mono text-3xl font-semibold text-signal-red">46.0%</span>
-        <span className="text-base text-ink-50">recall &middot; best on transient drift (50%) &middot; fastest delay (0.41 months)</span>
+        <span className="font-mono text-3xl font-semibold text-signal-red">33.5%</span>
+        <span className="text-base text-ink-50">recall &middot; 0.69-month delay &middot; ~1.6&times; faster than CUSUM when it fires</span>
       </div>
     </div>
   )
@@ -1047,8 +1049,8 @@ function Slide4() {
       </div>
 
       <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
-        <span className="font-mono text-3xl font-semibold text-signal-teal">62.5%</span>
-        <span className="text-base text-ink-50">recall &middot; best on persistent and multi-aspect drift</span>
+        <span className="font-mono text-3xl font-semibold text-signal-teal">57.0%</span>
+        <span className="text-base text-ink-50">recall &middot; best on persistent and multi-aspect drift (73.1%)</span>
       </div>
     </div>
   )
@@ -1754,11 +1756,21 @@ function SlidePipeline() {
   /* Layout geometry. Tight 960×188 viewBox crops the dead space so glyphs read
      as part of the flow, not a floating second row. Boxes stepped up to CY=112. */
   const BOX_W = 152, BOX_H = 80, CY = 112
-  const PHASES = [
+  type Phase = {
+    cx: number; num: string; name: string; sub: string;
+    carries: string; metric: string; color: string;
+    detectors?: Array<{ name: string; color: string }>
+  }
+  const PHASES: Phase[] = [
     { cx: 90,  num: '00', name: 'Ingest',     sub: 'EDA',         carries: 'raw text',      metric: '312,100 reviews', color: SIG.red },
     { cx: 282, num: '01', name: 'Extract',    sub: 'ABSA',        carries: 'aspects',       metric: '(aspect, sentiment)', color: AC.camera },
     { cx: 474, num: '02', name: 'Aggregate',  sub: 'Features',    carries: 'time series',   metric: '328 × 24 monthly bins', color: DET.cusum },
-    { cx: 666, num: '03', name: 'Detect',     sub: 'Changepoint', carries: 'changepoint',   metric: 'CUSUM · LSTM-AE · PELT', color: DET.lstm },
+    { cx: 666, num: '03', name: 'Detect',     sub: 'Changepoint', carries: 'changepoint',   metric: '3 methods compared', color: DET.lstm,
+      detectors: [
+        { name: 'CUSUM',   color: DET.cusum },
+        { name: 'LSTM-AE', color: DET.lstm },
+        { name: 'PELT',    color: INK.med },
+      ] },
     { cx: 858, num: '04', name: 'Explain',    sub: 'Attribution', carries: '',              metric: 'Δ · evidence · trajectory', color: SIG.teal },
   ]
 
@@ -1913,13 +1925,35 @@ function SlidePipeline() {
                     fill={INK.dim} letterSpacing="0.18em">
                 {p.sub.toUpperCase()}
               </text>
-              {/* Phase name — display serif, centred, slightly below geometric centre */}
-              <text x={0} y={10}
-                    textAnchor="middle"
-                    fontFamily="Instrument Serif, serif"
-                    fontSize="24" fontWeight="400" fill={INK.black}>
-                {p.name}
-              </text>
+              {/* Phase name — display serif, centred. For the Detect phase we
+                  swap the single label for three stacked detector pills so the
+                  comparison (CUSUM vs LSTM-AE vs PELT) reads at a glance. */}
+              {p.detectors ? (
+                p.detectors.map((d, i) => {
+                  const cy = -9 + i * 17
+                  return (
+                    <g key={d.name} className="gs-detector">
+                      <rect
+                        x={-52} y={cy - 7.5} width={104} height={15} rx={4}
+                        fill={`${d.color}18`} stroke={d.color} strokeWidth={1}
+                      />
+                      <text x={0} y={cy + 3.2}
+                            textAnchor="middle"
+                            fontFamily="JetBrains Mono" fontSize="9.5" fontWeight="700"
+                            fill={d.color} letterSpacing="0.10em">
+                        {d.name}
+                      </text>
+                    </g>
+                  )
+                })
+              ) : (
+                <text x={0} y={10}
+                      textAnchor="middle"
+                      fontFamily="Instrument Serif, serif"
+                      fontSize="24" fontWeight="400" fill={INK.black}>
+                  {p.name}
+                </text>
+              )}
             </g>
           ))}
 
@@ -2293,18 +2327,11 @@ function SlideSavingsWaterfall() {
   const xs = [90, 185, 280, 375, 470]
 
   const BARS = [
-    { lines: ['Avoided', 'Recall Cost'], short: '+$4.2M', ref: '1', cumFrom: 0,   cumTo: 4.2, pos: true,  total: false },
-    { lines: ['Reduced', 'Churn'],       short: '+$1.8M', ref: '2', cumFrom: 4.2, cumTo: 6.0, pos: true,  total: false },
-    { lines: ['Engineering', 'Deflection'], short: '+$0.6M', ref: '3', cumFrom: 6.0, cumTo: 6.6, pos: true, total: false },
-    { lines: ['Monitoring', 'Overhead'], short: '−$0.3M', ref: '4', cumFrom: 6.6, cumTo: 6.3, pos: false, total: false },
-    { lines: ['Net Annual', 'Value'],     short: '$6.3M',  ref: '',  cumFrom: 0,   cumTo: 6.3, pos: true,  total: true  },
-  ]
-
-  const REFS = [
-    { n: '1', text: 'Recall cost: Samsung Note 7 recall $5.3B (Reuters, 2017); Stericycle Recall Index 2023 — mean electronics recall $10M–$100M.' },
-    { n: '2', text: 'Churn: Reichheld & Sasser, Harvard Business Review (1990) — 5% retention lift → 25–95% profit uplift; Bain & Co. follow-up (2001).' },
-    { n: '3', text: 'Engineering deflection: Boehm, Software Engineering Economics (1981); IBM Systems Sciences Institute — defects cost 6–100× more in production.' },
-    { n: '4', text: 'Monitoring overhead: Sculley et al., "Hidden Technical Debt in ML Systems", NeurIPS (2015); Gartner MLOps cost benchmarks (2023).' },
+    { lines: ['Avoided', 'Recall Cost'], short: '+$4.2M', ref: '13', cumFrom: 0,   cumTo: 4.2, pos: true,  total: false },
+    { lines: ['Reduced', 'Churn'],       short: '+$1.8M', ref: '14', cumFrom: 4.2, cumTo: 6.0, pos: true,  total: false },
+    { lines: ['Engineering', 'Deflection'], short: '+$0.6M', ref: '15', cumFrom: 6.0, cumTo: 6.6, pos: true, total: false },
+    { lines: ['Monitoring', 'Overhead'], short: '−$0.3M', ref: '16', cumFrom: 6.6, cumTo: 6.3, pos: false, total: false },
+    { lines: ['Net Annual', 'Value'],     short: '$6.3M',  ref: '',   cumFrom: 0,   cumTo: 6.3, pos: true,  total: true  },
   ]
 
   const bridges = [
@@ -2322,7 +2349,6 @@ function SlideSavingsWaterfall() {
       .from('.gs-wbar', { autoAlpha: 0, y: 8, stagger: 0.12, duration: 0.4 }, 0.6)
       .from('.gs-wlabel', { autoAlpha: 0, y: -4, stagger: 0.12, duration: 0.3 }, 0.72)
       .from('.gs-bridge', { autoAlpha: 0, stagger: 0.1, duration: 0.25 }, 0.85)
-      .from('.gs-ref', { autoAlpha: 0, y: 6, stagger: 0.06, duration: 0.3 }, 1.0)
   })
 
   return (
@@ -2383,20 +2409,6 @@ function SlideSavingsWaterfall() {
               stroke={INK.dim} strokeDasharray="3 2" strokeWidth={0.75} opacity={0.45} />
           ))}
         </svg>
-      </div>
-
-      <div className="mt-3 pt-2">
-        <div className="text-[9px] uppercase tracking-[0.14em] font-mono font-semibold text-ink-50 mb-1.5">
-          Sources &amp; methodology
-        </div>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-1">
-          {REFS.map(r => (
-            <div key={r.n} className="gs-ref flex gap-1.5 text-[10px] leading-snug text-ink-100">
-              <span className="font-mono font-semibold text-ink-300 shrink-0">[{r.n}]</span>
-              <span>{r.text}</span>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   )
@@ -2529,16 +2541,24 @@ function SlideDetectionDelayCost() {
 function SlideDeployment() {
   const RECS = [
     { num: '01', title: 'CUSUM as primary monitor',
-      desc: 'Highest recall (62.5%), zero training data, runs on raw z-scores. Deploy per-aspect on all 328 products.',
+      desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 328 products.',
+      risk: 'False-alarm fatigue \u2192 confidence score + 24 h human-triage SLA.',
+      integration: 'Ships over REST into existing IntelliSys client dashboards \u2014 no new ML runtime to host.',
       icon: DET.cusum },
     { num: '02', title: 'LSTM-AE as early warning',
-      desc: 'Fastest detection (0.41 mo). Catches transient anomalies CUSUM misses. Watch \u2192 Alert escalation.',
+      desc: 'Faster detection (0.69 mo vs CUSUM 1.11 mo). Catches short-lived anomalies. Watch \u2192 Alert escalation.',
+      risk: 'Threshold drift \u2192 monthly recalibration on rolling 12-month window.',
+      integration: 'ONNX export keeps it framework-agnostic for IntelliSys edge or cloud deployments.',
       icon: DET.lstm },
     { num: '03', title: 'Aspect-level over star ratings',
-      desc: '62.5% vs 2.5% recall. Nine-dimensional monitoring surfaces root cause, not just symptoms.',
+      desc: '57.0% vs 1.0% recall. Nine-dimensional monitoring surfaces root cause, not just symptoms.',
+      risk: 'Fake-review attacks \u2192 volume + verified-ratio gate; surge-day flag excludes spikes.',
+      integration: 'Aspect signals plug into IntelliSys sensor-fusion story: reviews as a human sensor stream.',
       icon: SIG.teal },
     { num: '04', title: 'Human-in-the-loop always',
       desc: 'Weakly supervised system \u2014 all detections require human review before business action.',
+      risk: 'Reviewer bandwidth \u2192 auto-cluster similar alerts; escalate only top-severity.',
+      integration: 'Fits IntelliSys analyst workflow; alerts land in the same queue as sensor anomalies.',
       icon: SIG.red },
   ]
 
@@ -2555,19 +2575,27 @@ function SlideDeployment() {
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Four moves for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
-        Concrete deployment recommendations grounded in our evaluation.
+      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-4">
+        Each recommendation is paired with its chief risk and how it fits into IntelliSys&rsquo;s existing stack.
       </p>
 
-      <div className="grid grid-cols-2 gap-4 flex-1 min-h-0 items-start">
+      <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 items-stretch">
         {RECS.map(r => (
-          <div key={r.num} className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-5 flex gap-4">
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${r.icon}15`, border: `1px solid ${r.icon}30` }}>
-              <span className="font-mono text-sm font-semibold" style={{ color: r.icon }}>{r.num}</span>
+          <div key={r.num} className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex gap-3 min-h-0">
+            <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${r.icon}15`, border: `1px solid ${r.icon}30` }}>
+              <span className="font-mono text-xs font-semibold" style={{ color: r.icon }}>{r.num}</span>
             </div>
-            <div>
-              <p className="text-base font-medium text-ink-300 mb-1">{r.title}</p>
-              <p className="text-sm text-ink-100 leading-relaxed">{r.desc}</p>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-ink-300 mb-1">{r.title}</p>
+              <p className="text-xs text-ink-100 leading-snug mb-2">{r.desc}</p>
+              <div className="flex items-start gap-1.5 mb-1">
+                <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
+                <p className="text-xs text-ink-100 leading-snug">{r.risk}</p>
+              </div>
+              <div className="flex items-start gap-1.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal shrink-0 pt-0.5">Fit</span>
+                <p className="text-xs text-ink-100 leading-snug">{r.integration}</p>
+              </div>
             </div>
           </div>
         ))}
@@ -2580,34 +2608,27 @@ function SlideDeployment() {
    SLIDE — Production ML
    ════════════════════════════════════════════════════════════════════ */
 function SlideProductionML() {
-  const PROD_REFS = [
-    { n: '1', text: 'Quantization: Jacob et al., "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference", CVPR (2018); PyTorch dynamic quantization docs — INT8 yields 4× model-size reduction, 2–4× INT8 compute speedup with <1% accuracy loss.' },
-    { n: '2', text: 'Distillation: Hinton, Vinyals & Dean, "Distilling the Knowledge in a Neural Network", arXiv:1503.02531 (2015); Jiao et al., "TinyBERT", Findings of EMNLP (2020) — 96.8% of BERT-base accuracy at 7.5× smaller, 9.4× faster inference.' },
-    { n: '3', text: 'Pruning: Han et al., "Learning both Weights and Connections for Efficient Neural Networks", NeurIPS (2015); Narang et al., "Exploring Sparsity in Recurrent Neural Networks", ICLR (2017) — up to 90% LSTM sparsity with minor accuracy loss.' },
-    { n: '4', text: 'ONNX: Bai, Lu, Chen et al., Open Neural Network Exchange specification & ONNX Runtime, Microsoft (2019). https://onnx.ai — cross-framework, cross-platform model serving.' },
-  ]
-
   const TECHNIQUES: Array<{
-    num: string; tag: string; title: string; ref: string; accent: string;
+    num: string; tag: string; title: string; accent: string;
     body: string; chips: string[];
   }> = [
     {
-      num: '01', tag: 'Quantize', title: 'Quantization', ref: '1', accent: DET.lstm,
+      num: '01', tag: 'Quantize', title: 'Quantization', accent: DET.lstm,
       body: 'Convert LSTM-AE weights from FP32 to lower-precision formats. Preserves reconstruction fidelity while dramatically reducing memory and compute.',
       chips: ['INT8 / FP16', '~4\u00d7 faster', '75% smaller', '<1% error'],
     },
     {
-      num: '02', tag: 'Distil', title: 'Knowledge Distillation', ref: '2', accent: SIG.teal,
+      num: '02', tag: 'Distil', title: 'Knowledge Distillation', accent: SIG.teal,
       body: 'Train a lightweight student from the PyABSA teacher so a smaller network inherits the teacher\u2019s aspect-sentiment behaviour at a fraction of the cost.',
       chips: ['Teacher \u2192 Student', '~95% macro-F1', '~10\u00d7 lower latency'],
     },
     {
-      num: '03', tag: 'Prune', title: 'Structured Pruning', ref: '3', accent: DET.cusum,
+      num: '03', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum,
       body: 'Remove low-magnitude LSTM weights, then re-train with L1 regularisation to recover accuracy on a sparser, faster network.',
       chips: ['60% sparsity', 'L1 re-train', 'Recall-preserving'],
     },
     {
-      num: '04', tag: 'Export', title: 'ONNX Export', ref: '4', accent: SIG.red,
+      num: '04', tag: 'Export', title: 'ONNX Export', accent: SIG.red,
       body: 'Export both models to ONNX for framework-agnostic serving \u2014 cloud, edge, or serverless \u2014 with no runtime dependency on PyTorch.',
       chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
     },
@@ -2620,12 +2641,7 @@ function SlideProductionML() {
       .from('.gs-rec',     { autoAlpha: 0, y: 20,  stagger: 0.12, duration: 0.45 }, 0.5)
       .from('.gs-chip',    { autoAlpha: 0, y: 6,   stagger: 0.035, duration: 0.3 }, 0.9)
       .from('.gs-stat',    { autoAlpha: 0, y: 10,  duration: 0.35 }, 1.2)
-      .from('.gs-ref',     { autoAlpha: 0, y: 6,   stagger: 0.06, duration: 0.3 }, 1.35)
   })
-
-  const refMark = (n: string) => (
-    <sup className="ml-0.5 text-[10px] font-mono font-semibold text-ink-100 align-super">[{n}]</sup>
-  )
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
@@ -2637,61 +2653,45 @@ function SlideProductionML() {
         Techniques to shrink, harden, and edge-deploy SentinelDrift for production scale.
       </p>
 
-      <div className="flex-1 flex flex-col justify-center min-h-0">
-        <div className="grid grid-cols-2 gap-4 auto-rows-fr">
-          {TECHNIQUES.map(t => (
-            <div key={t.num}
-              className="gs-rec relative bg-paper-100 border border-paper-300 rounded-xl px-5 py-4 flex flex-col overflow-hidden">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex items-baseline gap-3 min-w-0">
-                  <span className="font-mono text-sm font-semibold tabular-nums shrink-0" style={{ color: t.accent }}>
-                    {t.num}
-                  </span>
-                  <p className="text-base font-semibold text-ink-300 leading-tight">
-                    {t.title}{refMark(t.ref)}
-                  </p>
-                </div>
-                <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-1"
-                  style={{ color: t.accent }}>
-                  {t.tag}
+      <div className="flex-1 grid grid-cols-2 gap-4 auto-rows-fr min-h-0">
+        {TECHNIQUES.map(t => (
+          <div key={t.num}
+            className="gs-rec relative bg-paper-100 border border-paper-300 rounded-xl px-5 py-4 flex flex-col overflow-hidden">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-mono text-sm font-semibold tabular-nums shrink-0" style={{ color: t.accent }}>
+                  {t.num}
                 </span>
+                <p className="text-base font-semibold text-ink-300 leading-tight">
+                  {t.title}
+                </p>
               </div>
-
-              <p className="text-sm text-ink-100 leading-relaxed mb-4 flex-1">
-                {t.body}
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {t.chips.map(c => (
-                  <span key={c}
-                    className="gs-chip inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold tracking-wide"
-                    style={{ backgroundColor: `${t.accent}14`, color: t.accent, border: `1px solid ${t.accent}33` }}>
-                    {c}
-                  </span>
-                ))}
-              </div>
+              <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-1"
+                style={{ color: t.accent }}>
+                {t.tag}
+              </span>
             </div>
-          ))}
-        </div>
 
-        <p className="gs-stat text-sm text-center text-ink-100 mt-5">
-          <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
-        </p>
+            <p className="text-sm text-ink-100 leading-relaxed mb-4 flex-1">
+              {t.body}
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {t.chips.map(c => (
+                <span key={c}
+                  className="gs-chip inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold tracking-wide"
+                  style={{ backgroundColor: `${t.accent}14`, color: t.accent, border: `1px solid ${t.accent}33` }}>
+                  {c}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-3 pt-2">
-        <div className="text-[9px] uppercase tracking-[0.14em] font-mono font-semibold text-ink-50 mb-1.5">
-          Sources &amp; methodology
-        </div>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-1">
-          {PROD_REFS.map(r => (
-            <div key={r.n} className="gs-ref flex gap-1.5 text-[10px] leading-snug text-ink-100">
-              <span className="font-mono font-semibold text-ink-300 shrink-0">[{r.n}]</span>
-              <span>{r.text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <p className="gs-stat shrink-0 text-sm text-center text-ink-100 mt-5">
+        <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
+      </p>
     </div>
   )
 }
@@ -2702,17 +2702,30 @@ function SlideProductionML() {
 function SlideLimitations() {
   const LIMITS = [
     { title: 'Sparse months', desc: 'Shrinkage helps but low-volume months remain noisy' },
-    { title: 'Demographic bias', desc: 'Amazon reviewers skew tech-savvy, male, US-centric' },
     { title: 'Weakly supervised', desc: 'No ground-truth aspect labels \u2014 attribution is approximate' },
-    { title: 'Threshold sensitivity', desc: 'LSTM-AE and CUSUM thresholds affect recall/precision trade-off' },
+    { title: 'Threshold sensitivity', desc: 'LSTM-AE and CUSUM thresholds trade recall against precision' },
     { title: 'Historical only', desc: 'Trained on past data; concept drift may degrade over time' },
   ]
 
-  const ETHICS = [
-    { title: 'Privacy', desc: 'Aggregate product-level signals only, no individual profiling. GDPR compliant.' },
-    { title: 'Bias disclosure', desc: 'Report verified vs unverified sentiment separately. Acknowledge demographic skew.' },
-    { title: 'Misuse risk', desc: 'Fake reviews could trigger false alerts. Mitigate with volume thresholds + surge detection.' },
-    { title: 'Transparency', desc: 'All detections explainable via aspect attribution. No black-box predictions.' },
+  const ETHICS: Array<{ title: string; risk: string; mit: string }> = [
+    { title: 'Privacy (GDPR)',
+      risk: 'Individual reviewer identification if outputs leak back to review-level.',
+      mit: 'Product-level aggregation only; reviewer IDs hashed and dropped after aggregation.' },
+    { title: 'Demographic bias',
+      risk: 'Amazon reviewers skew tech-savvy, male, US-centric \u2014 signals may under-represent others.',
+      mit: 'Verified vs unverified sentiment reported separately; bias disclosure on every alert.' },
+    { title: 'Misuse / fake reviews',
+      risk: 'Coordinated fake reviews could trigger false alerts or mask real drift.',
+      mit: 'Volume + verified-ratio gate; surge-day flag excludes suspicious spikes.' },
+    { title: 'Transparency',
+      risk: 'Black-box alerts erode analyst trust and block action.',
+      mit: 'Every alert ships with aspect deltas + representative review quotes.' },
+    { title: 'Reliability / human-in-loop',
+      risk: 'Auto-action on a weakly supervised signal could harm a supplier unfairly.',
+      mit: 'All alerts require human review before business action; 24 h triage SLA.' },
+    { title: 'Environmental cost',
+      risk: 'Heavy LLM inference at scale has a real carbon footprint.',
+      mit: 'LSTM-AE runs CPU-only (hidden=32); PyABSA inference local and batched.' },
   ]
 
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -2733,29 +2746,118 @@ function SlideLimitations() {
         Honest reflection on boundaries and responsibilities.
       </p>
 
-      <div className="grid grid-cols-2 gap-5 flex-1 min-h-0 overflow-hidden">
-        <div>
-          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-red mb-3">Limitations</p>
-          <div className="space-y-2.5">
+      <div className="grid grid-cols-12 gap-4 flex-1 min-h-0 overflow-hidden">
+        <div className="col-span-4 flex flex-col min-h-0">
+          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-red mb-2">Limitations</p>
+          <div className="space-y-1.5 flex-1 min-h-0">
             {LIMITS.map(l => (
-              <div key={l.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-4 py-3">
-                <p className="text-sm font-medium text-ink-300 mb-0.5">{l.title}</p>
-                <p className="text-xs text-ink-100 leading-relaxed">{l.desc}</p>
+              <div key={l.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2">
+                <p className="text-xs font-semibold text-ink-300 mb-0.5">{l.title}</p>
+                <p className="text-[11px] text-ink-100 leading-snug">{l.desc}</p>
               </div>
             ))}
           </div>
         </div>
-        <div>
-          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-teal mb-3">Ethics Safeguards</p>
-          <div className="space-y-2.5">
+        <div className="col-span-8 flex flex-col min-h-0">
+          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-teal mb-2">Ethics &mdash; risk &rarr; safeguard</p>
+          <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
             {ETHICS.map(e => (
-              <div key={e.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-4 py-3">
-                <p className="text-sm font-medium text-ink-300 mb-0.5">{e.title}</p>
-                <p className="text-xs text-ink-100 leading-relaxed">{e.desc}</p>
+              <div key={e.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2 flex flex-col">
+                <p className="text-xs font-semibold text-ink-300 mb-1">{e.title}</p>
+                <p className="text-[10px] text-ink-100 leading-snug mb-1"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-red mr-1">Risk</span>{e.risk}</p>
+                <p className="text-[10px] text-ink-100 leading-snug"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal mr-1">Mit</span>{e.mit}</p>
               </div>
             ))}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SLIDE — References
+   ════════════════════════════════════════════════════════════════════ */
+function SlideReferences() {
+  const REFS: Array<{ n: string; tag: string; cite: string; use: string }> = [
+    { n: '1', tag: 'Dataset',
+      cite: 'Hou, Y., Li, J., He, Z., Yan, A., Chen, X., McAuley, J. (2024). Bridging Language and Items for Retrieval and Recommendation. arXiv:2403.03952.',
+      use: 'Amazon Reviews 2023 \u2014 MIT licence; 1,501 smartphone products, 312,100 cleaned reviews.' },
+    { n: '2', tag: 'ABSA',
+      cite: 'Yang, H. & Li, K. (2023). PyABSA: A Modular Framework for Reproducible Aspect-Based Sentiment Analysis. arXiv:2208.01368.',
+      use: 'FAST-LSA-T-V2 APC head \u2014 0.883 CV F1 on 203 gold triplets.' },
+    { n: '3', tag: 'ABSA fallback',
+      cite: 'Scaria, K. et al. (2024). InstructABSA: Instruction Learning for Aspect-Based Sentiment Analysis. NAACL 2024.',
+      use: 'Documented fallback if PyABSA fails domain transfer.' },
+    { n: '4', tag: 'Change-point',
+      cite: 'Killick, R., Fearnhead, P. & Eckley, I. (2012). Optimal Detection of Changepoints with a Linear Computational Cost. JASA 107(500), 1590\u20131598.',
+      use: 'PELT (offline) statistical baseline via ruptures, CostRank.' },
+    { n: '5', tag: 'Sequential',
+      cite: 'Page, E. S. (1954). Continuous Inspection Schemes. Biometrika 41(1/2), 100\u2013115.',
+      use: 'CUSUM (online) statistical baseline, two-sided, per-aspect.' },
+    { n: '6', tag: 'CPD survey',
+      cite: 'Truong, C., Oudre, L. & Vayatis, N. (2020). Selective Review of Offline Change Point Detection Methods. Signal Processing 167.',
+      use: 'Justifies method choice and benchmarking protocol.' },
+    { n: '7', tag: 'Attribution',
+      cite: 'Sundararajan, M., Taly, A. & Yan, Q. (2017). Axiomatic Attribution for Deep Networks. ICML 2017.',
+      use: 'Integrated Gradients method (future work on token-level attribution).' },
+    { n: '8', tag: 'Attribution library',
+      cite: 'Kokhlikyan, N. et al. (2020). Captum: A Unified and Generic Model Interpretability Library for PyTorch. arXiv:2009.07896.',
+      use: 'Reference implementation for IG; deferred in favour of aspect-delta attribution.' },
+    { n: '9', tag: 'Quantization',
+      cite: 'Jacob, B. et al. (2018). Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference. CVPR.',
+      use: 'INT8 yields 4\u00d7 model-size reduction, 2\u20134\u00d7 compute speedup at <1% accuracy loss.' },
+    { n: '10', tag: 'Distillation',
+      cite: 'Hinton, Vinyals & Dean (2015). Distilling the Knowledge in a Neural Network. arXiv:1503.02531; Jiao et al. (2020). TinyBERT. Findings of EMNLP.',
+      use: '96.8% of BERT-base accuracy at 7.5\u00d7 smaller, 9.4\u00d7 faster inference.' },
+    { n: '11', tag: 'Pruning',
+      cite: 'Han et al. (2015). Learning both Weights and Connections for Efficient Neural Networks. NeurIPS; Narang et al. (2017). Exploring Sparsity in RNNs. ICLR.',
+      use: 'Up to 90% LSTM sparsity with minor accuracy loss.' },
+    { n: '12', tag: 'Serving',
+      cite: 'Bai, Lu, Chen et al. (2019). Open Neural Network Exchange specification & ONNX Runtime. Microsoft. https://onnx.ai',
+      use: 'Cross-framework, cross-platform model serving for deployment.' },
+    { n: '13', tag: 'Recall cost',
+      cite: 'Reuters (2017). Samsung Note 7 recall cost estimate US$5.3B; Stericycle Recall Index (2023) \u2014 mean electronics recall US$10M\u2013100M.',
+      use: 'Waterfall input: avoided recall cost \u2014 +$4.2M (slide 19).' },
+    { n: '14', tag: 'Churn',
+      cite: 'Reichheld, F. & Sasser, W. E. (1990). Zero Defections: Quality Comes to Services. Harvard Business Review; Bain & Co. (2001) follow-up.',
+      use: 'Waterfall input: reduced churn \u2014 +$1.8M (slide 19). 5% retention lift \u2192 25\u201395% profit uplift.' },
+    { n: '15', tag: 'Engineering cost',
+      cite: 'Boehm, B. (1981). Software Engineering Economics. Prentice Hall; IBM Systems Sciences Institute \u2014 defects cost 6\u2013100\u00d7 more in production.',
+      use: 'Waterfall input: engineering deflection \u2014 +$0.6M (slide 19).' },
+    { n: '16', tag: 'ML ops cost',
+      cite: 'Sculley, D. et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS; Gartner MLOps cost benchmarks (2023).',
+      use: 'Waterfall input: monitoring overhead \u2014 \u2212$0.3M (slide 19).' },
+  ]
+
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label',   { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24,  duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16,  duration: 0.4 }, 0.3)
+      .from('.gs-ref-item', { autoAlpha: 0, y: 10, stagger: 0.05, duration: 0.3 }, 0.45)
+  })
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="24" label="References" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Sources <span className="italic text-ink-100">&amp; methods.</span>
+      </h2>
+      <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-3">
+        Dataset, ABSA, change-point detection and attribution references. Full BibTeX in <code className="font-mono text-xs">references.bib</code>.
+      </p>
+
+      <div className="grid grid-cols-3 gap-2 flex-1 min-h-0 overflow-hidden">
+        {REFS.map((r, i) => (
+          <div key={i} className="gs-ref-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2">
+            <div className="flex items-baseline gap-2 mb-1">
+              <span className="font-mono text-[10px] font-semibold text-ink-300">[{r.n}]</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal">{r.tag}</span>
+            </div>
+            <p className="text-[10px] text-ink-200 leading-snug mb-1">{r.cite}</p>
+            <p className="text-[10px] text-ink-100 leading-snug italic">{r.use}</p>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -2767,9 +2869,9 @@ function SlideLimitations() {
 function SlideConclusions() {
   const TAKEAWAYS = [
     { num: '1', headline: 'Star ratings are blind',
-      detail: 'Caught only 2.5% of drift events. Aspect-level analysis is non-negotiable.' },
+      detail: 'Caught only 1.0% of drift events. Aspect-level analysis is non-negotiable.' },
     { num: '2', headline: 'CUSUM leads, LSTM-AE complements',
-      detail: '62.5% vs 46.0% recall \u2014 but LSTM-AE fires 2.3\u00d7 faster on transient anomalies.' },
+      detail: '57.0% vs 33.5% recall \u2014 but LSTM-AE fires ~1.6\u00d7 faster (0.69 mo vs 1.11 mo) when it hits.' },
     { num: '3', headline: 'Deep learning earns its place',
       detail: 'PyABSA: +61.3pp over TF-IDF+LR. LSTM-AE: unique transient detection capability.' },
     { num: '4', headline: 'Every alert is explainable',
@@ -2785,7 +2887,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="24" label="Conclusions" />
+      <SlideLabel num="25" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -2872,8 +2974,9 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 20 && <SlideDeployment />}
             {slide === 21 && <SlideProductionML />}
             {slide === 22 && <SlideLimitations />}
-            {slide === 23 && <SlideConclusions />}
-            {slide === 24 && <Slide7 onEnter={onDismiss} />}
+            {slide === 23 && <SlideReferences />}
+            {slide === 24 && <SlideConclusions />}
+            {slide === 25 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
