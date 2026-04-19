@@ -97,7 +97,7 @@ const EDA_PHASES: Array<{ phase: string; color: string; stages: EdaStage[] }> = 
   ]},
 ]
 
-/* Nexus 6P (B019BX7F86) — battery aspect: real monthly data Jan 2016–Dec 2017, normalized (rating-1)/4.
+/* Nexus 6P (B019BX7F86), battery aspect: real monthly data Jan 2016–Dec 2017, normalized (rating-1)/4.
    Healthy through Sep 2016, early decay Nov-Dec 2016, cliff May 2017, rock bottom Sep 2017. */
 const NEXUS6P_BATTERY = [
   0.83, 0.85, 0.81, 0.70, 0.76, 0.71, 0.78, 0.71,
@@ -105,7 +105,7 @@ const NEXUS6P_BATTERY = [
   0.17, 0.10, 0.11, 0.07, 0.02, 0.13, 0.06, 0.08,
 ]
 
-/* Nexus 6P — build/hardware aspect: real monthly data Jan 2016–Dec 2017.
+/* Nexus 6P, build/hardware aspect: real monthly data Jan 2016–Dec 2017.
    Holds longer than battery, then catastrophic cliff Apr 2017 when bootloop recognised as systemic design flaw. */
 const NEXUS6P_BUILD = [
   0.75, 0.90, 0.76, 0.76, 0.66, 0.65, 0.71, 0.70,
@@ -148,7 +148,7 @@ function StatLine({ children, className }: { children: React.ReactNode; classNam
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE BRIEF — Consultancy framing (client, blind spot, mandate)
+   SLIDE BRIEF: Consultancy framing (i.e., client, blind spot, mandate)
    ════════════════════════════════════════════════════════════════════ */
 function SlideBrief() {
   const containerRef = useSlideTimeline((tl) => {
@@ -168,17 +168,17 @@ function SlideBrief() {
         <>
           Intelligent-systems integrator. Healthcare, finance, mobility, agriculture,{' '}
           <span className="font-medium text-ink-200">digital media &amp; language</span>.
-          Deep domain expertise — no in-house deep-learning capability.
+          Deep domain expertise, but no in-house deep-learning capability.
         </>
       ),
     },
     {
       tag: 'The Blind Spot',
       accent: SIG.red,
-      title: 'Consumer electronics — smartphones',
+      title: 'Consumer electronics (smartphones)',
       body: (
         <>
-          Quality issues surface <span className="font-medium text-signal-red">too late</span> —
+          Quality issues surface <span className="font-medium text-signal-red">too late</span>, i.e.,
           after return spikes, review collapses, and social-media blowups.
           Star-rating dashboards only move once the damage is done.
         </>
@@ -191,7 +191,7 @@ function SlideBrief() {
       body: (
         <>
           Read <span className="italic">what</span> is changing (battery? camera? software?){' '}
-          <span className="italic">when</span> it starts, directly from review text —
+          <span className="italic">when</span> it starts, directly from review text,
           so IntelliSys can act before losses compound.
         </>
       ),
@@ -242,7 +242,7 @@ function SlideBrief() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 0 — The Problem
+   SLIDE 0: The Problem
    ════════════════════════════════════════════════════════════════════ */
 function Slide0() {
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -323,7 +323,7 @@ function Slide0() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 1 — ABSA
+   SLIDE 1: ABSA
    ════════════════════════════════════════════════════════════════════ */
 function Slide1() {
   const TOKENS = [
@@ -431,7 +431,7 @@ function Slide1() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 2 — Feature Construction
+   SLIDE 2: Feature Construction
    ════════════════════════════════════════════════════════════════════ */
 function Slide2() {
   const W = 560, H = 180
@@ -475,7 +475,7 @@ function Slide2() {
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         Monthly aggregation with shrinkage smoothing and MAD normalisation
-        <span className="text-base text-ink-50"> &mdash; sparse months get pulled toward the product&rsquo;s long-run mean; scale uses robust spread, not z-score.</span>
+        <span className="text-base text-ink-50">, i.e., sparse months get pulled toward the product&rsquo;s long-run mean; scale uses robust spread, not z-score.</span>
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
@@ -523,7 +523,7 @@ function Slide2() {
           </div>
           <ul className="space-y-1.5 text-ink-100 leading-snug">
             <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Pulls sparse months toward the product&rsquo;s long-run mean</span></li>
-            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Weight scales with monthly review count &mdash; noisy months trust the prior</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Weight scales with monthly review count, i.e., noisy months trust the prior</span></li>
             <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Prevents 3-review months from looking like real drift</span></li>
           </ul>
         </div>
@@ -533,7 +533,7 @@ function Slide2() {
             <span className="font-mono text-[11px] text-ink-50 uppercase tracking-wider">median abs. deviation</span>
           </div>
           <ul className="space-y-1.5 text-ink-100 leading-snug">
-            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Robust scale estimate &mdash; unaffected by outlier months</span></li>
+            <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Robust scale estimate, i.e., unaffected by outlier months</span></li>
             <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Normalises every product to a common unit for cross-product training</span></li>
             <li className="flex gap-2"><span className="text-signal-teal">&bull;</span><span>Lets one global LSTM-AE learn a shared drift signature</span></li>
           </ul>
@@ -545,7 +545,7 @@ function Slide2() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 3 — LSTM-AE Architecture
+   SLIDE 3: LSTM-AE Architecture
    ════════════════════════════════════════════════════════════════════ */
 function Slide3() {
   const CY = 100
@@ -590,18 +590,18 @@ function Slide3() {
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
         Trained on drift-free products only. High reconstruction error signals drift.
-        <span className="block text-sm text-ink-50 mt-1">MC-Dropout is on during training, off at validation &mdash; so val loss can sit below train loss without overfitting.</span>
+        <span className="block text-sm text-ink-50 mt-1">MC-Dropout is on during training, off at validation, so val loss can sit below train loss without overfitting.</span>
       </p>
 
       <div className="gs-arch flex-1 bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col justify-center overflow-hidden">
         <svg viewBox="0 0 740 200" width="100%" className="overflow-visible">
-          {/* Flow connectors — tapered trapezoids showing dimensional compression */}
+          {/* Flow connectors: tapered trapezoids showing dimensional compression */}
           {flows.map((pts, i) => (
             <polygon key={i} className="gs-flow" points={pts}
               fill={`${SIG.teal}06`} stroke={`${SIG.teal}10`} strokeWidth={0.5}
             />
           ))}
-          {/* Architecture nodes — heights proportional to dimensionality */}
+          {/* Architecture nodes: heights proportional to dimensionality */}
           {nodeData.map((n, i) => (
             <g key={i} className="gs-node" transform={`translate(${n.cx}, ${CY})`}>
               <rect x={-n.w / 2} y={-n.h / 2} width={n.w} height={n.h} rx={i === 2 ? 6 : 8}
@@ -615,7 +615,7 @@ function Slide3() {
               >{n.sub}</text>
             </g>
           ))}
-          {/* Dimensionality annotations — show the compression ratio */}
+          {/* Dimensionality annotations: show the compression ratio */}
           {[
             { x: 60,  y: CY - 51, t: '108', c: INK.dim,  fw: '400' },
             { x: 210, y: CY - 39, t: '32',  c: INK.dim,  fw: '400' },
@@ -630,7 +630,7 @@ function Slide3() {
           ))}
         </svg>
 
-        {/* Anomaly equation — editorial flanking-rule treatment */}
+        {/* Anomaly equation: editorial flanking-rule treatment */}
         <div className="gs-error mt-4">
           <div className="flex items-center gap-3 justify-center">
             <div className="h-px w-14 bg-paper-300" />
@@ -656,7 +656,7 @@ function Slide3() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 4 — LSTM-AE Detection
+   SLIDE 4: LSTM-AE Detection
    ════════════════════════════════════════════════════════════════════ */
 function SlideLSTMDetect() {
   const W = 560, H = 180
@@ -759,7 +759,7 @@ function SlideLSTMDetect() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 5 — CUSUM Architecture
+   SLIDE 5: CUSUM Architecture
    ════════════════════════════════════════════════════════════════════ */
 function SlideCUSUMArch() {
   /* Layout constants */
@@ -852,7 +852,7 @@ function SlideCUSUMArch() {
         Cumulative Sum.<span className="font-mono text-sm font-semibold text-ink-50 align-super ml-1">[5]</span> <span className="italic text-ink-100">Signal shift.</span>
       </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-4">
-        Deviations from baseline accumulate&thinsp;&mdash;&thinsp;cross the threshold, flag the drift.
+        Deviations from baseline accumulate; cross the threshold, flag the drift.
       </p>
 
       <div className="gs-viz flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
@@ -951,7 +951,7 @@ function SlideCUSUMArch() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 6 — CUSUM Detection
+   SLIDE 6: CUSUM Detection
    ════════════════════════════════════════════════════════════════════ */
 function Slide4() {
   const W = 560, H = 180
@@ -1057,10 +1057,10 @@ function Slide4() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 12 — DL vs Classical (critical reflection)
+   SLIDE 12: DL vs Classical (critical reflection)
    CUSUM dominates recall on every drift type. LSTM-AE kept as the
    DL benchmark; its only edge is ~0.4 mo faster firing conditional
-   on a hit — partly selection bias (catches easier drifts only).
+   on a hit, i.e., partly selection bias (catches easier drifts only).
    ════════════════════════════════════════════════════════════════════ */
 function Slide5() {
   const maxR = 0.7
@@ -1146,14 +1146,14 @@ function Slide5() {
                 <path d="M8 7.5v3.5" stroke={INK.med} strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
               </svg>
               <p className="font-mono text-xs text-ink-200 text-left">
-                Speed edge is partly <span className="font-semibold text-ink-300">selection bias</span> &mdash; LSTM-AE only catches the easier drifts.
+                Speed edge is partly <span className="font-semibold text-ink-300">selection bias</span>, i.e., LSTM-AE only catches the easier drifts.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Why classical won — critical reflection strip */}
+      {/* Why classical won: critical reflection strip */}
       <div className="gs-alert mt-4 p-4 rounded-xl bg-paper-200/60 border border-paper-300 flex items-center justify-center gap-6 flex-wrap w-full">
         <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-ink-50">Why classical won</span>
         <span className="flex items-center gap-2 text-sm">
@@ -1183,10 +1183,10 @@ function Slide5() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 7 — Explainability
+   SLIDE 7: Explainability
    ════════════════════════════════════════════════════════════════════ */
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Explanation Primitives (bridge Phase 3 → Phase 4)
+   SLIDE: Explanation Primitives (bridge Phase 3 → Phase 4)
    Introduces the four tools we use to turn a detected drift into a story.
    ════════════════════════════════════════════════════════════════════ */
 function SlideExplainPrimitives() {
@@ -1202,14 +1202,14 @@ function SlideExplainPrimitives() {
       num: '02',
       title: 'Reconstruction error',
       caption: 'Where in latent space',
-      body: 'Per-aspect LSTM-AE error decomposition — which aspect the deep detector found anomalous in its learned manifold.',
+      body: 'Per-aspect LSTM-AE error decomposition, i.e., which aspect the deep detector found anomalous in its learned manifold.',
       accent: DET.lstm,
     },
     {
       num: '03',
       title: 'Detector agreement',
       caption: 'Do the methods converge',
-      body: 'Overlap between CUSUM\u2019s aspect ranking and the LSTM-AE\u2019s top contributors — consensus or complementary signal.',
+      body: 'Overlap between CUSUM\u2019s aspect ranking and the LSTM-AE\u2019s top contributors, i.e., consensus or complementary signal.',
       accent: DET.cusum,
     },
     {
@@ -1245,7 +1245,7 @@ function SlideExplainPrimitives() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="14" label="From Detection to Explanation" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
-        Beyond <span className="italic text-ink-100">when</span> — four primitives
+        Explainability
       </h2>
       <p className="gs-caption text-base text-ink-100 leading-relaxed mb-5 max-w-3xl">
         Detection hands us a month and a product. Explanation hands analysts a story they can act on.
@@ -1311,7 +1311,7 @@ function SlideExplainPrimitives() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 7 — Explainability (aspect delta + review evidence)
+   SLIDE 7: Explainability (aspect delta + review evidence)
    ════════════════════════════════════════════════════════════════════ */
 function Slide6() {
   const maxDelta = Math.max(...DELTAS.map(d => Math.abs(d.d)))
@@ -1395,12 +1395,12 @@ function Slide6() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Aspect frequency across all detected events
+   SLIDE: Aspect frequency across all detected events
    Real counts from results/explainability/product_*.json (top-1 aspect
    per event, 77 events total across 5 case-study products).
    ════════════════════════════════════════════════════════════════════ */
 function SlideAspectFrequency() {
-  /* Top-1 aspect frequency across 77 events — computed from product JSONs. */
+  /* Top-1 aspect frequency across 77 events, computed from product JSONs. */
   const FREQ: Array<{ a: keyof typeof AC; n: number }> = [
     { a: 'build',        n: 18 },
     { a: 'connectivity', n: 17 },
@@ -1453,14 +1453,14 @@ function SlideAspectFrequency() {
 
       <div className="grid grid-cols-[1.4fr_1fr] gap-6 flex-1 min-h-0 items-center">
 
-        {/* Bar chart — top-1 aspect per event */}
+        {/* Bar chart: top-1 aspect per event */}
         <div className="relative bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col justify-center min-h-0">
           <div className="flex items-baseline justify-between mb-4">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-50">Rank-1 driver · 77 events</p>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">count</p>
           </div>
 
-          {/* Highlight band behind top-3 rows — the narrative anchor */}
+          {/* Highlight band behind top-3 rows: the narrative anchor */}
           <div
             className="gs-freq-band absolute left-3 right-3 rounded-lg pointer-events-none"
             style={{
@@ -1515,7 +1515,7 @@ function SlideAspectFrequency() {
           <div className="bg-paper-100 border border-paper-300 rounded-xl p-5">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-2">Why this matters</p>
             <p className="text-sm text-ink-100 leading-relaxed">
-              Drift is not random noise — radio and physical-build issues concentrate where warranties and returns hurt most.
+              Drift is not random noise; radio and physical-build issues concentrate where warranties and returns hurt most.
               A monitoring spend targeted at these aspects recovers the majority of risk.
             </p>
           </div>
@@ -1526,7 +1526,7 @@ function SlideAspectFrequency() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 8 — Business Value
+   SLIDE 8: Business Value
    ════════════════════════════════════════════════════════════════════ */
 function SlideBusinessValue() {
   const W = 560, H = 180
@@ -1535,9 +1535,9 @@ function SlideBusinessValue() {
 
   /* Shared pre-drift sentiment (months 0–10) */
   const SHARED  = [.68,.70,.65,.72,.67,.69,.71,.66,.68,.64,.55]
-  /* Post-drift without monitoring — continued decline */
+  /* Post-drift without monitoring: continued decline */
   const DECLINE = [.55,.48,.41,.35,.30,.26,.23,.21]
-  /* Post-drift with SentinelDrift — alert, fix, recovery */
+  /* Post-drift with SentinelDrift: alert, fix, recovery */
   const RECOVER = [.55,.50,.46,.48,.54,.59,.62,.64]
 
   const xDrift = X0 + (10 / 17) * (X1 - X0)
@@ -1564,7 +1564,7 @@ function SlideBusinessValue() {
   /* Key coordinates */
   const yAt = (v: number) => Y0 + (1 - (v - vMin) / (vMax - vMin)) * (Y1 - Y0)
   const driftY     = yAt(0.55)
-  const fixIdx     = 2                 // month 12 — fix shipped
+  const fixIdx     = 2                 // month 12: fix shipped
   const fixX       = xDrift + (fixIdx / (RECOVER.length - 1)) * (X1 - xDrift)
   const fixY       = yAt(RECOVER[fixIdx])
   const decEndY    = yAt(DECLINE[DECLINE.length - 1])
@@ -1640,16 +1640,16 @@ function SlideBusinessValue() {
           {/* Vertical split at drift point */}
           <line x1={xDrift} x2={xDrift} y1={Y0} y2={Y1} stroke={SIG.red} strokeWidth={0.75} strokeDasharray="3 3" opacity={0.25} />
 
-          {/* Fill polygon — the protected value */}
+          {/* Fill polygon: the protected value */}
           <polygon className="gs-fill-area" points={fillPoly} fill={SIG.teal} opacity={0.08} />
 
           {/* Shared history */}
           <path className="gs-shared-line" d={sharedP} fill="none" stroke={INK.deep} strokeWidth={2} strokeLinecap="round" />
 
-          {/* Without monitoring — declining */}
+          {/* Without monitoring: declining */}
           <path className="gs-decline-line" d={declineP} fill="none" stroke={PAP.stone} strokeWidth={1.5} strokeDasharray="6 4" strokeLinecap="round" />
 
-          {/* With SentinelDrift — recovery */}
+          {/* With SentinelDrift: recovery */}
           <path className="gs-recover-line" d={recoverP} fill="none" stroke={SIG.teal} strokeWidth={2.5} strokeLinecap="round" />
 
           {/* Detection marker */}
@@ -1680,7 +1680,7 @@ function SlideBusinessValue() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE 9 — CTA
+   SLIDE 9: CTA
    ════════════════════════════════════════════════════════════════════ */
 function Slide7({ onEnter }: { onEnter: () => void }) {
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -1708,7 +1708,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Title
+   SLIDE: Title
    ════════════════════════════════════════════════════════════════════ */
 function SlideTitle() {
   const TEAM = ['Ghulam Ahmed', 'Dilara Bayram', 'Ubay Alshamali', 'Adam Okeahalam', 'Alex Young', 'Nicholas Saremi']
@@ -1747,7 +1747,7 @@ function SlideTitle() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Overall Pipeline (raw reviews → early warnings)
+   SLIDE: Overall Pipeline (raw reviews → early warnings)
    Inserted between Problem (03) and Dataset (05) to frame the system
    before any EDA detail lands. Horizontal 5-stage flow, SVG, GSAP
    stroke-draw arrows + glyph reveals.
@@ -1781,7 +1781,7 @@ function SlidePipeline() {
     return { x1: p.cx + BOX_W / 2 + 4, x2: next.cx - BOX_W / 2 - 6, y: CY, color: next.color, carries: p.carries }
   })
 
-  /* Glyph renderers — tiny 88×26 motifs showing the dataflow transformation above each arrow.
+  /* Glyph renderers: tiny 88×26 motifs showing the dataflow transformation above each arrow.
      GY=44 → glyph spans 44–70, leaving 26 units of clearance above the box top at y=96. */
   type Glyph = (cx: number, color: string) => React.ReactNode
   const GY = 44
@@ -1833,7 +1833,7 @@ function SlidePipeline() {
       .from('.gs-phase',   { autoAlpha: 0, scale: 0.88, transformOrigin: 'center center',
                              stagger: 0.1, duration: 0.45 }, 0.5)
 
-    /* Arrow stroke-draw. Per-path length from getTotalLength — matches Slide2's pattern. */
+    /* Arrow stroke-draw. Per-path length from getTotalLength, matching Slide2's pattern. */
     const arrows = el.querySelectorAll<SVGPathElement>('.gs-arrow')
     arrows.forEach((p, i) => {
       const len = p.getTotalLength()
@@ -1859,13 +1859,13 @@ function SlidePipeline() {
         From raw reviews to <span className="italic text-ink-100">early warnings</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
-        Five stages turn 312,100 Amazon reviews into per-aspect drift signals &mdash; with evidence attached.
+        Five stages turn 312,100 Amazon reviews into per-aspect drift signals, with evidence attached.
       </p>
 
       <div className="flex-1 flex items-center min-h-0">
         <div className="w-full bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 overflow-hidden">
           <svg viewBox="0 0 1200 235" width="100%" className="overflow-visible block">
-          {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
+          {/* Arrows: drawn under the boxes so heads meet the border cleanly */}
           {ARROWS.map((a, i) => (
             <g key={`arrow-${i}`}>
               <path
@@ -1874,7 +1874,7 @@ function SlidePipeline() {
                 stroke={a.color} strokeWidth={1.8} fill="none" strokeLinecap="round"
                 opacity={0.8}
               />
-              {/* Arrowhead — tapered triangle, sized to match the bolder stroke */}
+              {/* Arrowhead: tapered triangle, sized to match the bolder stroke */}
               <polygon
                 className="gs-arrow-head"
                 points={`${a.x2},${a.y - 5} ${a.x2 + 8},${a.y} ${a.x2},${a.y + 5}`}
@@ -1883,13 +1883,13 @@ function SlidePipeline() {
             </g>
           ))}
 
-          {/* Glyphs — tiny dataflow transformation motifs centred above each arrow */}
+          {/* Glyphs: tiny dataflow transformation motifs centred above each arrow */}
           {GLYPHS.map((g, i) => {
             const cx = (ARROWS[i].x1 + ARROWS[i].x2) / 2
             return <g key={`glyph-${i}`} className="gs-glyph">{g(cx, ARROWS[i].color)}</g>
           })}
 
-          {/* Carries label — what the arrow transports (italic serif, ink-dim) */}
+          {/* Carries label: what the arrow transports (italic serif, ink-dim) */}
           {ARROWS.map((a, i) => {
             const cx = (a.x1 + a.x2) / 2
             return (
@@ -1913,20 +1913,20 @@ function SlidePipeline() {
                 x={-BOX_W / 2} y={-BOX_H / 2} width={BOX_W} height={BOX_H} rx={10}
                 fill={`${p.color}10`} stroke={p.color} strokeWidth={1.5}
               />
-              {/* Phase number — mono, coloured, heavier weight */}
+              {/* Phase number: mono, coloured, heavier weight */}
               <text x={-BOX_W / 2 + 12} y={-BOX_H / 2 + 18}
                     fontFamily="JetBrains Mono" fontSize="10" fontWeight="700"
                     fill={p.color} letterSpacing="0.08em">
                 {p.num}
               </text>
-              {/* Sub-label — uppercase mono on the right */}
+              {/* Sub-label: uppercase mono on the right */}
               <text x={BOX_W / 2 - 12} y={-BOX_H / 2 + 18}
                     textAnchor="end"
                     fontFamily="JetBrains Mono" fontSize="8"
                     fill={INK.dim} letterSpacing="0.18em">
                 {p.sub.toUpperCase()}
               </text>
-              {/* Phase name — display serif, centred. For the Detect phase we
+              {/* Phase name: display serif, centred. For the Detect phase we
                   swap the single label for three stacked detector pills so the
                   comparison (CUSUM vs LSTM-AE vs PELT) reads at a glance. */}
               {p.detectors ? (
@@ -1992,7 +1992,7 @@ function SlidePipeline() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Dataset & EDA
+   SLIDE: Dataset & EDA
    ════════════════════════════════════════════════════════════════════ */
 function SlideDataset() {
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -2086,7 +2086,7 @@ function SlideDataset() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — ABSA Evaluation
+   SLIDE: ABSA Evaluation
    ════════════════════════════════════════════════════════════════════ */
 function SlideABSAEval() {
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -2160,7 +2160,7 @@ function SlideABSAEval() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Case Study (Huawei Nexus 6P — ASIN B019BX7F86)
+   SLIDE: Case Study (Huawei Nexus 6P, ASIN B019BX7F86)
    ════════════════════════════════════════════════════════════════════ */
 function SlideCaseStudy() {
   const W = 560, H = 160
@@ -2169,20 +2169,26 @@ function SlideCaseStudy() {
   const battPath  = dataPath(NEXUS6P_BATTERY, X0, X1, Y0, Y1, -0.05, 0.95)
   const buildPath = dataPath(NEXUS6P_BUILD, X0, X1, Y0, Y1, -0.05, 0.95)
 
-  /* Drift markers — LSTM fires Nov 2016 (month 10, first battery decay), CUSUM fires Mar 2017 (month 14, sustained decline) */
+  /* Drift markers: LSTM fires Nov 2016 (month 10, first battery decay), CUSUM fires Mar 2017 (month 14, sustained decline) */
   const lstmX  = X0 + (10 / 23) * (X1 - X0)
   const cusumX = X0 + (14 / 23) * (X1 - X0)
 
   /* Key dates for X-axis labels (24 monthly points: Jan 2016 – Dec 2017) */
   const X_LABELS: [number, string][] = [[0, '2016-01'], [6, '2016-07'], [12, '2017-01'], [18, '2017-07'], [23, '2017-12']]
 
-  /* Review pointers — map each quote card to its month on the chart.
-     Y is taken from the corresponding data line (performance→build since bootloop is a build defect). */
+  /* Review pointers: each pin is anchored to a data line so its Y comes
+     directly from the series at that index. Performance is routed to the
+     battery line (the device becoming a "paperweight" pulls battery sentiment
+     to rock bottom) so it sits clearly below the build pin two months later. */
   const yAt = (v: number) => Y0 + (1 - (v + 0.05) / 1.0) * (Y1 - Y0)
-  const REVIEW_MARKERS = [
-    { idx: 16, color: AC.battery,     v: NEXUS6P_BATTERY[16] }, /* 2017-05 battery */
-    { idx: 20, color: AC.performance, v: NEXUS6P_BUILD[20]   }, /* 2017-09 performance (bootloop → build line) */
-    { idx: 22, color: AC.build,       v: NEXUS6P_BUILD[22]   }, /* 2017-11 build */
+  const ASPECT_SERIES: Record<'battery' | 'build', number[]> = {
+    battery: NEXUS6P_BATTERY,
+    build:   NEXUS6P_BUILD,
+  }
+  const REVIEW_MARKERS: { idx: number; color: string; series: 'battery' | 'build' }[] = [
+    { idx: 16, color: AC.battery,     series: 'battery' }, /* 2017-05 battery */
+    { idx: 20, color: AC.performance, series: 'battery' }, /* 2017-09 performance (paperweight → battery floor) */
+    { idx: 22, color: AC.build,       series: 'build'   }, /* 2017-11 build */
   ]
 
   const containerRef = useSlideTimeline((tl, el) => {
@@ -2247,7 +2253,7 @@ function SlideCaseStudy() {
               fill={DET.cusum} opacity={0.25} style={{ transformOrigin: `${cusumX}px ${Y0}px` }} />
             <text className="gs-drift-marker" x={cusumX} y={Y0 - 4} textAnchor="middle" fontSize="10"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">CUSUM</text>
-            {/* X labels — key date markers across the 24-month window (Jan 2016 – Dec 2017) */}
+            {/* X labels: key date markers across the 24-month window (Jan 2016 – Dec 2017) */}
             {X_LABELS.map(([i, label]) => (
               <text key={i} x={X0 + (i / 23) * (X1 - X0)} y={Y1 + 14} textAnchor="middle" fontSize="11" fill={INK.dim} fontFamily="JetBrains Mono">
                 {label}
@@ -2258,13 +2264,12 @@ function SlideCaseStudy() {
               fill={DET.lstm} fontFamily="JetBrains Mono" fontWeight="600">2016-11</text>
             <text className="gs-drift-marker" x={cusumX} y={Y1 + 14} textAnchor="start" fontSize="11"
               fill={DET.cusum} fontFamily="JetBrains Mono" fontWeight="600">2017-03</text>
-            {/* Review pointers — subtle color-matched pins anchoring each quote card to its timestamp */}
-            {REVIEW_MARKERS.map(({ idx, color, v }) => {
+            {/* Review pointers: subtle color-matched pins anchoring each quote card to its timestamp */}
+            {REVIEW_MARKERS.map(({ idx, color, series }) => {
               const x = X0 + (idx / 23) * (X1 - X0)
-              const y = yAt(v)
+              const y = yAt(ASPECT_SERIES[series][idx])
               return (
                 <g key={idx} className="gs-review-pin">
-                  <line x1={x} x2={x} y1={Y1} y2={y + 4} stroke={color} strokeWidth={0.75} strokeDasharray="2 2" opacity={0.4} />
                   <circle cx={x} cy={y} r={4} fill={PAP.cream} stroke={color} strokeWidth={1.25} />
                   <circle cx={x} cy={y} r={1.75} fill={color} />
                 </g>
@@ -2314,7 +2319,7 @@ function SlideCaseStudy() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Savings Waterfall
+   SLIDE: Savings Waterfall
    ════════════════════════════════════════════════════════════════════ */
 function SlideSavingsWaterfall() {
   const W = 540, H = 200
@@ -2359,7 +2364,7 @@ function SlideSavingsWaterfall() {
         Cost <span className="italic text-ink-100">Savings</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
-        A waterfall from drift cost to net annual savings — 10-product monitor, per year.
+        A waterfall from drift cost to net annual savings (i.e., 10-product monitor, per year).
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-3 overflow-hidden">
@@ -2395,7 +2400,7 @@ function SlideSavingsWaterfall() {
                     textAnchor="middle" fontSize="7.5" fill={INK.dim} fontFamily="system-ui">
                     {line}
                     {b.ref && j === b.lines.length - 1 && (
-                      <tspan dy="-2" fontSize="6" fontWeight="600" fill={INK.med}>{b.ref}</tspan>
+                      <tspan dy="-2" fontSize="6" fontWeight="600" fill={INK.med}>[{b.ref}]</tspan>
                     )}
                   </text>
                 ))}
@@ -2416,7 +2421,7 @@ function SlideSavingsWaterfall() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Detection Delay
+   SLIDE: Detection Delay
    Source: results/drift/metrics.json (n=200 synthetic cases). Mean delay
    is months from injected drift onset to first firing (conditional on hit).
    ════════════════════════════════════════════════════════════════════ */
@@ -2459,7 +2464,7 @@ function SlideDetectionDelayCost() {
         Fast is not the same as <span className="italic text-ink-100">right.</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
-        Mean detection delay and recall across 200 synthetic drift cases &mdash; lower is faster, larger dots catch more events.
+        Mean detection delay and recall across 200 synthetic drift cases; lower is faster, larger dots catch more events.
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4">
@@ -2537,14 +2542,14 @@ function SlideDetectionDelayCost() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Deployment Recommendations
+   SLIDE: Deployment Recommendations
    ════════════════════════════════════════════════════════════════════ */
 function SlideDeployment() {
   const RECS = [
     { num: '01', title: 'CUSUM as primary monitor',
       desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 328 products.',
       risk: 'False-alarm fatigue \u2192 confidence score + 24 h human-triage SLA.',
-      integration: 'Ships over REST into existing IntelliSys client dashboards \u2014 no new ML runtime to host.',
+      integration: 'Ships over REST into existing IntelliSys client dashboards (i.e., no new ML runtime to host).',
       icon: DET.cusum },
     { num: '02', title: 'LSTM-AE as early warning',
       desc: 'Faster detection (0.69 mo vs CUSUM 1.11 mo). Catches short-lived anomalies. Watch \u2192 Alert escalation.',
@@ -2557,7 +2562,7 @@ function SlideDeployment() {
       integration: 'Aspect signals plug into IntelliSys sensor-fusion story: reviews as a human sensor stream.',
       icon: SIG.teal },
     { num: '04', title: 'Human-in-the-loop always',
-      desc: 'Weakly supervised system \u2014 all detections require human review before business action.',
+      desc: 'Weakly supervised system, so all detections require human review before business action.',
       risk: 'Reviewer bandwidth \u2192 auto-cluster similar alerts; escalate only top-severity.',
       integration: 'Fits IntelliSys analyst workflow; alerts land in the same queue as sensor anomalies.',
       icon: SIG.red },
@@ -2606,7 +2611,7 @@ function SlideDeployment() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Production ML
+   SLIDE: Production ML
    ════════════════════════════════════════════════════════════════════ */
 function SlideProductionML() {
   const TECHNIQUES: Array<{
@@ -2630,7 +2635,7 @@ function SlideProductionML() {
     },
     {
       num: '04', tag: 'Export', title: 'ONNX Export', accent: SIG.red, ref: '12',
-      body: 'Export both models to ONNX for framework-agnostic serving \u2014 cloud, edge, or serverless \u2014 with no runtime dependency on PyTorch.',
+      body: 'Export both models to ONNX for framework-agnostic serving (e.g., cloud, edge, or serverless) with no runtime dependency on PyTorch.',
       chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
     },
   ]
@@ -2699,12 +2704,12 @@ function SlideProductionML() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Limitations & Ethics
+   SLIDE: Limitations & Ethics
    ════════════════════════════════════════════════════════════════════ */
 function SlideLimitations() {
   const LIMITS = [
     { title: 'Sparse months', desc: 'Shrinkage helps but low-volume months remain noisy' },
-    { title: 'Weakly supervised', desc: 'No ground-truth aspect labels \u2014 attribution is approximate' },
+    { title: 'Weakly supervised', desc: 'No ground-truth aspect labels; attribution is approximate' },
     { title: 'Threshold sensitivity', desc: 'LSTM-AE and CUSUM thresholds trade recall against precision' },
     { title: 'Historical only', desc: 'Trained on past data; concept drift may degrade over time' },
   ]
@@ -2714,7 +2719,7 @@ function SlideLimitations() {
       risk: 'Individual reviewer identification if outputs leak back to review-level.',
       mit: 'Product-level aggregation only; reviewer IDs hashed and dropped after aggregation.' },
     { title: 'Demographic bias',
-      risk: 'Amazon reviewers skew tech-savvy, male, US-centric \u2014 signals may under-represent others.',
+      risk: 'Amazon reviewers skew tech-savvy, male, US-centric; signals may under-represent others.',
       mit: 'Verified vs unverified sentiment reported separately; bias disclosure on every alert.' },
     { title: 'Misuse / fake reviews',
       risk: 'Coordinated fake reviews could trigger false alerts or mask real drift.',
@@ -2742,32 +2747,29 @@ function SlideLimitations() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="23" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
-        What we know. <span className="italic text-ink-100">What we don&rsquo;t.</span>
+        Reflection on boundaries and responsibilities.
       </h2>
-      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-4">
-        Honest reflection on boundaries and responsibilities.
-      </p>
 
       <div className="grid grid-cols-12 gap-4 flex-1 min-h-0 overflow-hidden">
         <div className="col-span-4 flex flex-col min-h-0">
           <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-red mb-2">Limitations</p>
-          <div className="space-y-1.5 flex-1 min-h-0">
+          <div className="flex flex-col gap-2 flex-1 min-h-0">
             {LIMITS.map(l => (
-              <div key={l.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2">
-                <p className="text-xs font-semibold text-ink-300 mb-0.5">{l.title}</p>
-                <p className="text-[11px] text-ink-100 leading-snug">{l.desc}</p>
+              <div key={l.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-4 py-3 flex flex-col justify-center flex-1">
+                <p className="text-xs font-semibold text-ink-300 mb-1">{l.title}</p>
+                <p className="text-[11px] text-ink-100 leading-relaxed">{l.desc}</p>
               </div>
             ))}
           </div>
         </div>
         <div className="col-span-8 flex flex-col min-h-0">
-          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-teal mb-2">Ethics &mdash; risk &rarr; safeguard</p>
+          <p className="gs-col-head font-mono text-[10px] uppercase tracking-[0.15em] text-signal-teal mb-2">Ethics: risk &rarr; safeguard</p>
           <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
             {ETHICS.map(e => (
-              <div key={e.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2 flex flex-col">
-                <p className="text-xs font-semibold text-ink-300 mb-1">{e.title}</p>
-                <p className="text-[10px] text-ink-100 leading-snug mb-1"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-red mr-1">Risk</span>{e.risk}</p>
-                <p className="text-[10px] text-ink-100 leading-snug"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal mr-1">Mit</span>{e.mit}</p>
+              <div key={e.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-4 py-3 flex flex-col justify-center">
+                <p className="text-xs font-semibold text-ink-300 mb-2.5">{e.title}</p>
+                <p className="text-[10px] text-ink-100 leading-relaxed mb-2"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-red mr-1">Risk</span>{e.risk}</p>
+                <p className="text-[10px] text-ink-100 leading-relaxed"><span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal mr-1">Mit</span>{e.mit}</p>
               </div>
             ))}
           </div>
@@ -2778,16 +2780,16 @@ function SlideLimitations() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — References
+   SLIDE: References
    ════════════════════════════════════════════════════════════════════ */
 function SlideReferences() {
   const REFS: Array<{ n: string; tag: string; cite: string; use: string }> = [
     { n: '1', tag: 'Dataset',
       cite: 'Hou, Y., Li, J., He, Z., Yan, A., Chen, X., McAuley, J. (2024). Bridging Language and Items for Retrieval and Recommendation. arXiv:2403.03952.',
-      use: 'Amazon Reviews 2023 \u2014 MIT licence; 1,501 smartphone products, 312,100 cleaned reviews.' },
+      use: 'Amazon Reviews 2023, MIT licence; 1,501 smartphone products, 312,100 cleaned reviews.' },
     { n: '2', tag: 'ABSA',
       cite: 'Yang, H. & Li, K. (2023). PyABSA: A Modular Framework for Reproducible Aspect-Based Sentiment Analysis. arXiv:2208.01368.',
-      use: 'FAST-LSA-T-V2 APC head \u2014 0.883 CV F1 on 203 gold triplets.' },
+      use: 'FAST-LSA-T-V2 APC head, achieving 0.883 CV F1 on 203 gold triplets.' },
     { n: '3', tag: 'ABSA fallback',
       cite: 'Scaria, K. et al. (2024). InstructABSA: Instruction Learning for Aspect-Based Sentiment Analysis. NAACL 2024.',
       use: 'Documented fallback if PyABSA fails domain transfer.' },
@@ -2819,17 +2821,17 @@ function SlideReferences() {
       cite: 'Bai, Lu, Chen et al. (2019). Open Neural Network Exchange specification & ONNX Runtime. Microsoft. https://onnx.ai',
       use: 'Cross-framework, cross-platform model serving for deployment.' },
     { n: '13', tag: 'Recall cost',
-      cite: 'Reuters (2017). Samsung Note 7 recall cost estimate US$5.3B; Stericycle Recall Index (2023) \u2014 mean electronics recall US$10M\u2013100M.',
-      use: 'Waterfall input: avoided recall cost \u2014 +$4.2M (slide 19).' },
+      cite: 'Reuters (2017). Samsung Note 7 recall cost estimate US$5.3B; Stericycle Recall Index (2023), mean electronics recall US$10M\u2013100M.',
+      use: 'Waterfall input: avoided recall cost, i.e., +$4.2M (slide 19).' },
     { n: '14', tag: 'Churn',
       cite: 'Reichheld, F. & Sasser, W. E. (1990). Zero Defections: Quality Comes to Services. Harvard Business Review; Bain & Co. (2001) follow-up.',
-      use: 'Waterfall input: reduced churn \u2014 +$1.8M (slide 19). 5% retention lift \u2192 25\u201395% profit uplift.' },
+      use: 'Waterfall input: reduced churn, i.e., +$1.8M (slide 19). 5% retention lift \u2192 25\u201395% profit uplift.' },
     { n: '15', tag: 'Engineering cost',
-      cite: 'Boehm, B. (1981). Software Engineering Economics. Prentice Hall; IBM Systems Sciences Institute \u2014 defects cost 6\u2013100\u00d7 more in production.',
-      use: 'Waterfall input: engineering deflection \u2014 +$0.6M (slide 19).' },
+      cite: 'Boehm, B. (1981). Software Engineering Economics. Prentice Hall; IBM Systems Sciences Institute, defects cost 6\u2013100\u00d7 more in production.',
+      use: 'Waterfall input: engineering deflection, i.e., +$0.6M (slide 19).' },
     { n: '16', tag: 'ML ops cost',
       cite: 'Sculley, D. et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS; Gartner MLOps cost benchmarks (2023).',
-      use: 'Waterfall input: monitoring overhead \u2014 \u2212$0.3M (slide 19).' },
+      use: 'Waterfall input: monitoring overhead, i.e., \u2212$0.3M (slide 19).' },
   ]
 
   const containerRef = useSlideTimeline((tl, _el) => {
@@ -2865,7 +2867,7 @@ function SlideReferences() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Team Contribution
+   SLIDE: Team Contribution
    ════════════════════════════════════════════════════════════════════ */
 function SlideTeam() {
   const TEAM: Array<{ name: string; role: string; areas: string[] }> = [
@@ -2914,15 +2916,15 @@ function SlideTeam() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   SLIDE — Conclusions
+   SLIDE: Conclusions
    ════════════════════════════════════════════════════════════════════ */
 function SlideConclusions() {
   const TAKEAWAYS = [
-    { num: '1', headline: 'Star ratings are blind',
+    { num: '1', headline: 'Star ratings are not enough',
       detail: 'Caught only 1.0% of drift events. Aspect-level analysis is non-negotiable.' },
     { num: '2', headline: 'CUSUM leads, LSTM-AE complements',
-      detail: '57.0% vs 33.5% recall \u2014 but LSTM-AE fires ~1.6\u00d7 faster (0.69 mo vs 1.11 mo) when it hits.' },
-    { num: '3', headline: 'Deep learning earns its place \u2014 selectively',
+      detail: '57.0% vs 33.5% recall, though LSTM-AE fires ~1.6\u00d7 faster (0.69 mo vs 1.11 mo) when it hits.' },
+    { num: '3', headline: 'Deep learning earns its place, selectively',
       detail: 'PyABSA: +61.3pp F1 over TF-IDF+LR (the clear DL win). LSTM-AE: faster firing + per-aspect localisation, but CUSUM wins recall on every drift type.' },
     { num: '4', headline: 'Every alert is explainable',
       detail: 'Aspect deltas + review evidence ground every detection in customer language.' },
