@@ -351,7 +351,7 @@ function Slide1() {
         </h2>
       </div>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-6">
-        PyABSA extracts aspect-level sentiment from raw text. No fine-tuning needed.
+        PyABSA<span className="font-mono text-[11px] font-semibold text-ink-50 align-super ml-0.5">[2]</span> extracts aspect-level sentiment from raw text. No fine-tuning needed.
       </p>
 
       <div className="gs-review flex-1 min-h-0 overflow-hidden bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col justify-center">
@@ -849,7 +849,7 @@ function SlideCUSUMArch() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="11" label="CUSUM" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-2">
-        Cumulative Sum. <span className="italic text-ink-100">Signal shift.</span>
+        Cumulative Sum.<span className="font-mono text-sm font-semibold text-ink-50 align-super ml-1">[5]</span> <span className="italic text-ink-100">Signal shift.</span>
       </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-4">
         Deviations from baseline accumulate&thinsp;&mdash;&thinsp;cross the threshold, flag the drift.
@@ -1762,16 +1762,16 @@ function SlidePipeline() {
     detectors?: Array<{ name: string; color: string }>
   }
   const PHASES: Phase[] = [
-    { cx: 90,  num: '00', name: 'Ingest',     sub: 'EDA',         carries: 'raw text',      metric: '312,100 reviews', color: SIG.red },
-    { cx: 282, num: '01', name: 'Extract',    sub: 'ABSA',        carries: 'aspects',       metric: '(aspect, sentiment)', color: AC.camera },
-    { cx: 474, num: '02', name: 'Aggregate',  sub: 'Features',    carries: 'time series',   metric: '328 × 24 monthly bins', color: DET.cusum },
-    { cx: 666, num: '03', name: 'Detect',     sub: 'Changepoint', carries: 'changepoint',   metric: '3 methods compared', color: DET.lstm,
+    { cx: 120,  num: '00', name: 'Ingest',     sub: 'EDA',         carries: 'raw text',      metric: '312,100 reviews', color: SIG.red },
+    { cx: 360,  num: '01', name: 'Extract',    sub: 'ABSA',        carries: 'aspects',       metric: '(aspect, sentiment)', color: AC.camera },
+    { cx: 600,  num: '02', name: 'Aggregate',  sub: 'Features',    carries: 'time series',   metric: '328 × 24 monthly bins', color: DET.cusum },
+    { cx: 840,  num: '03', name: 'Detect',     sub: 'Changepoint', carries: 'changepoint',   metric: '3 methods compared', color: DET.lstm,
       detectors: [
         { name: 'CUSUM',   color: DET.cusum },
         { name: 'LSTM-AE', color: DET.lstm },
         { name: 'PELT',    color: INK.med },
       ] },
-    { cx: 858, num: '04', name: 'Explain',    sub: 'Attribution', carries: '',              metric: 'Δ · evidence · trajectory', color: SIG.teal },
+    { cx: 1080, num: '04', name: 'Explain',    sub: 'Attribution', carries: '',              metric: 'Δ · evidence · trajectory', color: SIG.teal },
   ]
 
   /* Arrow endpoints: box-right-edge → next-box-left-edge, with a 6-unit gap for the head. */
@@ -1863,7 +1863,7 @@ function SlidePipeline() {
 
       <div className="flex-1 flex items-center min-h-0">
         <div className="w-full bg-paper-100 border border-paper-300 rounded-xl px-8 py-7 overflow-hidden">
-          <svg viewBox="0 0 960 188" width="100%" className="overflow-visible block">
+          <svg viewBox="0 0 1200 188" width="100%" className="overflow-visible block">
           {/* Arrows — drawn under the boxes so heads meet the border cleanly */}
           {ARROWS.map((a, i) => (
             <g key={`arrow-${i}`}>
@@ -2034,7 +2034,7 @@ function SlideDataset() {
             ))}
           </div>
           <p className="gs-source text-[10px] text-ink-50 mt-5 leading-relaxed">
-            Hou et al. (2024) &middot; MIT License &middot; 312,100 rows &times; 16 cols
+            Hou et al. (2024)<span className="font-mono font-semibold text-ink-200 align-super ml-0.5">[1]</span> &middot; MIT License &middot; 312,100 rows &times; 16 cols
           </p>
         </div>
 
@@ -2609,26 +2609,26 @@ function SlideDeployment() {
    ════════════════════════════════════════════════════════════════════ */
 function SlideProductionML() {
   const TECHNIQUES: Array<{
-    num: string; tag: string; title: string; accent: string;
+    num: string; tag: string; title: string; accent: string; ref: string;
     body: string; chips: string[];
   }> = [
     {
-      num: '01', tag: 'Quantize', title: 'Quantization', accent: DET.lstm,
+      num: '01', tag: 'Quantize', title: 'Quantization', accent: DET.lstm, ref: '9',
       body: 'Convert LSTM-AE weights from FP32 to lower-precision formats. Preserves reconstruction fidelity while dramatically reducing memory and compute.',
       chips: ['INT8 / FP16', '~4\u00d7 faster', '75% smaller', '<1% error'],
     },
     {
-      num: '02', tag: 'Distil', title: 'Knowledge Distillation', accent: SIG.teal,
+      num: '02', tag: 'Distil', title: 'Knowledge Distillation', accent: SIG.teal, ref: '10',
       body: 'Train a lightweight student from the PyABSA teacher so a smaller network inherits the teacher\u2019s aspect-sentiment behaviour at a fraction of the cost.',
       chips: ['Teacher \u2192 Student', '~95% macro-F1', '~10\u00d7 lower latency'],
     },
     {
-      num: '03', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum,
+      num: '03', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum, ref: '11',
       body: 'Remove low-magnitude LSTM weights, then re-train with L1 regularisation to recover accuracy on a sparser, faster network.',
       chips: ['60% sparsity', 'L1 re-train', 'Recall-preserving'],
     },
     {
-      num: '04', tag: 'Export', title: 'ONNX Export', accent: SIG.red,
+      num: '04', tag: 'Export', title: 'ONNX Export', accent: SIG.red, ref: '12',
       body: 'Export both models to ONNX for framework-agnostic serving \u2014 cloud, edge, or serverless \u2014 with no runtime dependency on PyTorch.',
       chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
     },
@@ -2664,6 +2664,7 @@ function SlideProductionML() {
                 </span>
                 <p className="text-base font-semibold text-ink-300 leading-tight">
                   {t.title}
+                  <span className="font-mono text-[10px] font-semibold text-ink-50 align-super ml-1">[{t.ref}]</span>
                 </p>
               </div>
               <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-1"
@@ -2847,17 +2848,16 @@ function SlideReferences() {
         Dataset, ABSA, change-point detection and attribution references. Full BibTeX in <code className="font-mono text-xs">references.bib</code>.
       </p>
 
-      <div className="grid grid-cols-3 gap-2 flex-1 min-h-0 overflow-hidden">
-        {REFS.map((r, i) => (
-          <div key={i} className="gs-ref-item bg-paper-100 border border-paper-300 rounded-lg px-3 py-2">
-            <div className="flex items-baseline gap-2 mb-1">
-              <span className="font-mono text-[10px] font-semibold text-ink-300">[{r.n}]</span>
-              <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal">{r.tag}</span>
-            </div>
-            <p className="text-[10px] text-ink-200 leading-snug mb-1">{r.cite}</p>
-            <p className="text-[10px] text-ink-100 leading-snug italic">{r.use}</p>
-          </div>
-        ))}
+      <div className="flex-1 min-h-0 overflow-hidden">
+        <ol className="flex flex-col gap-1">
+          {REFS.map((r, i) => (
+            <li key={i} className="gs-ref-item flex items-baseline gap-2.5 leading-snug">
+              <span className="font-mono text-[11px] font-semibold text-ink-300 shrink-0 w-7 text-right tabular-nums">[{r.n}]</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal shrink-0 w-32">{r.tag}</span>
+              <span className="text-[11px] text-ink-100 flex-1">{r.cite}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   )
@@ -2872,8 +2872,8 @@ function SlideConclusions() {
       detail: 'Caught only 1.0% of drift events. Aspect-level analysis is non-negotiable.' },
     { num: '2', headline: 'CUSUM leads, LSTM-AE complements',
       detail: '57.0% vs 33.5% recall \u2014 but LSTM-AE fires ~1.6\u00d7 faster (0.69 mo vs 1.11 mo) when it hits.' },
-    { num: '3', headline: 'Deep learning earns its place',
-      detail: 'PyABSA: +61.3pp over TF-IDF+LR. LSTM-AE: unique transient detection capability.' },
+    { num: '3', headline: 'Deep learning earns its place \u2014 selectively',
+      detail: 'PyABSA: +61.3pp F1 over TF-IDF+LR (the clear DL win). LSTM-AE: faster firing + per-aspect localisation, but CUSUM wins recall on every drift type.' },
     { num: '4', headline: 'Every alert is explainable',
       detail: 'Aspect deltas + review evidence ground every detection in customer language.' },
   ]
