@@ -22,14 +22,14 @@ All downstream work consumes these files. Regenerate by rerunning `00_eda.ipynb`
 | Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 312,100 rows, 16 cols. Canonical dataset. |
 | Clean reviews | `data/processed/cellphone_reviews_clean.csv.gz` | Same data, compressed CSV. |
 | Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics + qualifying_months. |
-| Drift scores | `data/processed/drift_scores.csv` | 331 dense products with BH-FDR corrected drift statistics. |
+| Drift scores | `data/processed/drift_scores.csv` | 338 dense products with BH-FDR corrected drift statistics. |
 | Case study ASINs | `data/processed/case_study_asins.txt` | 5 products selected for deep analysis. |
 
 **Schema:** `user_id`, `review_text`, `review_title`, `review_text_combined`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`, `is_surge_day`
 
 **Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, review_text_combined (title + body concatenation), null/empty/short text removed (<5 tokens on combined text), deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection (flagged, not removed).
 
-**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months (computed on analysis-grade months with >=3 reviews). 331 products pass. Full 1,501-product dataset exported for all downstream use.
+**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months (computed on analysis-grade months with >=3 reviews). 338 products pass density; 335 retain 24+ monthly bins and feed Phase 2/3. Full 1,501-product dataset exported for all downstream use.
 
 ---
 
@@ -64,7 +64,7 @@ Phase 5: Dashboard + Presentation .... TODO
 
 ### Phase 0: EDA & Cleaning -- DONE
 
-Go/no-go gate passed: 102 of 331 dense products show statistically significant drift (BH-FDR corrected monthly Mann-Whitney U, rolling delta >= 0.5, |Cohen's d| >= 0.5).
+Go/no-go gate passed: 111 of 338 dense products show statistically significant drift (BH-FDR corrected monthly Mann-Whitney U, rolling delta >= 0.5, |Cohen's d| >= 0.5).
 
 Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores + 5 case study ASINs.
 
@@ -77,8 +77,8 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Tasks:**
 - [x] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
 - [x] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
-- [x] Label review-aspect-sentiment triplets for evaluation -- 216 pseudo-labels generated, 216/216 human-corrected (13 marked aspect_valid=False)
-- [x] Evaluate per-aspect F1: PyABSA APC CV Macro F1 = **0.883** [0.826, 0.934] on 203 gold triplets, 5-fold StratifiedGroupKFold (no fine-tuning needed)
+- [x] Label review-aspect-sentiment triplets for evaluation -- 216 pseudo-labels generated, 216/216 human-corrected (21 marked aspect_valid=False)
+- [x] Evaluate per-aspect F1: PyABSA APC CV Macro F1 = **0.819** [0.737, 0.888] on 195 gold triplets, 5-fold StratifiedGroupKFold (no fine-tuning needed)
 - [x] Build TF-IDF + Logistic Regression baseline on same test set
 - [x] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
 - [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
@@ -107,7 +107,7 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 - [x] Build TWO signal sets: (a) PyABSA aspect scores with shrinkage+MAD, (b) star ratings baseline
 - [x] Shrinkage (k=5) for sparse months: n=0 masked, n=1-2 shrunk, n>=3 raw
 - [x] Median/MAD normalize per product per aspect (MAD floor=0.1, NOT z-score)
-- [x] Output to `data/timeseries/` (328 eligible products with 24+ months)
+- [x] Output to `data/timeseries/` (335 eligible products with 24+ months)
 - [x] QC: shrinkage scatter, coverage heatmaps, case study timelines, control ASIN selected
 
 **Why it matters:** The LSTM-AE needs fixed-length multivariate sequences. PELT and CUSUM need comparable univariate/multivariate series. Both consume what this phase produces.
@@ -128,7 +128,7 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 **Tasks:**
 - [x] Build sliding window sequences [6, 18] (9 norm_scores + 9 masks) from Phase 2 time series
 - [x] Implement LSTM-AE in `src/drift/lstm_ae.py`: 1-layer LSTM (hidden=32) → 8-dim latent → decoder (mirror)
-- [x] Train on drift=False products only (226 products, 70/15/15 split) with masked MSE loss
+- [x] Train on drift=False products only (224 products, 70/15/15 split) with masked MSE loss
 - [x] Threshold tuned on synthetic validation; anomaly scoring = max over last 3 timesteps
 - [x] Implement PELT via `ruptures` (CostRank, per-aspect, min_size=3) in `src/drift/pelt.py`
 - [x] Implement CUSUM (two-sided, per-aspect, cooldown=2) in `src/drift/cusum.py`
@@ -196,8 +196,8 @@ Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores +
 
 | Component | Metric | Target |
 |-----------|--------|--------|
-| ABSA (PyABSA) | Per-aspect F1 | **0.883 CV achieved** [0.826, 0.934] (5-fold CV, no fine-tuning needed) |
-| ABSA baseline | TF-IDF+LR same metrics | 0.314 (DL advantage confirmed: +61.3pp) |
+| ABSA (PyABSA) | Macro F1 | **0.819 CV achieved** [0.737, 0.888] (5-fold StratifiedGroupKFold, n=195, no fine-tuning needed) |
+| ABSA baseline | TF-IDF+LR same metrics | 0.304 [0.236, 0.380] (DL advantage confirmed: +51.5pp, McNemar p < 0.001) |
 | LSTM-AE | Recall on 200 semi-synthetic cases | 46.0% (CUSUM 62.5%, PELT 22.5%) — honest comparison |
 | PELT | Precision/Recall/F1 on synthetic | Statistical baseline |
 | CUSUM | Same + detection delay | Sequential baseline |

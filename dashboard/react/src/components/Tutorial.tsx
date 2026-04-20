@@ -69,8 +69,8 @@ const DELTAS = [
 /* ── new slide data ──────────────────────────────────────────────── */
 const FUNNEL = [
   { label: 'Total Products', value: '1,501', bar: 1.0 },
-  { label: 'Dense (12+ months)', value: '331', bar: 0.22 },
-  { label: 'Significant Drift', value: '102', bar: 0.068 },
+  { label: 'Dense (12+ months)', value: '338', bar: 0.225 },
+  { label: 'Significant Drift', value: '111', bar: 0.074 },
   { label: 'Case Studies', value: '5', bar: 0.003 },
 ]
 
@@ -488,7 +488,7 @@ function Slide2() {
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
         <div className="gs-stats-overlay absolute top-3 right-3 text-right text-xs text-ink-50 leading-relaxed">
-          <div><span className="font-mono font-semibold text-ink-300">328</span> products &middot; <span className="font-mono font-semibold text-ink-300">24+</span> months</div>
+          <div><span className="font-mono font-semibold text-ink-300">335</span> products &middot; <span className="font-mono font-semibold text-ink-300">24+</span> months</div>
           <div><span className="font-mono font-semibold text-ink-300">6&times;18</span> window &middot; shrinkage + MAD</div>
         </div>
         <div className="flex gap-4 mb-2 text-xs text-ink-50">
@@ -650,7 +650,7 @@ function Slide3() {
             <div className="h-px w-14 bg-paper-300" />
           </div>
           <p className="text-sm text-ink-50 text-center mt-1.5">
-            Threshold: 2.197 &middot; 3-seed ensemble &middot; 226 drift-free training products
+            Threshold: 2.197 &middot; 3-seed ensemble &middot; 224 drift-free training products &middot; input 6&times;18 = 9 aspect scores + 9 masks; reconstructs the 9 sentiments
           </p>
         </div>
       </div>
@@ -939,14 +939,19 @@ function SlideCUSUMArch() {
 
       <div className="gs-formula mt-3 text-center">
         <p className="font-mono text-[15px] text-ink-200">
-          <span className="font-semibold" style={{ color: SIG.teal }}>S⁺ₜ</span>
-          <span className="text-ink-50"> = </span>max(0, S⁺ₜ₋₁ + (zₜ &minus; k))
+          <span className="font-semibold" style={{ color: SIG.teal }}>S⁻ₜ</span>
+          <span className="text-ink-50"> = </span>max(0, S⁻ₜ₋₁ + (&mu;&#x2080; &minus; x&#x209C;) &minus; k)
           <span className="text-ink-50 mx-1">,</span>
-          alert if S⁺ₜ &ge; h
+          alert if S⁻ₜ &ge; h
           <span className="text-ink-50 mx-2">&middot;</span>
-          k = 0.50
+          &mu;&#x2080; = 0.60
+          <span className="text-ink-50 mx-2">&middot;</span>
+          k = 0.02
           <span className="text-ink-50 mx-2">&middot;</span>
           h = 0.50
+        </p>
+        <p className="font-mono text-[10px] text-ink-50/80 mt-1">
+          illustrative one-sided decline form &middot; production detector is two-sided on z-scored norm_scores with k = 0.5
         </p>
       </div>
 
@@ -1608,7 +1613,7 @@ function SlideAspectFrequency() {
           <div className="bg-paper-100 border border-paper-300 rounded-xl p-6">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-2">Top-3 concentration</p>
             <div className="flex items-baseline gap-2">
-              <span className="gs-hero-num font-display text-7xl leading-none" style={{ color: SIG.teal }}>0</span>
+              <span className="gs-hero-num font-display text-7xl leading-none" style={{ color: SIG.teal }}>{topThreeShare}</span>
               <span className="font-display text-4xl leading-none text-ink-200">%</span>
             </div>
             <p className="text-sm text-ink-100 leading-relaxed mt-3">
@@ -1724,7 +1729,7 @@ function SlideBusinessValue() {
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-4 overflow-hidden">
         <div className="gs-stats-overlay absolute top-3 right-3 text-right text-xs text-ink-50 leading-relaxed">
-          <div><span className="font-mono font-semibold text-ink-300">328</span> products &middot; <span className="font-mono font-semibold text-ink-300">9</span> aspects &middot; real-time</div>
+          <div><span className="font-mono font-semibold text-ink-300">335</span> products &middot; <span className="font-mono font-semibold text-ink-300">9</span> aspects &middot; real-time</div>
         </div>
         <div className="flex gap-4 mb-2 text-xs text-ink-50">
           <span className="flex items-center gap-2"><span className="w-4 h-0.5 inline-block rounded" style={{ backgroundColor: INK.deep }} /> Shared history</span>
@@ -1799,7 +1804,7 @@ function Slide7({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">25 &middot; Live Demo</p>
+      <p className="gs-label font-mono text-xs uppercase tracking-[0.2em] text-ink-50 mb-8">28 &middot; Live Demo</p>
       <h2 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-10">
         Now see it <span className="italic text-ink-100">in action</span>
       </h2>
@@ -1871,7 +1876,7 @@ function SlidePipeline() {
   const PHASES: Phase[] = [
     { cx: 120, num: '00', name: 'Ingest', sub: 'EDA', carries: 'raw text', metric: '312,100 reviews', color: SIG.red },
     { cx: 360, num: '01', name: 'Extract', sub: 'ABSA', carries: 'aspects', metric: '(aspect, sentiment)', color: AC.camera },
-    { cx: 600, num: '02', name: 'Aggregate', sub: 'Features', carries: 'time series', metric: '328 × 24 monthly bins', color: DET.cusum },
+    { cx: 600, num: '02', name: 'Aggregate', sub: 'Features', carries: 'time series', metric: '335 × 24 monthly bins', color: DET.cusum },
     {
       cx: 840, num: '03', name: 'Detect', sub: 'Changepoint', carries: 'changepoint', metric: '3 methods compared', color: DET.lstm,
       detectors: [
@@ -2091,7 +2096,7 @@ function SlidePipeline() {
         <svg className="text-ink-30 mx-2" width="22" height="12" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 8h24M19 1l6 7-6 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span className="font-mono text-2xl font-semibold text-ink-300">328</span>
+        <span className="font-mono text-2xl font-semibold text-ink-300">335</span>
         <span className="text-sm text-ink-50">monitored products</span>
         <svg className="text-ink-30 mx-2" width="22" height="12" viewBox="0 0 28 16" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 8h24M19 1l6 7-6 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -2190,8 +2195,8 @@ function SlideDataset() {
       </div>
 
       <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4 justify-center">
-        <span className="font-mono text-3xl font-semibold text-signal-red">102</span>
-        <span className="text-base text-ink-50">of 331 dense products show BH-FDR corrected significant drift</span>
+        <span className="font-mono text-3xl font-semibold text-signal-red">111</span>
+        <span className="text-base text-ink-50">of 338 dense products show BH-FDR corrected significant drift <span className="text-ink-50/70">(monthly Mann&ndash;Whitney U, rolling &Delta; &ge; 0.5, |Cohen&#39;s d| &ge; 0.5)</span></span>
       </div>
     </div>
   )
@@ -2227,7 +2232,7 @@ function SlideABSAEval() {
         Evaluating against <span className="italic text-ink-100">gold labels</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
-        PyABSA vs TF-IDF + Logistic Regression on 203 human-corrected gold triplets.
+        PyABSA vs TF-IDF + Logistic Regression on 195 human-corrected gold triplets.
       </p>
 
       <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-5 grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] gap-6 min-h-0">
@@ -2235,13 +2240,13 @@ function SlideABSAEval() {
           <div className="gs-metric rounded-lg p-4"
             style={{ backgroundColor: `${SIG.teal}0F` }}>
             <div className="text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-1">PyABSA (DL)</div>
-            <div className="font-mono text-3xl font-semibold text-signal-teal leading-none">0.883</div>
-            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.826, 0.934]</div>
+            <div className="font-mono text-3xl font-semibold text-signal-teal leading-none">0.819</div>
+            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.737, 0.888]</div>
           </div>
           <div className="gs-metric rounded-lg p-4 bg-paper-200">
             <div className="text-[10px] uppercase tracking-[0.2em] text-ink-50 mb-1">TF-IDF + LR (ML)</div>
-            <div className="font-mono text-3xl font-semibold text-ink-200 leading-none">0.275</div>
-            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.219, 0.332]</div>
+            <div className="font-mono text-3xl font-semibold text-ink-200 leading-none">0.304</div>
+            <div className="text-[11px] text-ink-50 mt-1">CV Macro F1 &middot; [0.236, 0.380]</div>
           </div>
         </div>
 
@@ -2264,8 +2269,8 @@ function SlideABSAEval() {
       </div>
 
       <StatLine className="justify-center !border-t-0">
-        <span className="font-mono text-3xl font-semibold text-signal-teal">+60.8pp</span>
-        <span className="text-base text-ink-50">DL advantage &middot; McNemar p &lt; 0.001 &middot; 5-fold StratifiedGroupKFold (n=203)</span>
+        <span className="font-mono text-3xl font-semibold text-signal-teal">+51.5pp</span>
+        <span className="text-base text-ink-50">DL advantage &middot; McNemar p &lt; 0.001 &middot; 5-fold StratifiedGroupKFold (n=195)</span>
       </StatLine>
     </div>
   )
@@ -2477,6 +2482,9 @@ function SlideSavingsWaterfall() {
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
         A waterfall from drift cost to net annual savings (i.e., 10-product monitor, per year).
+        <span className="block text-[11px] text-ink-50/80 mt-1 font-mono">
+          Illustrative order-of-magnitude &middot; scope: 10 flagship products &middot; assumes ~2% per-product recall risk [13] and ~5% churn uplift recovery [14] &middot; human review before business action
+        </span>
       </p>
 
       <div className="gs-chart relative flex-1 bg-paper-100 border border-paper-300 rounded-xl p-3 overflow-hidden">
@@ -2641,12 +2649,40 @@ function SlideDetectionDelayCost() {
         </svg>
       </div>
 
-      <div className="gs-stat flex items-baseline gap-3 mt-auto pt-4">
+      {/* Drift-injection protocol mini-panel: shows the 4 drift shapes driving the n=200 benchmark */}
+      <div className="gs-chart mt-2 bg-paper-100 border border-paper-300 rounded-xl px-4 py-2">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-50 shrink-0">
+            Injected drift shapes &middot; n=200
+          </span>
+          <div className="flex-1 grid grid-cols-4 gap-3">
+            {[
+              { name: 'Step',      desc: 'sudden \u22122.0', path: 'M0,10 L22,10 L22,22 L44,22' },
+              { name: 'Gradual',   desc: '\u22120.5/mo \u00d7 4', path: 'M0,10 L11,12 L22,16 L33,20 L44,22' },
+              { name: 'Transient', desc: '1-month spike', path: 'M0,10 L18,10 L22,22 L26,10 L44,10' },
+              { name: 'Multi',     desc: '2\u20133 aspects', path: 'M0,10 L22,10 L22,20 L44,20 M0,14 L26,14 L26,22 L44,22' },
+            ].map(d => (
+              <div key={d.name} className="flex items-center gap-1.5 min-w-0">
+                <svg width={44} height={24} viewBox="0 0 44 24" className="shrink-0">
+                  <line x1={0} x2={44} y1={10} y2={10} stroke={INK.dim} strokeDasharray="2 2" strokeWidth={0.5} opacity={0.4} />
+                  <path d={d.path} fill="none" stroke={SIG.red} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <div className="min-w-0 leading-tight">
+                  <div className="font-mono text-[10px] font-semibold text-ink-300">{d.name}</div>
+                  <div className="text-[9px] text-ink-50 truncate">{d.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="gs-stat flex items-baseline gap-3 mt-2 pt-2">
         <span className="text-sm text-ink-50">
           <span className="font-mono font-semibold" style={{ color: DET.cusum }}>CUSUM</span> catches the most (<span className="font-mono font-semibold text-ink-300">57.0%</span>) but waits longer (<span className="font-mono font-semibold text-ink-300">1.11 mo</span>)
         </span>
         <span className="text-sm text-ink-50 ml-6">
-          <span className="font-mono font-semibold" style={{ color: DET.lstm }}>LSTM-AE</span> balances speed and coverage: <span className="font-mono font-semibold text-ink-300">33.5%</span> at <span className="font-mono font-semibold text-ink-300">0.69 mo</span>
+          <span className="font-mono font-semibold" style={{ color: DET.lstm }}>LSTM-AE</span> fires faster when it hits: <span className="font-mono font-semibold text-ink-300">33.5%</span> at <span className="font-mono font-semibold text-ink-300">0.69 mo</span>
         </span>
       </div>
     </div>
@@ -2660,14 +2696,14 @@ function SlideDeployment() {
   const RECS = [
     {
       num: '01', title: 'CUSUM as primary monitor',
-      desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 328 products.',
+      desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 335 products.',
       risk: 'False-alarm fatigue \u2192 confidence score',
       integration: 'Ships over REST into existing IntelliSys client dashboards (i.e., no new ML runtime to host).',
       icon: DET.cusum
     },
     {
       num: '02', title: 'LSTM-AE as early warning',
-      desc: 'Faster detection (0.69 mo vs CUSUM 1.11 mo). Retained for complementarity, not duplication: AND-gated Watch\u2192Alert with CUSUM reduces false positives because the detectors fail in orthogonal modes \u2014 CUSUM catches parametric mean-shifts; LSTM-AE catches non-stationary co-movement patterns CUSUM cannot model.',
+      desc: 'Faster detection when it fires (0.69 mo vs CUSUM 1.11 mo, conditional on a hit). Retained for complementarity, not duplication: AND-gated Watch\u2192Alert with CUSUM reduces false positives because the detectors fail in orthogonal modes \u2014 CUSUM catches parametric mean-shifts; LSTM-AE catches non-stationary co-movement patterns CUSUM cannot model.',
       risk: 'Threshold drift \u2192 monthly recalibration on rolling 12-month window.',
       integration: 'ONNX export keeps it framework-agnostic for IntelliSys edge or cloud deployments.',
       icon: DET.lstm
@@ -2918,7 +2954,7 @@ function SlideReferences() {
     {
       n: '2', tag: 'ABSA',
       cite: 'Yang, H. & Li, K. (2023). PyABSA: A Modular Framework for Reproducible Aspect-Based Sentiment Analysis. arXiv:2208.01368.',
-      use: 'FAST-LSA-T-V2 APC head, achieving 0.883 CV F1 on 203 gold triplets.'
+      use: 'FAST-LSA-T-V2 APC head, achieving 0.819 CV F1 on 195 gold triplets.'
     },
     {
       n: '3', tag: 'ABSA fallback',
@@ -3093,7 +3129,7 @@ function SlideConclusions() {
     },
     {
       num: '3', headline: 'Right tool per layer: DL for text, statistics for signals',
-      detail: 'PyABSA: +61.3\u202fpp F1 over TF-IDF (DL correct at the feature layer). CUSUM: 57.0% vs 33.5% recall (classical statistics correct at the detection layer). LSTM-AE: complementary early-warning via orthogonal failure modes, not duplication.'
+      detail: 'PyABSA: +51.5\u202fpp F1 over TF-IDF+LR (DL correct at the feature layer). CUSUM: 57.0% vs 33.5% recall (classical statistics correct at the detection layer). LSTM-AE: complementary early-warning via orthogonal failure modes, not duplication.'
     },
     {
       num: '4', headline: 'Every alert is explainable',
