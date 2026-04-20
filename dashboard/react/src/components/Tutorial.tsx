@@ -2650,7 +2650,7 @@ function SlideDeployment() {
       integration: 'Ships over REST into existing IntelliSys client dashboards (i.e., no new ML runtime to host).',
       icon: DET.cusum },
     { num: '02', title: 'LSTM-AE as early warning',
-      desc: 'Faster detection (0.69 mo vs CUSUM 1.11 mo). Catches short-lived anomalies. Watch \u2192 Alert escalation.',
+      desc: 'Faster detection (0.69 mo vs CUSUM 1.11 mo). Retained for complementarity, not duplication: AND-gated Watch\u2192Alert with CUSUM reduces false positives because the detectors fail in orthogonal modes \u2014 CUSUM catches parametric mean-shifts; LSTM-AE catches non-stationary co-movement patterns CUSUM cannot model.',
       risk: 'Threshold drift \u2192 monthly recalibration on rolling 12-month window.',
       integration: 'ONNX export keeps it framework-agnostic for IntelliSys edge or cloud deployments.',
       icon: DET.lstm },
@@ -2717,24 +2717,24 @@ function SlideProductionML() {
     body: string; chips: string[];
   }> = [
     {
-      num: '01', tag: 'Quantize', title: 'Quantization', accent: DET.lstm, ref: '9',
-      body: 'Convert LSTM-AE weights from FP32 to lower-precision formats. Preserves reconstruction fidelity while dramatically reducing memory and compute.',
-      chips: ['INT8 / FP16', '~4\u00d7 faster', '75% smaller', '<1% error'],
+      num: '01', tag: 'Export', title: 'ONNX Export', accent: SIG.red, ref: '12',
+      body: 'Ship day one \u2014 a single torch.onnx.export call removes the PyTorch runtime dependency and gives IntelliSys cloud-or-edge parity without a new ML runtime to host.',
+      chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
     },
     {
       num: '02', tag: 'Distil', title: 'Knowledge Distillation', accent: SIG.teal, ref: '10',
-      body: 'Train a lightweight student from the PyABSA teacher so a smaller network inherits the teacher\u2019s aspect-sentiment behaviour at a fraction of the cost.',
-      chips: ['Teacher \u2192 Student', '~95% macro-F1', '~10\u00d7 lower latency'],
+      body: 'Highest latency ROI \u2014 PyABSA\u2019s DeBERTa-v3 backbone is ~184\u202fM params at 100\u2013300\u202fms/sentence on CPU. A TinyBERT-style student retains ~95% macro-F1 at ~9\u00d7 faster inference. Forward-looking: requires an ABSA-labelled corpus and 1\u20133 engineer-weeks.',
+      chips: ['~95% macro-F1', '~9\u00d7 faster', 'Future sprint'],
     },
     {
-      num: '03', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum, ref: '11',
-      body: 'Remove low-magnitude LSTM weights, then re-train with L1 regularisation to recover accuracy on a sparser, faster network.',
-      chips: ['60% sparsity', 'L1 re-train', 'Recall-preserving'],
+      num: '03', tag: 'Quantize', title: 'Quantization', accent: DET.lstm, ref: '9',
+      body: 'Applicable at edge-gateway scale \u2014 at hidden=32 (~11\u202fKB), savings are tens of kilobytes and negligible latency. Technique becomes operative when IntelliSys deploys this pattern to Cortex-M or similar edge clients.',
+      chips: ['INT8 / FP16', 'Edge-scale only', 'torchao'],
     },
     {
-      num: '04', tag: 'Export', title: 'ONNX Export', accent: SIG.red, ref: '12',
-      body: 'Export both models to ONNX for framework-agnostic serving (e.g., cloud, edge, or serverless) with no runtime dependency on PyTorch.',
-      chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless', 'No PyTorch runtime'],
+      num: '04', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum, ref: '11',
+      body: 'Architecture search at this scale \u2014 60% sparsity on hidden=32 leaves ~13 effective units, equivalent to retraining a smaller network from scratch. Defer until hidden-dim is \u2265256 where block-sparse kernels amortise overhead.',
+      chips: ['60% sparsity', 'hidden\u2265256 regime', 'L1 re-train'],
     },
   ]
 
@@ -2795,7 +2795,7 @@ function SlideProductionML() {
       </div>
 
       <p className="gs-stat shrink-0 text-sm text-center text-ink-100 mt-5">
-        <strong className="font-semibold" style={{ color: DET.lstm }}>Quantized LSTM-AE</strong> → <strong className="font-semibold text-ink-300">~4× faster inference</strong> &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distilled ABSA student</strong> → <strong className="font-semibold text-ink-300">~10× lower latency</strong> &middot; <strong className="font-semibold text-ink-200">same drift signal</strong>
+        <strong className="font-semibold" style={{ color: SIG.red }}>ONNX export</strong> ships day one &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distillation</strong> is the highest latency-ROI future sprint &middot; <strong className="font-semibold text-ink-200">Quantization &amp; pruning</strong> become operative at edge-gateway scale
       </p>
     </div>
   )
@@ -2815,7 +2815,7 @@ function SlideLimitations() {
   const ETHICS: Array<{ title: string; risk: string; mit: string }> = [
     { title: 'Privacy (GDPR)',
       risk: 'Individual reviewer identification if outputs leak back to review-level.',
-      mit: 'Product-level aggregation only; reviewer IDs hashed and dropped after aggregation.' },
+      mit: 'Processing performed on product \u00d7 aspect \u00d7 month aggregates; reviewer identifiers dropped before analysis. Any intermediate hash is an engineering convenience \u2014 hashed IDs remain personal data under GDPR Art\u202f4(5) and Recital\u202f26 and are not the privacy control.' },
     { title: 'Demographic bias',
       risk: 'Amazon reviewers skew tech-savvy, male, US-centric; signals may under-represent others.',
       mit: 'Verified vs unverified sentiment reported separately; bias disclosure on every alert.' },
@@ -3022,8 +3022,8 @@ function SlideConclusions() {
       detail: 'Caught only 1.0% of drift events. Aspect-level analysis is non-negotiable.' },
     { num: '2', headline: 'CUSUM leads, LSTM-AE complements',
       detail: '57.0% vs 33.5% recall, though LSTM-AE fires ~1.6\u00d7 faster (0.69 mo vs 1.11 mo) when it hits.' },
-    { num: '3', headline: 'Deep learning earns its place, selectively',
-      detail: 'PyABSA: +61.3pp F1 over TF-IDF+LR (the clear DL win). LSTM-AE: faster firing + per-aspect localisation, but CUSUM wins recall on every drift type.' },
+    { num: '3', headline: 'Right tool per layer: DL for text, statistics for signals',
+      detail: 'PyABSA: +61.3\u202fpp F1 over TF-IDF (DL correct at the feature layer). CUSUM: 57.0% vs 33.5% recall (classical statistics correct at the detection layer). LSTM-AE: complementary early-warning via orthogonal failure modes, not duplication.' },
     { num: '4', headline: 'Every alert is explainable',
       detail: 'Aspect deltas + review evidence ground every detection in customer language.' },
   ]
