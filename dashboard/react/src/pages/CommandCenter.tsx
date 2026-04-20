@@ -58,8 +58,7 @@ export default function CommandCenter() {
       .catch(() => {})
   }, [])
 
-  /* Count unique products by worst severity so cards sum to 328 */
-  const TOTAL_PRODUCTS = 328
+  /* Count unique products by worst severity */
   const worstByProduct = new Map<string, string>()
   const SEVERITY: Record<string, number> = { WATCH: 1, ALERT: 2, CRITICAL: 3 }
   for (const a of data?.alerts ?? []) {
@@ -74,7 +73,6 @@ export default function CommandCenter() {
     else if (state === 'ALERT') alertCount++
     else if (state === 'WATCH') watchCount++
   }
-  const normalCount = TOTAL_PRODUCTS - criticalCount - alertCount - watchCount
 
   /* Per-product detector event counts for portfolio cards */
   const detectorsByProduct = new Map<string, { cusum: number; lstm: number; both: number }>()
@@ -109,12 +107,11 @@ export default function CommandCenter() {
 
       {/* Alert summary strip */}
       <motion.section variants={stagger.item} className="mb-10">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           {[
             { label: 'Critical', value: criticalUp, color: 'text-red-900', bg: 'bg-red-900/5 border-red-900/15' },
             { label: 'Alert', value: alertUp, color: 'text-signal-red', bg: 'bg-signal-red/5 border-signal-red/15' },
             { label: 'Watch', value: watchUp, color: 'text-signal-amber', bg: 'bg-signal-amber/5 border-signal-amber/15' },
-            { label: 'Normal', value: normalCount, color: 'text-signal-teal', bg: 'bg-signal-teal/5 border-signal-teal/15' },
           ].map(s => (
             <div key={s.label} className={`p-5 rounded-xl border ${s.bg}`}>
               <div className={`stat-value text-3xl ${s.color} mb-1`}>{s.value}</div>

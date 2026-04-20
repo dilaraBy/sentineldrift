@@ -78,6 +78,7 @@ export default function ProductPulse() {
   const [hoveredAspect, setHoveredAspect] = useState<string | null>(null)
   const [showTimeline, setShowTimeline] = useState(false)
   const [smoothing, setSmoothing] = useState(true)
+  const [brushRange, setBrushRange] = useState<{ startIndex: number; endIndex: number } | null>(null)
 
   useEffect(() => {
     Promise.all([
@@ -149,6 +150,15 @@ export default function ProductPulse() {
     if (!product) return []
     return product.timeline.map(t => ({ month: t.month.slice(0, 7), ...t.aspects }))
   }, [product])
+
+  /* Reset brush to the last 24 months on product switch or timeline-length change.
+     Depend on chartData.length (not chartData) so smoothing toggles preserve the range. */
+  useEffect(() => {
+    if (chartData.length === 0) { setBrushRange(null); return }
+    const endIndex = chartData.length - 1
+    const startIndex = Math.max(0, chartData.length - 24)
+    setBrushRange({ startIndex, endIndex })
+  }, [selectedAsin, chartData.length])
 
   const displayData = useMemo(() => {
     if (!smoothing) return chartData
@@ -454,8 +464,18 @@ export default function ProductPulse() {
                   <Brush
                     dataKey="month"
                     height={24}
-                    startIndex={brushStart}
-                    endIndex={brushEnd}
+                    startIndex={brushRange?.startIndex ?? brushStart}
+                    endIndex={brushRange?.endIndex ?? brushEnd}
+                    onChange={(range) => {
+                      if (!range) return
+                      const { startIndex, endIndex } = range
+                      if (typeof startIndex !== 'number' || typeof endIndex !== 'number') return
+                      setBrushRange(prev =>
+                        prev && prev.startIndex === startIndex && prev.endIndex === endIndex
+                          ? prev
+                          : { startIndex, endIndex }
+                      )
+                    }}
                     stroke="#D4D0C8"
                     fill="#FAFAF7"
                     travellerWidth={8}
