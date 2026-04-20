@@ -1135,7 +1135,7 @@ function SlideExplainPrimitives() {
       num: '04',
       title: 'Review evidence',
       caption: 'Customer language',
-      body: 'Representative quotes drawn from the drift window, aspect-filtered through PyABSA. Analyst-readable sanity check.',
+      body: 'Representative quotes drawn from the drift window, aspect-filtered through PyABSA [2]. Analyst-readable sanity check.',
       accent: SIG.teal,
     },
   ]
@@ -2202,7 +2202,7 @@ function SlideABSAEval() {
         Evaluating against <span className="italic text-ink-100">gold labels</span>
       </h2>
       <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-5">
-        PyABSA vs TF-IDF + Logistic Regression on 195 human-corrected gold triplets.
+        PyABSA<span className="font-mono text-[11px] font-semibold text-ink-50 align-super ml-0.5">[2]</span> vs TF-IDF + Logistic Regression on 195 human-corrected gold triplets.
       </p>
 
       <div className="flex-1 bg-paper-100 border border-paper-300 rounded-xl p-5 grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] gap-6 min-h-0">
@@ -2704,9 +2704,9 @@ function SlideSensitivity() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="21" label="Sensitivity Analysis" />
+      <SlideLabel num="21" label="Tuning" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
-        Why <span className="italic text-ink-100">these knobs</span>
+        Sensitivity Analysis
       </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-3">
         Thresholds swept on the n=200 synthetic benchmark; architecture fixed via multi-model consensus and validated across 3 random seeds.
@@ -2801,7 +2801,7 @@ function SlideSensitivity() {
               </div>
             ))}
             <p className="text-[9px] text-ink-50/80 mt-2 italic leading-tight">
-              PELT &beta; sweep &#123;1, 2, 3, 5&#125; on a 20-case subset capped at 2/20 recall across all settings &mdash; omitted from main panel; confirms PELT&rsquo;s weakness is structural, not a tuning artifact.
+              PELT<span className="font-mono text-[8px] font-semibold text-ink-50 align-super ml-0.5">[4]</span> &beta; sweep &#123;1, 2, 3, 5&#125; on a 20-case subset capped at 2/20 recall across all settings &mdash; omitted from main panel; confirms PELT&rsquo;s weakness is structural, not a tuning artifact.
             </p>
           </div>
         </div>
@@ -2860,10 +2860,14 @@ function SlideSensitivity() {
    SLIDE: Deployment Recommendations
    ════════════════════════════════════════════════════════════════════ */
 function SlideDeployment() {
-  const RECS = [
+  const RECS: Array<{
+    num: string; title: string; desc: string; descRef?: string;
+    risk: string; integration: string; integrationRef?: string; icon: string;
+  }> = [
     {
       num: '01', title: 'CUSUM as primary monitor',
       desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 335 products.',
+      descRef: '5',
       risk: 'False-alarm fatigue \u2192 confidence score',
       integration: 'Ships over REST into existing IntelliSys client dashboards with no new ML runtime to host.',
       icon: DET.cusum
@@ -2873,6 +2877,7 @@ function SlideDeployment() {
       desc: 'Faster detection when it fires (0.69 mo vs CUSUM 1.11 mo). AND-gated with CUSUM to reduce false positives.',
       risk: 'Threshold drift \u2192 monthly recalibration on rolling 12-month window.',
       integration: 'ONNX export keeps it framework-agnostic for edge or cloud deployments.',
+      integrationRef: '12',
       icon: DET.lstm
     },
     {
@@ -2926,7 +2931,7 @@ function SlideDeployment() {
             </div>
             <div className="rounded-lg px-3 py-2 bg-paper-100 border border-paper-300">
               <p className="text-xs font-semibold text-ink-300">ABSA extraction</p>
-              <p className="font-mono text-[9px] text-ink-50">PyABSA DeBERTa-v3 · ~184M params</p>
+              <p className="font-mono text-[9px] text-ink-50">PyABSA<span className="font-semibold text-ink-200 align-super ml-0.5">[2]</span> DeBERTa-v3 · ~184M params</p>
             </div>
           </div>
 
@@ -2948,7 +2953,7 @@ function SlideDeployment() {
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
-                <p className="text-xs font-semibold text-ink-300">CUSUM</p>
+                <p className="text-xs font-semibold text-ink-300">CUSUM<span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[5]</span></p>
                 <p className="font-mono text-[9px] text-ink-50">57% recall · zero training</p>
               </div>
               <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
@@ -2964,7 +2969,7 @@ function SlideDeployment() {
               <div style={{ width: 1, height: 6, background: INK.dim }} />
               <svg width="8" height="5" viewBox="0 0 8 5" fill="none"><path d="M4 5L0 0h8z" fill={INK.dim} /></svg>
             </div>
-            <span className="font-mono text-[9px] italic" style={{ color: INK.dim }}>Distilled · quarterly (opt.)</span>
+            <span className="font-mono text-[9px] italic" style={{ color: INK.dim }}>Distilled<span className="font-semibold align-super ml-0.5">[10]</span> · quarterly (opt.)</span>
           </div>
 
           {/* Edge tier */}
@@ -2976,11 +2981,11 @@ function SlideDeployment() {
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
-                <p className="text-xs font-semibold text-ink-300">Quantized LSTM-AE</p>
+                <p className="text-xs font-semibold text-ink-300">Quantized<span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[9]</span> LSTM-AE</p>
                 <p className="font-mono text-[9px] text-ink-50">~3 KB INT8</p>
               </div>
               <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
-                <p className="text-xs font-semibold text-ink-300">Embedded CUSUM</p>
+                <p className="text-xs font-semibold text-ink-300">Embedded CUSUM<span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[5]</span></p>
                 <p className="font-mono text-[9px] text-ink-50">Pure arithmetic</p>
               </div>
             </div>
@@ -2997,14 +3002,20 @@ function SlideDeployment() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ink-300 mb-1">{r.title}</p>
-                <p className="text-[10px] text-ink-100 leading-snug mb-1.5">{r.desc}</p>
+                <p className="text-[10px] text-ink-100 leading-snug mb-1.5">
+                  {r.desc}
+                  {r.descRef && <span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[{r.descRef}]</span>}
+                </p>
                 <div className="flex items-start gap-1 mb-1">
                   <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
                   <p className="text-[10px] text-ink-100 leading-snug">{r.risk}</p>
                 </div>
                 <div className="flex items-start gap-1">
                   <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-teal shrink-0 pt-0.5">Fit</span>
-                  <p className="text-[10px] text-ink-100 leading-snug">{r.integration}</p>
+                  <p className="text-[10px] text-ink-100 leading-snug">
+                    {r.integration}
+                    {r.integrationRef && <span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[{r.integrationRef}]</span>}
+                  </p>
                 </div>
               </div>
             </div>
@@ -3021,31 +3032,32 @@ function SlideDeployment() {
 function SlideProductionML() {
   const SCENARIOS: Array<{
     num: string; tag: string; title: string; accent: string;
-    body: string; tradeoff: string; chips: string[]; recommended?: boolean;
+    body: string; tradeoff: string;
+    chips: Array<{ label: string; ref: string }>; recommended?: boolean;
   }> = [
       {
         num: '01', tag: '', title: 'Full Cloud', accent: SIG.red,
         body: 'Monthly reviews \u2192 S3 \u2192 GPU batch ABSA \u2192 feature store \u2192 CUSUM/LSTM-AE \u2192 REST to dashboards. Spin up T4/L4 for a few hours/month, then down.',
         tradeoff: 'Raw review data leaves client perimeter',
-        chips: ['ONNX Export'],
+        chips: [{ label: 'ONNX Export', ref: '12' }],
       },
       {
         num: '02', tag: '', title: 'On-premise', accent: SIG.teal,
         body: 'Nothing leaves the network. CUSUM is pure Python/numpy. LSTM-AE via ONNX Runtime on existing CPU box. ABSA needs on-premesis GPU or TinyBERT distillation',
         tradeoff: 'Currently need on-premesis GPU; distillation sprint unlocks CPU-only',
-        chips: ['ONNX Export', 'Distillation (future)'],
+        chips: [{ label: 'ONNX Export', ref: '12' }, { label: 'Distillation (future)', ref: '10' }],
       },
       {
         num: '03', tag: '', title: 'Edge', accent: AC.connectivity,
         body: 'Push detection to Cortex-M: quantized LSTM-AE (~3\u202fKB INT8) + embedded CUSUM over pre-computed aspect scores. ABSA stays off-device.',
         tradeoff: 'Only needed if IntelliSys embeds watchers into client gateways/devices',
-        chips: ['Quantization', 'Pruning (future)'],
+        chips: [{ label: 'Quantization', ref: '9' }, { label: 'Pruning (future)', ref: '11' }],
       },
       {
         num: '04', tag: '', title: 'Hybrid', accent: DET.lstm, recommended: true,
         body: "ABSA in cloud (GPU needed there anyway). CUSUM + LSTM-AE on-prem via ONNX on IntelliSys\u2019s existing CPU infra. Edge behind dashed line. Monthly aspect-score handoff keeps data-transfer surface tiny.",
         tradeoff: 'Recommended as it balances cost, data-residency, simplicity',
-        chips: ['ONNX Export', 'Distillation (future)'],
+        chips: [{ label: 'ONNX Export', ref: '12' }, { label: 'Distillation (future)', ref: '10' }],
       },
     ]
 
@@ -3099,10 +3111,10 @@ function SlideProductionML() {
 
             <div className="flex flex-wrap gap-1.5">
               {s.chips.map(c => (
-                <span key={c}
+                <span key={c.label}
                   className="gs-chip inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-wide"
                   style={{ backgroundColor: `${s.accent}14`, color: s.accent, border: `1px solid ${s.accent}33` }}>
-                  {c}
+                  {c.label}<span className="font-semibold align-super ml-0.5 opacity-70">[{c.ref}]</span>
                 </span>
               ))}
             </div>
@@ -3111,7 +3123,7 @@ function SlideProductionML() {
       </div>
 
       <p className="gs-stat shrink-0 text-xs text-center text-ink-100 mt-3">
-        <strong className="font-semibold" style={{ color: DET.lstm }}>Hybrid</strong> is the default answer &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>On-prem</strong> forces the TinyBERT distillation sprint &middot; <strong className="font-semibold text-ink-200">Edge</strong> useful only at gateway scale
+        <strong className="font-semibold" style={{ color: DET.lstm }}>Hybrid</strong> is the default answer &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>On-prem</strong> forces the TinyBERT distillation<span className="font-mono text-[10px] font-semibold text-ink-50 align-super ml-0.5">[10]</span> sprint &middot; <strong className="font-semibold text-ink-200">Edge</strong> useful only at gateway scale
       </p>
     </div>
   )
@@ -3121,10 +3133,10 @@ function SlideProductionML() {
    SLIDE: Limitations & Ethics
    ════════════════════════════════════════════════════════════════════ */
 function SlideLimitations() {
-  const LIMITS = [
+  const LIMITS: Array<{ title: string; desc: string; ref?: string }> = [
     { title: 'Sparse months', desc: 'Shrinkage helps but low-volume months remain noisy' },
-    { title: 'Weakly supervised', desc: 'No ground-truth aspect labels; attribution is approximate' },
-    { title: 'Threshold sensitivity', desc: 'LSTM-AE and CUSUM thresholds trade recall against precision' },
+    { title: 'Weakly supervised', desc: 'No ground-truth aspect labels; attribution is approximate', ref: '7,8' },
+    { title: 'Threshold sensitivity', desc: 'LSTM-AE and CUSUM thresholds trade recall against precision', ref: '6' },
     { title: 'Historical only', desc: 'Trained on past data; concept drift may degrade over time' },
   ]
 
@@ -3148,12 +3160,14 @@ function SlideLimitations() {
     {
       title: 'Transparency',
       risk: 'Black-box alerts erode analyst trust and block action.',
-      mit: 'Every alert shows aspect deltas + representative review quotes.'
+      mit: 'Every alert shows aspect deltas + representative review quotes; token-level attributions via Layer Integrated Gradients.',
+      ref: '7,8'
     },
     {
       title: 'Reliability / human-in-loop',
       risk: 'Auto-action on a weakly supervised signal could harm a supplier unfairly.',
-      mit: 'All alerts require human review before business action.'
+      mit: 'All alerts require human review before business action; mitigates ML-system technical debt of feedback loops.',
+      ref: '16'
     },
     {
       title: 'Environmental cost',
@@ -3184,7 +3198,10 @@ function SlideLimitations() {
             {LIMITS.map(l => (
               <div key={l.title} className="gs-item bg-paper-100 border border-paper-300 rounded-lg px-4 py-3 flex flex-col justify-center flex-1">
                 <p className="text-xs font-semibold text-ink-300 mb-1">{l.title}</p>
-                <p className="text-[11px] text-ink-100 leading-relaxed">{l.desc}</p>
+                <p className="text-[11px] text-ink-100 leading-relaxed">
+                  {l.desc}
+                  {l.ref && <span className="font-mono text-[9px] font-semibold text-ink-50 align-super ml-0.5">[{l.ref}]</span>}
+                </p>
               </div>
             ))}
           </div>
@@ -3218,12 +3235,12 @@ function SlideReferences() {
     },
     {
       n: '2', tag: 'ABSA',
-      cite: 'Yang, H. & Li, K. (2023). PyABSA: A Modular Framework for Reproducible Aspect-Based Sentiment Analysis. arXiv:2208.01368.',
+      cite: 'Yang, H., Zhang, C. & Li, K. (2023). PyABSA: A Modularized Framework for Reproducible Aspect-Based Sentiment Analysis. arXiv:2208.01368.',
       use: 'FAST-LSA-T-V2 APC head, achieving 0.819 CV F1 on 195 gold triplets.'
     },
     {
       n: '3', tag: 'ABSA fallback',
-      cite: 'Scaria, K. et al. (2024). InstructABSA: Instruction Learning for Aspect-Based Sentiment Analysis. NAACL 2024.',
+      cite: 'Scaria, K., Gupta, H., Goyal, S., Sawant, S. A., Mishra, S., & Baral, C. (2024). InstructABSA: Instruction Learning for Aspect-Based Sentiment Analysis. Findings of NAACL 2024. arXiv:2302.08624.',
       use: 'Documented fallback if PyABSA fails domain transfer.'
     },
     {
@@ -3308,9 +3325,6 @@ function SlideReferences() {
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="27" label="References" />
-      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
-        Sources <span className="italic text-ink-100">&amp; methods.</span>
-      </h2>
       <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-3">
         Dataset, ABSA, change-point detection and attribution references. Full BibTeX in <code className="font-mono text-xs">references.bib</code>.
       </p>
@@ -3413,7 +3427,7 @@ function SlideConclusions() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="25" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
-        <span className="italic text-ink-100">Drift is detectable.</span>
+        <span className="italic text-ink-100">Summary</span>
       </h2>
 
       <div className="space-y-4 flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full">
