@@ -1233,8 +1233,6 @@ function SlideExplainPrimitives() {
    SLIDE 7: Explainability (aspect delta + review evidence)
    ════════════════════════════════════════════════════════════════════ */
 function Slide6() {
-  const maxDelta = Math.max(...DELTAS.map(d => Math.abs(d.d)))
-
   const containerRef = useSlideTimeline((tl, _el) => {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
