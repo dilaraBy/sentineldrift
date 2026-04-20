@@ -43,6 +43,44 @@
           "recon_contrib": 0.8299
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "performance",
+          "contribution_pct": 53.91902160644531
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 15.849065780639648
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 11.662103652954102
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 10.322765350341797
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 3.3586483001708984
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 2.4913690090179443
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 1.1391717195510864
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 0.8298996090888977
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 0.4279504120349884
+        }
+      ],
       "agreement": "strong",
       "quotes": [
         {
@@ -129,6 +167,44 @@
           "recon_contrib": 17.987385
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "audio",
+          "contribution_pct": 24.542009353637695
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 18.20265007019043
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 17.987384796142578
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 15.850231170654297
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 12.812417984008789
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 7.554615497589111
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 1.8771119117736816
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 0.6345637440681458
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 0.5390123724937439
+        }
+      ],
       "agreement": "strong",
       "quotes": [
         {
@@ -206,6 +282,44 @@
           "direction": "improvement",
           "confidence": "high",
           "recon_contrib": 7.914439
+        }
+      ],
+      "recon_breakdown": [
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 33.759788513183594
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 23.47235870361328
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 10.686113357543945
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 7.914438724517822
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 6.513123989105225
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 6.485757827758789
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 4.655251979827881
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 4.316164016723633
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 2.196993589401245
         }
       ],
       "agreement": "partial",
@@ -294,6 +408,44 @@
           "recon_contrib": 11.777412
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "charging",
+          "contribution_pct": 41.69802474975586
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 22.492908477783203
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 11.777412414550781
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 10.306029319763184
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 4.840407371520996
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 3.115020275115967
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 3.023444175720215
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 2.6962621212005615
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 0.05049332231283188
+        }
+      ],
       "agreement": "strong",
       "quotes": [
         {
@@ -380,6 +532,44 @@
           "recon_contrib": 2.933317
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "battery",
+          "contribution_pct": 40.25513458251953
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 22.60443687438965
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 17.825841903686523
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 14.511524200439453
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 2.933316946029663
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 1.141771912574768
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.6749417781829834
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.05302760377526283
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.0
+        }
+      ],
       "agreement": "none",
       "quotes": [
         {
@@ -450,6 +640,44 @@
           "direction": "deterioration",
           "confidence": "high",
           "recon_contrib": 0.862688
+        }
+      ],
+      "recon_breakdown": [
+        {
+          "aspect": "performance",
+          "contribution_pct": 46.8316650390625
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 34.362579345703125
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 8.831887245178223
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 5.24882173538208
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 3.4078757762908936
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.8626881837844849
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.45448386669158936
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 1.981216200874769e-06
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.0
         }
       ],
       "agreement": "partial",
@@ -538,6 +766,44 @@
           "recon_contrib": 0.0
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "battery",
+          "contribution_pct": 98.72872924804688
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 1.2712754011154175
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 0.0
+        }
+      ],
       "agreement": "partial",
       "quotes": [
         {
@@ -617,6 +883,44 @@
           "recon_contrib": 0.0
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "audio",
+          "contribution_pct": 100.0
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 0.0
+        }
+      ],
       "agreement": "strong",
       "quotes": [
         {
@@ -687,6 +991,44 @@
           "direction": "deterioration",
           "confidence": "high",
           "recon_contrib": 0.400069
+        }
+      ],
+      "recon_breakdown": [
+        {
+          "aspect": "audio",
+          "contribution_pct": 45.76543426513672
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 29.250991821289062
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 10.533641815185547
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 6.046925067901611
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 3.4205291271209717
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 2.5558724403381348
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 1.471148133277893
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 0.5553903579711914
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.4000687003135681
         }
       ],
       "agreement": "partial",
@@ -775,6 +1117,44 @@
           "recon_contrib": 6.653025
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "charging",
+          "contribution_pct": 51.61482238769531
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 30.378171920776367
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 6.653025150299072
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 3.680352210998535
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 3.6368303298950195
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 1.5238394737243652
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 1.2215871810913086
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 1.0062286853790283
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.285138875246048
+        }
+      ],
       "agreement": "partial",
       "quotes": [
         {
@@ -859,6 +1239,44 @@
           "direction": "improvement",
           "confidence": "high",
           "recon_contrib": 0.014405
+        }
+      ],
+      "recon_breakdown": [
+        {
+          "aspect": "battery",
+          "contribution_pct": 36.717472076416016
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 27.441251754760742
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 13.983264923095703
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 10.577109336853027
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 9.277968406677246
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 1.1200060844421387
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.8685212731361389
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.014405380003154278
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.0
         }
       ],
       "agreement": "partial",

@@ -43,6 +43,44 @@
           "recon_contrib": 1.143776
         }
       ],
+      "recon_breakdown": [
+        {
+          "aspect": "software",
+          "contribution_pct": 44.0269660949707
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 36.2685546875
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 16.083175659179688
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 2.016174077987671
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 1.143776297569275
+        },
+        {
+          "aspect": "battery",
+          "contribution_pct": 0.42453551292419434
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 0.03378501161932945
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.0030277168843895197
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.0
+        }
+      ],
       "agreement": "partial",
       "quotes": [
         {
@@ -120,6 +158,44 @@
           "direction": "improvement",
           "confidence": "high",
           "recon_contrib": 83.245895
+        }
+      ],
+      "recon_breakdown": [
+        {
+          "aspect": "battery",
+          "contribution_pct": 83.24589538574219
+        },
+        {
+          "aspect": "software",
+          "contribution_pct": 16.74416732788086
+        },
+        {
+          "aspect": "display",
+          "contribution_pct": 0.005922289565205574
+        },
+        {
+          "aspect": "charging",
+          "contribution_pct": 0.004012628458440304
+        },
+        {
+          "aspect": "audio",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "build",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "camera",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "connectivity",
+          "contribution_pct": 0.0
+        },
+        {
+          "aspect": "performance",
+          "contribution_pct": 0.0
         }
       ],
       "agreement": "partial",
