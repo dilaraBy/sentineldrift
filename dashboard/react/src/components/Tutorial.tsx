@@ -4,7 +4,7 @@ import { useSlideTimeline } from '../hooks/useSlideTimeline'
 
 interface Props { onDismiss: () => void }
 
-const TOTAL_SLIDES = 27
+const TOTAL_SLIDES = 28
 
 /* ── colour map (mirrors tailwind.config) ─────────────────────────── */
 const AC: Record<string, string> = {
@@ -2650,6 +2650,186 @@ function SlideDetectionDelayCost() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   SLIDE: Sensitivity Analysis
+   Source: 03_drift_detection.ipynb cells 15, 19, 23, 34.
+   Real data only: quantile sweep q in {0.90, 0.92, 0.95, 0.97}, CUSUM h in
+   {3, 4, 5}, PELT beta in {1, 2, 3, 5} (subset), and cross-seed val losses.
+   ════════════════════════════════════════════════════════════════════ */
+function SlideSensitivity() {
+  const containerRef = useSlideTimeline((tl, _el) => {
+    tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
+      .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
+      .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
+      .from('.gs-block', { autoAlpha: 0, y: 18, stagger: 0.1, duration: 0.45 }, 0.45)
+      .from('.gs-row', { autoAlpha: 0, x: -6, stagger: 0.04, duration: 0.28 }, 0.7)
+      .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, 1.3)
+  })
+
+  // LSTM-AE threshold quantile sweep (cell 23)
+  const LSTM_SWEEP = [
+    { q: '0.90', thr: 2.197, recall: 0.340, f1: 0.494, chosen: true },
+    { q: '0.92', thr: 2.449, recall: 0.320, f1: 0.475 },
+    { q: '0.95', thr: 2.838, recall: 0.220, f1: 0.357 },
+    { q: '0.97', thr: 3.380, recall: 0.140, f1: 0.245 },
+  ]
+
+  // CUSUM h sweep (cell 15)
+  const CUSUM_SWEEP = [
+    { h: 3.0, recall: 0.570, hits: '114/200', chosen: true },
+    { h: 4.0, recall: 0.430, hits: '86/200' },
+    { h: 5.0, recall: 0.325, hits: '65/200' },
+  ]
+
+  // Architecture decisions (lstm_ae.py, notebook cell 3)
+  const ARCH = [
+    { param: 'seq_len', value: '6', why: 'Matches Phase 2 reference-window normalisation' },
+    { param: 'hidden',  value: '32', why: 'Small model \u2192 tight fit to normal patterns' },
+    { param: 'latent',  value: '8',  why: 'Bottleneck forces compression; drift spikes error' },
+    { param: 'dropout', value: '0.1', why: 'Masking + weight-decay already regularise' },
+  ]
+
+  // Seed stability (cell 19)
+  const SEEDS = [
+    { s: 42, vl: 0.7226, ep: 55 },
+    { s: 43, vl: 0.7387, ep: 48 },
+    { s: 44, vl: 0.7221, ep: 76 },
+  ]
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+      <SlideLabel num="21" label="Sensitivity Analysis" />
+      <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
+        Why <span className="italic text-ink-100">these knobs</span>
+      </h2>
+      <p className="gs-caption text-sm text-ink-100 leading-relaxed mb-3 max-w-3xl">
+        Thresholds swept on the n=200 synthetic benchmark; architecture fixed via multi-model consensus and validated across 3 random seeds.
+      </p>
+
+      <div className="flex-1 grid grid-cols-2 gap-3 min-h-0">
+        {/* LEFT: threshold sweeps */}
+        <div className="flex flex-col gap-3 min-h-0">
+          <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5 flex flex-col">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">
+                LSTM-AE threshold sweep
+              </span>
+              <span className="font-mono text-[9px] text-ink-50">quantile of train recon errors</span>
+            </div>
+            <div className="grid grid-cols-[1.1fr_1.1fr_1fr_1fr] gap-2 font-mono text-[9px] uppercase tracking-wider text-ink-50 pb-1 border-b border-paper-300">
+              <span>q</span>
+              <span className="text-right">threshold</span>
+              <span className="text-right">recall</span>
+              <span className="text-right">approx F1</span>
+            </div>
+            {LSTM_SWEEP.map(r => (
+              <div
+                key={r.q}
+                className={`gs-row grid grid-cols-[1.1fr_1.1fr_1fr_1fr] gap-2 font-mono text-xs py-1 ${r.chosen ? 'text-ink-300 font-semibold rounded' : 'text-ink-100'}`}
+                style={{ backgroundColor: r.chosen ? `${DET.lstm}15` : 'transparent', paddingLeft: 6, paddingRight: 6 }}
+              >
+                <span>
+                  {r.q}
+                  {r.chosen && <span className="text-[9px] ml-1" style={{ color: DET.lstm }}>&larr; chosen</span>}
+                </span>
+                <span className="text-right tabular-nums">{r.thr.toFixed(3)}</span>
+                <span className="text-right tabular-nums">{(r.recall * 100).toFixed(1)}%</span>
+                <span className="text-right tabular-nums">{r.f1.toFixed(3)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5 flex flex-col">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">
+                CUSUM threshold (h) sweep
+              </span>
+              <span className="font-mono text-[9px] text-ink-50">k = 0.5, cooldown = 2</span>
+            </div>
+            <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2 font-mono text-[9px] uppercase tracking-wider text-ink-50 pb-1 border-b border-paper-300">
+              <span>h</span>
+              <span className="text-right">recall</span>
+              <span className="text-right">hits / 200</span>
+            </div>
+            {CUSUM_SWEEP.map(r => (
+              <div
+                key={r.h}
+                className={`gs-row grid grid-cols-[1fr_1fr_1.3fr] gap-2 font-mono text-xs py-1 ${r.chosen ? 'text-ink-300 font-semibold rounded' : 'text-ink-100'}`}
+                style={{ backgroundColor: r.chosen ? `${DET.cusum}15` : 'transparent', paddingLeft: 6, paddingRight: 6 }}
+              >
+                <span>
+                  {r.h.toFixed(1)}
+                  {r.chosen && <span className="text-[9px] ml-1" style={{ color: DET.cusum }}>&larr; chosen</span>}
+                </span>
+                <span className="text-right tabular-nums">{(r.recall * 100).toFixed(1)}%</span>
+                <span className="text-right tabular-nums">{r.hits}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT: architecture + seeds + tradeoff */}
+        <div className="flex flex-col gap-3 min-h-0">
+          <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50 mb-2">
+              LSTM-AE architecture &middot; fixed hyperparameters
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {ARCH.map(r => (
+                <div key={r.param} className="gs-row flex items-baseline gap-2.5">
+                  <span className="font-mono text-xs text-ink-300 font-semibold w-[70px] shrink-0">{r.param}</span>
+                  <span className="font-mono text-sm text-ink-200 w-8 shrink-0 text-right">{r.value}</span>
+                  <span className="text-[11px] text-ink-100 leading-snug flex-1">{r.why}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">Seed stability &middot; 3 runs</span>
+              <span className="font-mono text-[9px] text-ink-50">&sigma;(val loss) &asymp; 0.008</span>
+            </div>
+            <div className="flex gap-3 justify-around">
+              {SEEDS.map(s => (
+                <div key={s.s} className="gs-row flex flex-col items-center">
+                  <span className="font-mono text-[9px] text-ink-50">seed {s.s}</span>
+                  <span className="font-mono text-base font-semibold text-ink-300">{s.vl.toFixed(4)}</span>
+                  <span className="font-mono text-[9px] text-ink-50">&#64; ep {s.ep}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[10px] text-ink-50 mt-2 text-center italic">All 3 seeds converge to ~0.72 val loss</p>
+          </div>
+
+          <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50 mb-2">Latency &ndash; recall operating points</div>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 text-center">
+                <div className="font-mono text-sm font-semibold" style={{ color: DET.cusum }}>CUSUM</div>
+                <div className="font-mono text-base text-ink-300">57.0% &middot; 1.11 mo</div>
+                <div className="text-[10px] text-ink-50 mt-0.5">accumulates &rarr; finds more</div>
+              </div>
+              <span className="text-ink-50 text-lg">&middot;</span>
+              <div className="flex-1 text-center">
+                <div className="font-mono text-sm font-semibold" style={{ color: DET.lstm }}>LSTM-AE</div>
+                <div className="font-mono text-base text-ink-300">33.5% &middot; 0.69 mo</div>
+                <div className="text-[10px] text-ink-50 mt-0.5">single window &rarr; fires earlier</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="gs-stat flex items-baseline gap-2 mt-3 pt-2 justify-center">
+        <span className="text-sm text-ink-100 text-center">
+          Chose <span className="font-mono font-semibold text-ink-300">q=0.90</span> and <span className="font-mono font-semibold text-ink-300">h=3.0</span> to maximise recall without collapsing F1 &middot; architecture locked by multi-model consensus
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/* ════════════════════════════════════════════════════════════════════
    SLIDE: Deployment Recommendations
    ════════════════════════════════════════════════════════════════════ */
 function SlideDeployment() {
@@ -2686,7 +2866,7 @@ function SlideDeployment() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="21" label="Recommendations" />
+      <SlideLabel num="22" label="Recommendations" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Recommendations for <span className="italic text-ink-100">IntelliSys</span>
       </h2>
@@ -2760,7 +2940,7 @@ function SlideProductionML() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="22" label="Production ML" />
+      <SlideLabel num="23" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
         Deployment
       </h2>
@@ -2867,7 +3047,7 @@ function SlideLimitations() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="23" label="Limitations & Ethics" />
+      <SlideLabel num="24" label="Limitations & Ethics" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Reflection on Limitations & Ethics
       </h2>
@@ -3002,7 +3182,7 @@ function SlideReferences() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="26" label="References" />
+      <SlideLabel num="27" label="References" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Sources <span className="italic text-ink-100">&amp; methods.</span>
       </h2>
@@ -3047,7 +3227,7 @@ function SlideTeam() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="25" label="Team" />
+      <SlideLabel num="26" label="Team" />
       <h2 className="gs-heading font-display text-3xl md:text-4xl leading-tight mb-2">
         Team &amp; <span className="italic text-ink-100">contribution.</span>
       </h2>
@@ -3106,7 +3286,7 @@ function SlideConclusions() {
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
-      <SlideLabel num="24" label="Conclusions" />
+      <SlideLabel num="25" label="Conclusions" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
         <span className="italic text-ink-100">Drift is detectable.</span>
       </h2>
@@ -3190,13 +3370,14 @@ export default function Tutorial({ onDismiss }: Props) {
             {slide === 17 && <SlideBusinessValue />}
             {slide === 18 && <SlideSavingsWaterfall />}
             {slide === 19 && <SlideDetectionDelayCost />}
-            {slide === 20 && <SlideDeployment />}
-            {slide === 21 && <SlideProductionML />}
-            {slide === 22 && <SlideLimitations />}
-            {slide === 23 && <SlideConclusions />}
-            {slide === 24 && <SlideTeam />}
-            {slide === 25 && <SlideReferences />}
-            {slide === 26 && <Slide7 onEnter={onDismiss} />}
+            {slide === 20 && <SlideSensitivity />}
+            {slide === 21 && <SlideDeployment />}
+            {slide === 22 && <SlideProductionML />}
+            {slide === 23 && <SlideLimitations />}
+            {slide === 24 && <SlideConclusions />}
+            {slide === 25 && <SlideTeam />}
+            {slide === 26 && <SlideReferences />}
+            {slide === 27 && <Slide7 onEnter={onDismiss} />}
           </motion.div>
         </AnimatePresence>
 
