@@ -2840,12 +2840,6 @@ function SlideSensitivity() {
           </div>
         </div>
       </div>
-
-      <div className="gs-stat flex items-baseline gap-2 mt-3 pt-2 justify-center">
-        <span className="text-sm text-ink-100 text-center">
-          Chose <span className="font-mono font-semibold text-ink-300">q=0.90</span> and <span className="font-mono font-semibold text-ink-300">h=3.0</span> to maximise recall without collapsing F1 &middot; architecture fixed via 3-seed stability check (no tuning sweep to avoid validation-set overfit)
-        </span>
-      </div>
     </div>
   )
 }
