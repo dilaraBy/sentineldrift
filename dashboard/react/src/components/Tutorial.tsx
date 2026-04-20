@@ -1240,6 +1240,8 @@ function Slide6() {
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
       .from('.gs-delta-row', { autoAlpha: 0, x: -20, stagger: 0.1, duration: 0.4 }, 0.5)
+      .from('.gs-dumbbell-line', { scaleX: 0, stagger: 0.1, duration: 0.4, ease: 'power2.out' }, 0.75)
+      .from('.gs-after-dot', { autoAlpha: 0, scale: 0, transformOrigin: '50% 50%', stagger: 0.1, duration: 0.28 }, 0.95)
       .from('.gs-quote', { autoAlpha: 0, x: 20, stagger: 0.15, duration: 0.4 }, 0.8)
       .from('.gs-stat', { autoAlpha: 0, y: 10, duration: 0.3 }, '>-0.1')
   })
@@ -1255,27 +1257,79 @@ function Slide6() {
       </p>
 
       <div className="grid grid-cols-[1fr_1fr] gap-5 flex-1 min-h-0 items-center">
-        {/* Aspect deltas */}
-        <div className="bg-paper-100 border border-paper-300 rounded-xl p-6 flex flex-col">
-          <p className="font-mono text-xs uppercase tracking-wide text-ink-50 mb-5">Aspect Delta Ranking</p>
-          <div className="space-y-4 flex flex-col justify-center">
-            {DELTAS.map(({ a, d }) => (
-              <div key={a} className="gs-delta-row flex items-center gap-3">
-                <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: AC[a] || INK.med }} />
-                <span className="text-sm text-ink-200 w-28 capitalize">{a}</span>
-                <div className="flex-1 h-3.5 bg-paper-200 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{
-                    width: `${(Math.abs(d) / maxDelta) * 100}%`,
-                    backgroundColor: d < 0 ? SIG.red : SIG.teal,
-                  }} />
-                </div>
-                <span className={`font-mono text-sm w-14 text-right ${d < 0 ? 'text-signal-red' : 'text-signal-teal'}`}>
-                  {d > 0 ? '+' : ''}{d.toFixed(2)}
-                </span>
-              </div>
-            ))}
+        {/* Aspect deltas — before/after dumbbell chart */}
+        <div className="bg-paper-100 border border-paper-300 rounded-xl p-5 flex flex-col">
+          <p className="font-mono text-xs uppercase tracking-wide text-ink-50 mb-3">Aspect Delta Ranking</p>
+
+          {/* Column direction labels — structurally encode the before/after frame */}
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-3 flex-shrink-0" />
+            <div className="w-[6.5rem] flex-shrink-0" />
+            <div className="flex-1 flex justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-widest" style={{ color: SIG.red }}>After drift ←</span>
+              <span className="font-mono text-[9px] uppercase tracking-widest" style={{ color: SIG.teal }}>→ Before drift</span>
+            </div>
+            <div className="w-14 flex-shrink-0" />
           </div>
-          <p className="gs-stat text-xs text-ink-50 mt-4">Avg. sentiment 3 months before vs after drift</p>
+
+          {/* Rows */}
+          <div className="space-y-3.5">
+            {DELTAS.map(({ a, d }) => {
+              const BEFORE_VAL = 0.30
+              const afterVal = BEFORE_VAL + d
+              const scaleMin = -1.1, scaleMax = 0.6
+              const toPos = (v: number) => ((v - scaleMin) / (scaleMax - scaleMin)) * 100
+              const beforePct = toPos(BEFORE_VAL)
+              const afterPct  = toPos(afterVal)
+              return (
+                <div key={a} className="gs-delta-row flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: AC[a] || INK.med }} />
+                  <span className="text-sm text-ink-200 w-[6.5rem] capitalize">{a}</span>
+                  <div className="flex-1 relative h-4 flex items-center">
+                    {/* Track */}
+                    <div className="absolute inset-0 flex items-center pointer-events-none">
+                      <div className="w-full h-px" style={{ backgroundColor: PAP.stone }} />
+                    </div>
+                    {/* Connecting line — draws right→left on animate */}
+                    <div className="gs-dumbbell-line absolute h-[2px] rounded-full" style={{
+                      left: `${afterPct}%`,
+                      width: `${beforePct - afterPct}%`,
+                      backgroundColor: SIG.red,
+                      opacity: 0.3,
+                      transformOrigin: '100% 50%',
+                    }} />
+                    {/* BEFORE dot (teal) */}
+                    <div className="absolute w-[11px] h-[11px] rounded-full" style={{
+                      left: `${beforePct}%`,
+                      transform: 'translateX(-50%)',
+                      backgroundColor: SIG.teal,
+                      boxShadow: `0 0 0 2px #F0ECE5, 0 0 0 3.5px ${SIG.teal}`,
+                    }} />
+                    {/* AFTER dot (red) */}
+                    <div className="gs-after-dot absolute w-[11px] h-[11px] rounded-full" style={{
+                      left: `${afterPct}%`,
+                      transform: 'translateX(-50%)',
+                      backgroundColor: SIG.red,
+                      boxShadow: `0 0 0 2px #F0ECE5, 0 0 0 3.5px ${SIG.red}`,
+                    }} />
+                  </div>
+                  <span className="font-mono text-sm w-14 text-right" style={{ color: SIG.red }}>
+                    {d.toFixed(2)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Axis ticks */}
+          <div className="gs-stat flex items-center gap-3 mt-3">
+            <div className="w-3 flex-shrink-0" />
+            <div className="w-[6.5rem] flex-shrink-0" />
+            <div className="flex-1 flex justify-between font-mono text-[9px]" style={{ color: INK.dim }}>
+              <span>–1.0</span><span>–0.5</span><span>0</span><span>+0.5</span>
+            </div>
+            <div className="w-14 flex-shrink-0" />
+          </div>
         </div>
 
         {/* Review evidence */}
