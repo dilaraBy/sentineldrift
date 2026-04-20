@@ -562,7 +562,7 @@ function Slide3() {
     { cx: 210, w: 120, h: 66, label: 'Encoder LSTM', sub: 'hidden = 32', fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
     { cx: 370, w: 90, h: 42, label: 'Latent Space', sub: 'dim = 8', fill: `${SIG.teal}18`, stroke: SIG.teal, sw: 2 },
     { cx: 530, w: 120, h: 66, label: 'Decoder LSTM', sub: 'hidden = 32', fill: `${SIG.teal}0A`, stroke: `${SIG.teal}28`, sw: 1.5 },
-    { cx: 680, w: 130, h: 90, label: 'Reconstruction', sub: '6 × 18', fill: PAP.cream, stroke: PAP.bone, sw: 1.5 },
+    { cx: 680, w: 130, h: 90, label: 'Reconstruction', sub: '6 × 9', fill: PAP.cream, stroke: PAP.bone, sw: 1.5 },
   ]
 
   /* Tapered flow polygons between adjacent nodes */
@@ -640,15 +640,6 @@ function Slide3() {
 
         {/* Anomaly equation: editorial flanking-rule treatment */}
         <div className="gs-error mt-2">
-          <div className="flex items-center gap-2 justify-center">
-            <div className="h-px w-14 bg-paper-300" />
-            <p className="font-mono text-[15px] text-ink-200 tracking-wide">
-              <span className="text-signal-red font-semibold">anomaly score</span>
-              <span className="text-ink-50 mx-1.5">=</span>
-              max reconstruction error over last 3 timesteps
-            </p>
-            <div className="h-px w-14 bg-paper-300" />
-          </div>
           <p className="text-sm text-ink-50 text-center mt-1.5">
             Threshold: 2.197 &middot; 3-seed ensemble &middot; 224 drift-free training products &middot; input 6&times;18 = 9 aspect scores + 9 masks; reconstructs the 9 sentiments
           </p>
