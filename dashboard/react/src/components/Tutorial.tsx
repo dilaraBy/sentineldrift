@@ -3012,27 +3012,27 @@ function SlideProductionML() {
     body: string; tradeoff: string; chips: string[]; recommended?: boolean;
   }> = [
       {
-        num: '01', tag: 'Cloud', title: 'Full Cloud', accent: SIG.red,
+        num: '01', tag: '', title: 'Full Cloud', accent: SIG.red,
         body: 'Monthly reviews \u2192 S3 \u2192 GPU batch ABSA \u2192 feature store \u2192 CUSUM/LSTM-AE \u2192 REST to dashboards. Spin up T4/L4 for a few hours/month, then down.',
         tradeoff: 'Raw review data leaves client perimeter',
         chips: ['ONNX Export'],
       },
       {
-        num: '02', tag: 'On-prem', title: 'On-premise', accent: SIG.teal,
-        body: 'Nothing leaves the network. CUSUM is pure Python/numpy. LSTM-AE via ONNX Runtime on existing CPU box. ABSA needs on-prem GPU or TinyBERT distillation (~95% F1, 9\u00d7 faster).',
-        tradeoff: 'Today requires on-prem GPU; distillation sprint unlocks CPU-only',
+        num: '02', tag: '', title: 'On-premise', accent: SIG.teal,
+        body: 'Nothing leaves the network. CUSUM is pure Python/numpy. LSTM-AE via ONNX Runtime on existing CPU box. ABSA needs on-premesis GPU or TinyBERT distillation',
+        tradeoff: 'Currently need on-premesis GPU; distillation sprint unlocks CPU-only',
         chips: ['ONNX Export', 'Distillation (future)'],
       },
       {
-        num: '03', tag: 'Edge', title: 'Edge', accent: AC.connectivity,
+        num: '03', tag: '', title: 'Edge', accent: AC.connectivity,
         body: 'Push detection to Cortex-M: quantized LSTM-AE (~3\u202fKB INT8) + embedded CUSUM over pre-computed aspect scores. ABSA stays off-device.',
-        tradeoff: 'Niche \u2014 only if IntelliSys embeds watchers into client gateways/devices',
+        tradeoff: 'Only needed if IntelliSys embeds watchers into client gateways/devices',
         chips: ['Quantization', 'Pruning (future)'],
       },
       {
-        num: '04', tag: 'Hybrid \u2605', title: 'Hybrid', accent: DET.lstm, recommended: true,
+        num: '04', tag: '', title: 'Hybrid', accent: DET.lstm, recommended: true,
         body: "ABSA in cloud (GPU needed there anyway). CUSUM + LSTM-AE on-prem via ONNX on IntelliSys\u2019s existing CPU infra. Edge behind dashed line. Monthly aspect-score handoff keeps data-transfer surface tiny.",
-        tradeoff: 'Default recommendation \u2014 balances cost, data-residency, simplicity',
+        tradeoff: 'Recommended as it balances cost, data-residency, simplicity',
         chips: ['ONNX Export', 'Distillation (future)'],
       },
     ]
@@ -3053,7 +3053,7 @@ function SlideProductionML() {
         Deployment <span className="italic text-ink-100">Scenarios</span>
       </h2>
       <p className="gs-caption text-base text-ink-100 leading-relaxed mb-4">
-        Four ways to split ABSA, CUSUM, and LSTM-AE across cloud, on-premise, and edge &mdash; the knobs worth turning.
+        Four ways to split ABSA, CUSUM, and LSTM-AE across cloud, on-premise, and edge
       </p>
 
       <div className="flex-1 grid grid-cols-2 gap-3 auto-rows-fr min-h-0">
@@ -3081,7 +3081,7 @@ function SlideProductionML() {
             <p className="text-xs text-ink-100 leading-relaxed mb-2.5 flex-1">{s.body}</p>
 
             <div className="flex items-start gap-1.5 mb-3">
-              <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
+              {/* <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span> */}
               <p className="text-[10px] text-ink-100 leading-snug">{s.tradeoff}</p>
             </div>
 
