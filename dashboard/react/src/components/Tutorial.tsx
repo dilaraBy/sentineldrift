@@ -2683,7 +2683,7 @@ function SlideSensitivity() {
     { param: 'seq_len', value: '6', why: 'Matches Phase 2 reference-window normalisation' },
     { param: 'hidden',  value: '32', why: 'Small model \u2192 tight fit to normal patterns' },
     { param: 'latent',  value: '8',  why: 'Bottleneck forces compression; drift spikes error' },
-    { param: 'dropout', value: '0.1', why: 'Masking + weight-decay already regularise' },
+    { param: 'dropout', value: '0.1', why: 'Small model + weight-decay + early stopping already regularise' },
   ]
 
   // Seed stability (cell 19)
@@ -2734,6 +2734,9 @@ function SlideSensitivity() {
                 <span className="text-right tabular-nums">{r.f1.toFixed(3)}</span>
               </div>
             ))}
+            <p className="text-[9px] text-ink-50/80 mt-2 italic leading-tight">
+              Window-level recall during threshold selection on synthetic validation; the final event-level recall after product-level fusion is 33.5% (shown in the operating-points callout below).
+            </p>
           </div>
 
           <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5 flex flex-col">
@@ -2762,6 +2765,9 @@ function SlideSensitivity() {
                 <span className="text-right tabular-nums">{r.hits}</span>
               </div>
             ))}
+            <p className="text-[9px] text-ink-50/80 mt-2 italic leading-tight">
+              PELT &beta; sweep &#123;1, 2, 3, 5&#125; on a 20-case subset capped at 2/20 recall across all settings &mdash; omitted from main panel; confirms PELT&rsquo;s weakness is structural, not a tuning artifact.
+            </p>
           </div>
         </div>
 
@@ -2785,7 +2791,7 @@ function SlideSensitivity() {
           <div className="gs-block bg-paper-100 border border-paper-300 rounded-xl p-3.5">
             <div className="flex items-baseline justify-between mb-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-50">Seed stability &middot; 3 runs</span>
-              <span className="font-mono text-[9px] text-ink-50">&sigma;(val loss) &asymp; 0.008</span>
+              <span className="font-mono text-[9px] text-ink-50">sample &sigma;(val loss) &asymp; 0.009</span>
             </div>
             <div className="flex gap-3 justify-around">
               {SEEDS.map(s => (
@@ -2820,7 +2826,7 @@ function SlideSensitivity() {
 
       <div className="gs-stat flex items-baseline gap-2 mt-3 pt-2 justify-center">
         <span className="text-sm text-ink-100 text-center">
-          Chose <span className="font-mono font-semibold text-ink-300">q=0.90</span> and <span className="font-mono font-semibold text-ink-300">h=3.0</span> to maximise recall without collapsing F1 &middot; architecture locked by multi-model consensus
+          Chose <span className="font-mono font-semibold text-ink-300">q=0.90</span> and <span className="font-mono font-semibold text-ink-300">h=3.0</span> to maximise recall without collapsing F1 &middot; architecture fixed via 3-seed stability check (no tuning sweep to avoid validation-set overfit)
         </span>
       </div>
     </div>
