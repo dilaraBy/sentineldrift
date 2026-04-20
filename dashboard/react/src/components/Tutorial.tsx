@@ -2853,21 +2853,21 @@ function SlideDeployment() {
       num: '01', title: 'CUSUM as primary monitor',
       desc: 'Highest recall (57.0%), zero training data, runs on raw z-scores. Deploy per-aspect on all 335 products.',
       risk: 'False-alarm fatigue \u2192 confidence score',
-      integration: 'Ships over REST into existing IntelliSys client dashboards (i.e., no new ML runtime to host).',
+      integration: 'Ships over REST into existing IntelliSys client dashboards with no new ML runtime to host.',
       icon: DET.cusum
     },
     {
       num: '02', title: 'LSTM-AE as early warning',
-      desc: 'Faster detection when it fires (0.69 mo vs CUSUM 1.11 mo, conditional on a hit). Retained for complementarity, not duplication: AND-gated Watch\u2192Alert with CUSUM reduces false positives because the detectors fail in orthogonal modes \u2014 CUSUM catches parametric mean-shifts; LSTM-AE catches non-stationary co-movement patterns CUSUM cannot model.',
+      desc: 'Faster detection when it fires (0.69 mo vs CUSUM 1.11 mo). AND-gated with CUSUM to reduce false positives.',
       risk: 'Threshold drift \u2192 monthly recalibration on rolling 12-month window.',
-      integration: 'ONNX export keeps it framework-agnostic for IntelliSys edge or cloud deployments.',
+      integration: 'ONNX export keeps it framework-agnostic for edge or cloud deployments.',
       icon: DET.lstm
     },
     {
       num: '03', title: 'Human-in-the-loop always',
-      desc: 'Weakly supervised system, so all detections require human review before business action.',
+      desc: 'Weakly supervised system as all detections require human review before business action.',
       risk: 'Reviewer bandwidth \u2192 auto-cluster similar alerts; escalate only top-severity.',
-      integration: 'Fits IntelliSys analyst workflow; alerts land in the same queue as sensor anomalies.',
+      integration: 'Alerts land in the same queue as sensor anomalies.',
       icon: SIG.red
     },
   ]
@@ -2876,39 +2876,128 @@ function SlideDeployment() {
     tl.from('.gs-label', { autoAlpha: 0, x: -10, duration: 0.3 }, 0.1)
       .from('.gs-heading', { autoAlpha: 0, y: 24, duration: 0.5 }, 0.15)
       .from('.gs-caption', { autoAlpha: 0, y: 16, duration: 0.4 }, 0.3)
-      .from('.gs-rec', { autoAlpha: 0, y: 20, stagger: 0.12, duration: 0.45 }, 0.5)
+      .from('.gs-tier', { autoAlpha: 0, y: 16, stagger: 0.18, duration: 0.4 }, 0.45)
+      .from('.gs-rec', { autoAlpha: 0, x: 16, stagger: 0.12, duration: 0.4 }, 0.55)
   })
 
   return (
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="22" label="Recommendations" />
-      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Recommendations for <span className="italic text-ink-100">IntelliSys</span>
+      <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-6">
+        Deployment <span className="italic text-ink-100">Architecture</span>
       </h2>
-      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-4">
-        Each recommendation is paired with its main risk and how it fits into IntelliSys&rsquo;s existing stack.
-      </p>
 
-      <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 items-stretch">
-        {RECS.map(r => (
-          <div key={r.num} className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-4 flex gap-3 min-h-0">
-            <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${r.icon}15`, border: `1px solid ${r.icon}30` }}>
-              <span className="font-mono text-xs font-semibold" style={{ color: r.icon }}>{r.num}</span>
+      <div className="flex gap-4 flex-1 min-h-0">
+        {/* LEFT: Tier diagram */}
+        <div className="flex flex-col gap-1.5 min-h-0" style={{ width: '54%' }}>
+          {/* Input source */}
+          <div className="gs-tier rounded-lg px-3 py-2 text-center shrink-0"
+            style={{ background: PAP.bone, border: `1px solid ${PAP.stone}` }}>
+            <p className="text-xs font-semibold text-ink-300">Reviews + product metadata</p>
+            <p className="font-mono text-[9px] text-ink-50">312,100 reviews · 335 products</p>
+          </div>
+
+          {/* Arrow */}
+          <div className="flex items-center justify-center shrink-0 py-0.5">
+            <div className="flex flex-col items-center gap-0.5">
+              <div style={{ width: 1, height: 8, background: INK.dim }} />
+              <svg width="8" height="5" viewBox="0 0 8 5" fill="none"><path d="M4 5L0 0h8z" fill={INK.dim} /></svg>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink-300 mb-1">{r.title}</p>
-              <p className="text-xs text-ink-100 leading-snug mb-2">{r.desc}</p>
-              <div className="flex items-start gap-1.5 mb-1">
-                <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
-                <p className="text-xs text-ink-100 leading-snug">{r.risk}</p>
+          </div>
+
+          {/* Cloud tier */}
+          <div className="gs-tier rounded-xl p-3 shrink-0"
+            style={{ background: `${SIG.red}0C`, border: `2px solid ${SIG.red}55` }}>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: SIG.red }}>Cloud</span>
+              <span className="font-mono text-[8px]" style={{ color: INK.dim }}>GPU · batch</span>
+            </div>
+            <div className="rounded-lg px-3 py-2 bg-paper-100 border border-paper-300">
+              <p className="text-xs font-semibold text-ink-300">ABSA extraction</p>
+              <p className="font-mono text-[9px] text-ink-50">PyABSA DeBERTa-v3 · ~184M params</p>
+            </div>
+          </div>
+
+          {/* Arrow + label */}
+          <div className="flex items-center justify-center gap-1.5 shrink-0 py-0.5">
+            <div className="flex flex-col items-center gap-0.5">
+              <div style={{ width: 1, height: 6, background: INK.dim }} />
+              <svg width="8" height="5" viewBox="0 0 8 5" fill="none"><path d="M4 5L0 0h8z" fill={INK.dim} /></svg>
+            </div>
+            <span className="font-mono text-[9px]" style={{ color: INK.dim }}>Aspect scores · monthly</span>
+          </div>
+
+          {/* On-premise tier */}
+          <div className="gs-tier rounded-xl p-3 shrink-0"
+            style={{ background: `${DET.lstm}12`, border: `2px solid ${DET.lstm}60` }}>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: DET.lstm }}>On-premise</span>
+              <span className="font-mono text-[8px]" style={{ color: INK.dim }}>CPU · ONNX</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
+                <p className="text-xs font-semibold text-ink-300">CUSUM</p>
+                <p className="font-mono text-[9px] text-ink-50">57% recall · zero training</p>
               </div>
-              <div className="flex items-start gap-1.5">
-                <span className="font-mono text-[9px] uppercase tracking-[0.15em] font-semibold text-signal-teal shrink-0 pt-0.5">Fit</span>
-                <p className="text-xs text-ink-100 leading-snug">{r.integration}</p>
+              <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
+                <p className="text-xs font-semibold text-ink-300">LSTM-AE</p>
+                <p className="font-mono text-[9px] text-ink-50">0.69 mo delay · ~11 KB</p>
               </div>
             </div>
           </div>
-        ))}
+
+          {/* Arrow + label */}
+          <div className="flex items-center justify-center gap-1.5 shrink-0 py-0.5">
+            <div className="flex flex-col items-center gap-0.5">
+              <div style={{ width: 1, height: 6, background: INK.dim }} />
+              <svg width="8" height="5" viewBox="0 0 8 5" fill="none"><path d="M4 5L0 0h8z" fill={INK.dim} /></svg>
+            </div>
+            <span className="font-mono text-[9px] italic" style={{ color: INK.dim }}>Distilled · quarterly (opt.)</span>
+          </div>
+
+          {/* Edge tier */}
+          <div className="gs-tier rounded-xl p-3 flex-1 min-h-0"
+            style={{ background: `${AC.connectivity}0C`, border: `2px dashed ${AC.connectivity}60` }}>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: AC.connectivity }}>Edge</span>
+              <span className="font-mono text-[8px]" style={{ color: INK.dim }}>Cortex-M · INT8 · opt.</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
+                <p className="text-xs font-semibold text-ink-300">Quantized LSTM-AE</p>
+                <p className="font-mono text-[9px] text-ink-50">~3 KB INT8</p>
+              </div>
+              <div className="rounded-lg px-2 py-1.5 bg-paper-100 border border-paper-300">
+                <p className="text-xs font-semibold text-ink-300">Embedded CUSUM</p>
+                <p className="font-mono text-[9px] text-ink-50">Pure arithmetic</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT: Recommendation cards */}
+        <div className="flex flex-col gap-2 flex-1 min-h-0">
+          {RECS.map(r => (
+            <div key={r.num} className="gs-rec bg-paper-100 border border-paper-300 rounded-xl p-3 flex gap-2.5 flex-1 min-h-0 overflow-hidden">
+              <div className="flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center mt-0.5"
+                style={{ backgroundColor: `${r.icon}15`, border: `1px solid ${r.icon}30` }}>
+                <span className="font-mono text-[10px] font-semibold" style={{ color: r.icon }}>{r.num}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-ink-300 mb-1">{r.title}</p>
+                <p className="text-[10px] text-ink-100 leading-snug mb-1.5">{r.desc}</p>
+                <div className="flex items-start gap-1 mb-1">
+                  <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
+                  <p className="text-[10px] text-ink-100 leading-snug">{r.risk}</p>
+                </div>
+                <div className="flex items-start gap-1">
+                  <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-teal shrink-0 pt-0.5">Fit</span>
+                  <p className="text-[10px] text-ink-100 leading-snug">{r.integration}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -2918,29 +3007,33 @@ function SlideDeployment() {
    SLIDE: Production ML
    ════════════════════════════════════════════════════════════════════ */
 function SlideProductionML() {
-  const TECHNIQUES: Array<{
-    num: string; tag: string; title: string; accent: string; ref: string;
-    body: string; chips: string[];
+  const SCENARIOS: Array<{
+    num: string; tag: string; title: string; accent: string;
+    body: string; tradeoff: string; chips: string[]; recommended?: boolean;
   }> = [
       {
-        num: '01', tag: 'Export', title: 'ONNX Export', accent: SIG.red, ref: '12',
-        body: 'A single torch.onnx.export call removes the PyTorch runtime dependency and gives IntelliSys cloud-or-edge parity without a new ML runtime to host.',
-        chips: ['Framework-agnostic', 'Cloud \u00b7 Edge \u00b7 Serverless'],
+        num: '01', tag: 'Cloud', title: 'Full Cloud', accent: SIG.red,
+        body: 'Monthly reviews \u2192 S3 \u2192 GPU batch ABSA \u2192 feature store \u2192 CUSUM/LSTM-AE \u2192 REST to dashboards. Spin up T4/L4 for a few hours/month, then down.',
+        tradeoff: 'Raw review data leaves client perimeter',
+        chips: ['ONNX Export'],
       },
       {
-        num: '02', tag: 'Distil', title: 'Knowledge Distillation', accent: SIG.teal, ref: '10',
-        body: 'Highest latency ROI. PyABSA\u2019s DeBERTa-v3 backbone is ~184\u202fM params at 100\u2013300\u202fms/sentence on CPU. A TinyBERT-style student retains ~95% macro-F1 at ~9\u00d7 faster inference. Requires an ABSA-labelled corpus.',
-        chips: ['~95% macro-F1', '~9\u00d7 faster', 'Future sprint'],
+        num: '02', tag: 'On-prem', title: 'On-premise', accent: SIG.teal,
+        body: 'Nothing leaves the network. CUSUM is pure Python/numpy. LSTM-AE via ONNX Runtime on existing CPU box. ABSA needs on-prem GPU or TinyBERT distillation (~95% F1, 9\u00d7 faster).',
+        tradeoff: 'Today requires on-prem GPU; distillation sprint unlocks CPU-only',
+        chips: ['ONNX Export', 'Distillation (future)'],
       },
       {
-        num: '03', tag: 'Quantize', title: 'Quantization', accent: DET.lstm, ref: '9',
-        body: 'At hidden=32 (~11\u202fKB), savings are tens of kilobytes and negligible latency. Technique can be useful when IntelliSys deploys this pattern to Cortex-M or similar edge clients.',
-        chips: ['INT8 / FP16', 'Edge-scale only', 'torchao'],
+        num: '03', tag: 'Edge', title: 'Edge', accent: AC.connectivity,
+        body: 'Push detection to Cortex-M: quantized LSTM-AE (~3\u202fKB INT8) + embedded CUSUM over pre-computed aspect scores. ABSA stays off-device.',
+        tradeoff: 'Niche \u2014 only if IntelliSys embeds watchers into client gateways/devices',
+        chips: ['Quantization', 'Pruning (future)'],
       },
       {
-        num: '04', tag: 'Prune', title: 'Structured Pruning', accent: DET.cusum, ref: '11',
-        body: 'Architecture search at this scale, i.e. 60% sparsity on hidden=32 leaves ~13 effective units, equivalent to retraining a smaller network from scratch. Defer until hidden-dim is \u2265256 where block-sparse kernels amortise overhead.',
-        chips: ['60% sparsity', 'hidden\u2265256 regime', 'L1 re-train'],
+        num: '04', tag: 'Hybrid \u2605', title: 'Hybrid', accent: DET.lstm, recommended: true,
+        body: "ABSA in cloud (GPU needed there anyway). CUSUM + LSTM-AE on-prem via ONNX on IntelliSys\u2019s existing CPU infra. Edge behind dashed line. Monthly aspect-score handoff keeps data-transfer surface tiny.",
+        tradeoff: 'Default recommendation \u2014 balances cost, data-residency, simplicity',
+        chips: ['ONNX Export', 'Distillation (future)'],
       },
     ]
 
@@ -2957,41 +3050,46 @@ function SlideProductionML() {
     <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
       <SlideLabel num="23" label="Production ML" />
       <h2 className="gs-heading font-display text-4xl md:text-5xl leading-tight mb-3">
-        Deployment
+        Deployment <span className="italic text-ink-100">Scenarios</span>
       </h2>
-      <p className="gs-caption text-lg text-ink-100 leading-relaxed mb-4">
-        Techniques to shrink, and edge-deploy SentinelDrift for production scale.
+      <p className="gs-caption text-base text-ink-100 leading-relaxed mb-4">
+        Four ways to split ABSA, CUSUM, and LSTM-AE across cloud, on-premise, and edge &mdash; the knobs worth turning.
       </p>
 
-      <div className="flex-1 grid grid-cols-2 gap-4 auto-rows-fr min-h-0">
-        {TECHNIQUES.map(t => (
-          <div key={t.num}
-            className="gs-rec relative bg-paper-100 border border-paper-300 rounded-xl px-5 py-4 flex flex-col overflow-hidden">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div className="flex items-baseline gap-3 min-w-0">
-                <span className="font-mono text-sm font-semibold tabular-nums shrink-0" style={{ color: t.accent }}>
-                  {t.num}
-                </span>
-                <p className="text-base font-semibold text-ink-300 leading-tight">
-                  {t.title}
-                  <span className="font-mono text-[10px] font-semibold text-ink-50 align-super ml-1">[{t.ref}]</span>
-                </p>
+      <div className="flex-1 grid grid-cols-2 gap-3 auto-rows-fr min-h-0">
+        {SCENARIOS.map(s => (
+          <div key={s.num}
+            className="gs-rec relative bg-paper-100 rounded-xl px-4 py-3.5 flex flex-col overflow-hidden"
+            style={{ border: s.recommended ? `2px solid ${s.accent}70` : `1px solid ${PAP.stone}` }}>
+            {s.recommended && (
+              <div className="absolute top-0 right-0 px-2.5 py-0.5 rounded-bl-lg rounded-tr-xl"
+                style={{ background: `${s.accent}20`, borderLeft: `1px solid ${s.accent}40`, borderBottom: `1px solid ${s.accent}40` }}>
+                <span className="font-mono text-[8px] font-bold uppercase tracking-[0.2em]" style={{ color: s.accent }}>Recommended</span>
               </div>
-              <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-1"
-                style={{ color: t.accent }}>
-                {t.tag}
+            )}
+            <div className="flex items-start justify-between gap-3 mb-2.5">
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <span className="font-mono text-sm font-semibold tabular-nums shrink-0" style={{ color: s.accent }}>{s.num}</span>
+                <p className="text-sm font-semibold text-ink-300 leading-tight">{s.title}</p>
+              </div>
+              <span className="font-mono text-[9px] uppercase tracking-[0.22em] font-semibold shrink-0 pt-0.5"
+                style={{ color: s.accent }}>
+                {s.tag}
               </span>
             </div>
 
-            <p className="text-sm text-ink-100 leading-relaxed mb-4 flex-1">
-              {t.body}
-            </p>
+            <p className="text-xs text-ink-100 leading-relaxed mb-2.5 flex-1">{s.body}</p>
 
-            <div className="flex flex-wrap gap-2">
-              {t.chips.map(c => (
+            <div className="flex items-start gap-1.5 mb-3">
+              <span className="font-mono text-[8px] uppercase tracking-[0.15em] font-semibold text-signal-red shrink-0 pt-0.5">Risk</span>
+              <p className="text-[10px] text-ink-100 leading-snug">{s.tradeoff}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {s.chips.map(c => (
                 <span key={c}
-                  className="gs-chip inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold tracking-wide"
-                  style={{ backgroundColor: `${t.accent}14`, color: t.accent, border: `1px solid ${t.accent}33` }}>
+                  className="gs-chip inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-wide"
+                  style={{ backgroundColor: `${s.accent}14`, color: s.accent, border: `1px solid ${s.accent}33` }}>
                   {c}
                 </span>
               ))}
@@ -3000,8 +3098,8 @@ function SlideProductionML() {
         ))}
       </div>
 
-      <p className="gs-stat shrink-0 text-sm text-center text-ink-100 mt-5">
-        <strong className="font-semibold" style={{ color: SIG.red }}>ONNX export</strong> highest priority &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>Distillation</strong> is the highest latency-ROI future sprint &middot; <strong className="font-semibold text-ink-200">Quantization &amp; pruning</strong> only useful at edge-gateway scale
+      <p className="gs-stat shrink-0 text-xs text-center text-ink-100 mt-3">
+        <strong className="font-semibold" style={{ color: DET.lstm }}>Hybrid</strong> is the default answer &middot; <strong className="font-semibold" style={{ color: SIG.teal }}>On-prem</strong> forces the TinyBERT distillation sprint &middot; <strong className="font-semibold text-ink-200">Edge</strong> useful only at gateway scale
       </p>
     </div>
   )
