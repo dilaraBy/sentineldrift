@@ -1793,24 +1793,36 @@ function SlideTitle() {
   })
 
   return (
-    <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center text-center">
-      <p className="gs-logo font-mono text-xs uppercase tracking-[0.25em] text-signal-teal mb-6">IntelliSys Ltd.</p>
-      <h1 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-3">
-        Sentinel<span className="italic text-ink-100">Drift</span>
-      </h1>
-      <p className="gs-sub text-xl md:text-2xl text-ink-100 leading-relaxed mb-8">
-        Temporal Sentiment Drift Detection for Product Quality
-      </p>
-      <div className="gs-divider h-px w-48 bg-paper-400 mb-8" style={{ transformOrigin: 'center' }} />
-      <p className="gs-meta font-mono text-xs text-ink-50 uppercase tracking-[0.15em] mb-6">
-        WM9B7 AI &amp; Deep Learning
-      </p>
-      <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 max-w-md">
-        {TEAM.map(name => (
-          <span key={name} className="gs-member text-sm text-ink-200">{name}</span>
-        ))}
+    <div ref={containerRef} className="flex-1 flex flex-row items-center gap-12">
+      {/* Left: text content */}
+      <div className="flex flex-col items-start text-left" style={{ width: 340, flexShrink: 0 }}>
+        <p className="gs-logo font-mono text-xs uppercase tracking-[0.25em] text-signal-teal mb-6">IntelliSys Ltd.</p>
+        <h1 className="gs-heading font-display text-5xl md:text-6xl leading-tight mb-3">
+          Sentinel<span className="italic text-ink-100">Drift</span>
+        </h1>
+        <p className="gs-sub text-xl md:text-2xl text-ink-100 leading-relaxed mb-8">
+          Temporal Sentiment Drift Detection for Product Quality
+        </p>
+        <div className="gs-divider h-px w-48 bg-paper-400 mb-8" style={{ transformOrigin: 'left' }} />
+        <p className="gs-meta font-mono text-xs text-ink-50 uppercase tracking-[0.15em] mb-6">
+          WM9B7 AI &amp; Deep Learning
+        </p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 max-w-sm">
+          {TEAM.map(name => (
+            <span key={name} className="gs-member text-sm text-ink-200">{name}</span>
+          ))}
+        </div>
+        <p className="gs-date font-mono text-xs text-ink-50 mt-8">April 2026</p>
       </div>
-      <p className="gs-date font-mono text-xs text-ink-50 mt-8">April 2026</p>
+      {/* Right: group photo */}
+      <div className="gs-date flex-1 flex items-center justify-center">
+        <img
+          src="/images/group.jpg"
+          alt="Team photo"
+          className="rounded-2xl object-cover shadow-lg"
+          style={{ height: 360, width: '100%', maxWidth: 560 }}
+        />
+      </div>
     </div>
   )
 }
