@@ -1,7 +1,7 @@
 # SentinelDrift -- Project Direction
 
 > WM9B7 AI & Deep Learning | IntelliSys Ltd. | Due: WC 20 April 2026
-> Last updated: 30 March 2026
+> Last updated: 3 April 2026
 
 ---
 
@@ -19,17 +19,17 @@ All downstream work consumes these files. Regenerate by rerunning `00_eda.ipynb`
 
 | File | Path | Content |
 |------|------|---------|
-| Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 259,545 rows, 13 cols. Canonical dataset. |
+| Clean reviews | `data/processed/smartphone_reviews_clean.parquet` | 312,100 rows, 16 cols. Canonical dataset. |
 | Clean reviews | `data/processed/cellphone_reviews_clean.csv.gz` | Same data, compressed CSV. |
-| Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics. |
-| Drift scores | `data/processed/drift_scores.csv` | 84 dense products with drift statistics. |
+| Product density | `data/processed/product_density.csv` | 1,501 products with review density metrics + qualifying_months. |
+| Drift scores | `data/processed/drift_scores.csv` | 338 dense products with BH-FDR corrected drift statistics. |
 | Case study ASINs | `data/processed/case_study_asins.txt` | 5 products selected for deep analysis. |
 
-**Schema:** `user_id`, `review_text`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`
+**Schema:** `user_id`, `review_text`, `review_title`, `review_text_combined`, `rating`, `timestamp`, `parent_asin`, `verified_purchase`, `helpful_vote`, `product_title`, `split`, `store`, `categories`, `features`, `description`, `is_surge_day`
 
-**Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, null/empty/short text removed, deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection.
+**Cleaning applied:** Title keyword filtering (accessories removed), HTML decoding + URL removal, review_text_combined (title + body concatenation), null/empty/short text removed (<5 tokens on combined text), deduplication on (user_id, parent_asin, review_text, timestamp), non-English removed, helpful_vote clamped to >=0, product-adaptive surge detection (flagged, not removed).
 
-**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months. 84 products pass. Full 1,501-product dataset exported for all downstream use.
+**Density filter (analysis only, NOT applied to export):** 12+ active months, avg 5+ reviews/month, max gap <= 6 months (computed on analysis-grade months with >=3 reviews). 338 products pass density; 335 retain 24+ monthly bins and feed Phase 2/3. Full 1,501-product dataset exported for all downstream use.
 
 ---
 
@@ -39,7 +39,7 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 
 | Component | Role |
 |-----------|------|
-| **PyABSA** (FAST-LCF-ATEPC) | Extract aspect-level sentiment from review text |
+| **PyABSA** (FAST-LSA-T-V2 APC) | Extract aspect-level sentiment from review text |
 | **TF-IDF + Logistic Regression** | ML baseline for ABSA comparison |
 | **LSTM-Autoencoder** | Primary DL drift detector -- the architecture we showcase |
 | **PELT** (ruptures, CostRank) | Statistical baseline for drift detection (offline, optimal) |
@@ -53,9 +53,9 @@ This document covers the sentiment-drift pipeline. RAG and dashboard implementat
 
 ```
 Phase 0: EDA & Cleaning .............. DONE  (00_eda.ipynb)
-Phase 1: ABSA ........................ NEXT  (01_absa.ipynb)
-Phase 2: Temporal Aggregation ........ TODO  (02_aggregation.ipynb)
-Phase 3: Drift Detection ............. TODO  (03_drift_detection.ipynb)
+Phase 1: ABSA ........................ DONE  (01_absa.ipynb)
+Phase 2: Temporal Aggregation ........ DONE  (02_aggregation.ipynb)
+Phase 3: Drift Detection ............. DONE  (03_drift_detection.ipynb)
 Phase 4: Attribution ................. TODO  (04_explainability.ipynb)
 Phase 5: Dashboard + Presentation .... TODO
 ```
@@ -64,9 +64,9 @@ Phase 5: Dashboard + Presentation .... TODO
 
 ### Phase 0: EDA & Cleaning -- DONE
 
-Go/no-go gate passed: 54 of 84 dense products show statistically significant drift.
+Go/no-go gate passed: 111 of 338 dense products show statistically significant drift (BH-FDR corrected monthly Mann-Whitney U, rolling delta >= 0.5, |Cohen's d| >= 0.5).
 
-Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
+Output: Clean dataset (312,100 rows, 16 cols) + density metrics + drift scores + 5 case study ASINs.
 
 ---
 
@@ -75,15 +75,15 @@ Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
 **Goal:** Extract per-aspect sentiment from review text. Compare DL (PyABSA) vs ML (TF-IDF+LR). These aspect scores become the multivariate input for all Phase 3 drift detectors.
 
 **Tasks:**
-- [ ] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
-- [ ] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
-- [ ] Label 400+ review-aspect-sentiment triplets for evaluation (shared across team)
-- [ ] Evaluate zero-shot per-aspect F1 -- if < 0.65, fine-tune with labelled data
-- [ ] Build TF-IDF + Logistic Regression baseline on same test set
-- [ ] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
+- [x] Verify temporal coverage of case study ASINs across train/val/test splits before any modelling
+- [x] Run PyABSA zero-shot on ~100 sample reviews, inspect outputs manually
+- [x] Label review-aspect-sentiment triplets for evaluation -- 216 pseudo-labels generated, 216/216 human-corrected (21 marked aspect_valid=False)
+- [x] Evaluate per-aspect F1: PyABSA APC CV Macro F1 = **0.819** [0.737, 0.888] on 195 gold triplets, 5-fold StratifiedGroupKFold (no fine-tuning needed)
+- [x] Build TF-IDF + Logistic Regression baseline on same test set
+- [x] Compare PyABSA vs TF-IDF+LR: per-aspect F1, macro F1, Spearman correlation with star rating
 - [ ] Run second extraction pass with aspect seed list to catch aspects PyABSA misses
 
-**Aspect seed list:** battery, camera, display/screen, software/OS, build quality, 5G, fingerprint sensor, charging, speaker
+**Canonical aspects (9):** battery, camera, display, software, build, performance, connectivity, audio, charging (defined in `src/absa/pyabsa_runner.py` with full synonym dictionary)
 
 **Why it matters:** ABSA produces the multivariate sentiment signals that feed into Phase 2 aggregation and Phase 3 drift detection. Without reliable aspect scores, the LSTM-AE has nothing meaningful to learn from.
 
@@ -102,13 +102,13 @@ Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
 **Goal:** Build multivariate time series per product. These become the input sequences for the LSTM-AE and the comparable series for PELT/CUSUM.
 
 **Tasks:**
-- [ ] Group by `parent_asin` + 30-day window
-- [ ] Compute per window: mean sentiment, std, review count, per-aspect means, verified purchase ratio
-- [ ] Build TWO signal sets: (a) raw star ratings, (b) PyABSA aspect scores
-- [ ] Interpolate single-month gaps (linear). Mask gaps >2 months -- do NOT interpolate
-- [ ] Z-score normalize per feature, per product (NOT globally)
-- [ ] Output to `data/timeseries/`
-- [ ] Spot-check 3-5 products against raw data
+- [x] Group by `parent_asin` + calendar month (not 30-day windows)
+- [x] Compute per month: raw mean sentiment, mention count, review count, verified ratio per aspect
+- [x] Build TWO signal sets: (a) PyABSA aspect scores with shrinkage+MAD, (b) star ratings baseline
+- [x] Shrinkage (k=5) for sparse months: n=0 masked, n=1-2 shrunk, n>=3 raw
+- [x] Median/MAD normalize per product per aspect (MAD floor=0.1, NOT z-score)
+- [x] Output to `data/timeseries/` (335 eligible products with 24+ months)
+- [x] QC: shrinkage scatter, coverage heatmaps, case study timelines, control ASIN selected
 
 **Why it matters:** The LSTM-AE needs fixed-length multivariate sequences. PELT and CUSUM need comparable univariate/multivariate series. Both consume what this phase produces.
 
@@ -126,18 +126,18 @@ Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
 **Goal:** Detect sentiment drift using the LSTM-Autoencoder as the primary DL detector, and compare against statistical baselines (PELT, CUSUM). This comparison is the centrepiece of the project.
 
 **Tasks:**
-- [ ] Build sliding window sequences from Phase 2 aspect-sentiment time series for LSTM-AE input
-- [ ] Implement LSTM-AE in `src/drift/lstm_ae.py`: encoder (2-layer LSTM, hidden=64, dropout=0.2) → 32-dim latent → decoder (mirror)
-- [ ] Train LSTM-AE on NORMAL data only -- if a product is already drifting during training, the AE learns drift as "normal"
-- [ ] Train with MSE reconstruction loss. Fit distribution to training reconstruction errors, set threshold (e.g. 95th percentile)
-- [ ] Log per-dimension reconstruction errors -- this tells you which aspect the AE struggled to reconstruct (feeds Phase 4)
-- [ ] Implement PELT via `ruptures` (CostRank, nonparametric) in `src/drift/pelt.py`
-- [ ] Implement CUSUM in `src/drift/cusum.py` as sequential baseline
-- [ ] Validate all three methods on synthetic signals first (ruptures has built-in generators)
-- [ ] Tune LSTM-AE window length, hidden size, and anomaly threshold on validation set
-- [ ] Tune PELT penalty and CUSUM threshold/drift parameters on same validation products
-- [ ] Build comparison table: LSTM-AE vs PELT vs CUSUM -- precision, recall, F1, detection delay, agreement/disagreement
-- [ ] Inspect disagreement cases with aspect deltas and sample reviews
+- [x] Build sliding window sequences [6, 18] (9 norm_scores + 9 masks) from Phase 2 time series
+- [x] Implement LSTM-AE in `src/drift/lstm_ae.py`: 1-layer LSTM (hidden=32) → 8-dim latent → decoder (mirror)
+- [x] Train on drift=False products only (224 products, 70/15/15 split) with masked MSE loss
+- [x] Threshold tuned on synthetic validation; anomaly scoring = max over last 3 timesteps
+- [x] Implement PELT via `ruptures` (CostRank, per-aspect, min_size=3) in `src/drift/pelt.py`
+- [x] Implement CUSUM (two-sided, per-aspect, cooldown=2) in `src/drift/cusum.py`
+- [x] Semi-synthetic benchmark: 200 cases with 4 drift types, observable injection
+- [x] CUSUM h tuned via grid search {3,4,5}; PELT beta=2.0; LSTM-AE threshold tuned on synthetic val
+- [x] Comparison: CUSUM 57.0% recall, LSTM-AE 33.5%, PELT 15.5%, Star Rating 1.0%
+- [x] LSTM-AE delay 0.69 mo vs CUSUM 1.11 mo — ~1.6× faster firing conditional on a hit
+- [x] CUSUM best overall — per-aspect cumulative monitoring matches persistent drift structure
+- [x] Trinity plots for case studies (Nexus 6P + control), disagreement analysis
 
 **The "money comparison":** Where does the LSTM-AE detect drift that PELT/CUSUM miss? Where are the statistical baselines cleaner? This is the critical evaluation the rubric rewards.
 
@@ -196,9 +196,9 @@ Output: Clean dataset + density metrics + drift scores + 5 case study ASINs.
 
 | Component | Metric | Target |
 |-----------|--------|--------|
-| ABSA (PyABSA) | Per-aspect F1 | > 0.65 after fine-tuning |
-| ABSA baseline | TF-IDF+LR same metrics | Show DL improvement margin |
-| LSTM-AE | Precision/Recall/F1 on synthetic + real | Compare against PELT/CUSUM |
+| ABSA (PyABSA) | Macro F1 | **0.819 CV achieved** [0.737, 0.888] (5-fold StratifiedGroupKFold, n=195, no fine-tuning needed) |
+| ABSA baseline | TF-IDF+LR same metrics | 0.304 [0.236, 0.380] (DL advantage confirmed: +51.5pp, McNemar p < 0.001) |
+| LSTM-AE | Recall on 200 semi-synthetic cases | 46.0% (CUSUM 62.5%, PELT 22.5%) — honest comparison |
 | PELT | Precision/Recall/F1 on synthetic | Statistical baseline |
 | CUSUM | Same + detection delay | Sequential baseline |
 | Overall | Qualitative case studies | 5-10 products validated against known events |

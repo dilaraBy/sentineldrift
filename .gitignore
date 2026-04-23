@@ -6,6 +6,7 @@ data/raw/*.gz
 # Model weights
 models/*.pt
 models/*.bin
+models/*.ftz
 models/*.pkl
 models/*.ckpt
 
@@ -17,6 +18,7 @@ __pycache__/
 dist/
 build/
 *.egg
+.playwright-mcp/
 
 # Virtual environments
 .venv/
@@ -50,14 +52,39 @@ dashboard/react/dist/
 *.parquet
 *.h5
 *.hdf5
+*.bak
 
 # Data directories — catch-all beyond raw/
 data/**/*.csv
 data/**/*.json
 data/**/*.jsonl
 
+# EXCEPTIONS: Small essential files tracked for team access
+# (Team members without GPU cannot regenerate Phase 1 outputs)
+!data/labels/absa_gold_labels.csv
+!data/processed/review_aspect_sentiment.parquet
+!data/processed/review_scaffold.parquet
+!data/processed/drift_scores.csv
+!data/processed/product_density.csv
+!data/timeseries/aspect_sentiment_monthly.parquet
+!data/timeseries/star_rating_monthly.parquet
+!data/timeseries/aggregation_metadata.json
+
 # Alex's personal AIDL workspace — local only, never committed
 AIDL-WM9B7-DeepLearning/
 
+# Duplicate PyABSA checkpoints (auto-downloaded in notebook CWD)
+notebooks/checkpoints/
+notebooks/checkpoints.json
+
+# FastText / notebook-local models
+notebooks/models/
+
 # Claude Code local config
 .claude/
+CLAUDE.md
+GEMINI.md
+2026-03-11-image-generator-design.md
+
+# results
+results/explainability/figures/*
