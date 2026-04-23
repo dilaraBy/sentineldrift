@@ -19,9 +19,9 @@ Full BibTeX for all methods (PyABSA, PELT, CUSUM, Captum, IG, InstructABSA) is i
 ```
 sentineldrift/
 ├── data/
-│   ├── raw/            # raw CSVs (not committed)
+│   ├── raw/            # raw downloads (not committed)
 │   ├── processed/      # filtered, deduplicated, density-filtered
-│   └── timeseries/     # Phase 2 aggregated monthly CSVs
+│   └── timeseries/     # Phase 2 aggregated monthly Parquet files
 ├── notebooks/
 │   ├── 00_eda.ipynb
 │   ├── 01_absa.ipynb
@@ -32,13 +32,22 @@ sentineldrift/
 │   ├── data/           # load, preprocess, aggregate
 │   ├── absa/           # PyABSA runner + TF-IDF baseline
 │   ├── drift/          # PELT, CUSUM, LSTM-AE
-│   ├── explain/        # aspect delta + per-aspect LSTM-AE reconstruction decomposition
+│   ├── explain/        # aspect delta, LSTM-AE recon decomposition, Captum IG, review evidence, export
+│   ├── bootstrap.py    # auto-runs upstream phases if outputs are missing
 │   └── utils.py
-├── dashboard/          # React + TypeScript dashboard (Command Center, Product Pulse, Root Cause, System Health)
+├── dashboard/
+│   └── react/          # React + TypeScript dashboard (Command Center, Product Pulse, Root Cause, System Health)
+├── scripts/            # standalone utilities (export_ig_demo.py, generate_dashboard_data.py)
+├── tests/              # pytest suite (explain module)
 ├── models/             # saved checkpoints (not committed)
 ├── results/            # figures and metrics
-├── presentation/
-└── docs/
+├── presentation/       # architecture diagrams and speaker notes
+├── docs/               # design docs, guides, ethics
+├── environment.yml     # conda environment spec
+├── setup_env.ps1       # automated environment setup (Windows/Anaconda)
+├── requirements.txt    # pip dependencies
+├── references.bib      # BibTeX for all cited methods
+└── workstation.md      # workstation-specific setup notes
 ```
 
 ## Setup
@@ -121,7 +130,7 @@ cd dashboard/react && npm install && npm run dev
 ## Pipeline Overview
 
 1. **Phase 1 — ABSA**: Extract aspect-sentiment pairs using PyABSA (zero-shot + fine-tuned) and a TF-IDF/LogReg baseline.
-2. **Phase 2 — Aggregation**: Bin reviews into 30-day windows; compute z-scored sentiment trends per aspect.
+2. **Phase 2 — Aggregation**: Group reviews into calendar months; apply shrinkage and Median/MAD normalisation per product per aspect.
 3. **Phase 3 — Drift Detection**: Run LSTM-AE (DL) and compare against PELT + CUSUM (statistical baselines).
 4. **Phase 4 — Explainability**: Rank aspects by before/after sentiment delta; decompose LSTM-AE reconstruction error by aspect.
 5. **Dashboard**: Interactive React dashboard with Command Center, Product Pulse, Root Cause, and System Health views + embedded 26-slide presentation tutorial.
