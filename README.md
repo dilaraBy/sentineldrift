@@ -1,136 +1,165 @@
+<div align="center">
+
 # SentinelDrift
 
-**Aspect-Based Sentiment Analysis (ABSA) + Temporal Drift Detection for product reviews.**
+### Aspect-Based Sentiment Analysis and Temporal Drift Detection for product reviews
 
-SentinelDrift monitors how customer sentiment shifts over time at the aspect level (e.g., battery life, customer service, price) and surfaces statistically significant change points — giving product and ops teams early warning of emerging issues.
+*When star ratings are too late.*
 
-## Dataset & citation
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-CUDA%2012.8-EE4C2C?logo=pytorch&logoColor=white)
+![PyABSA](https://img.shields.io/badge/PyABSA-ABSA-6E40C9)
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-This project uses the **Amazon Reviews 2023** dataset (smartphone / Cell Phones & Accessories subset) released by the McAuley Lab under the **MIT licence**. If you reuse this work, cite:
+</div>
 
-> Hou, Y., Li, J., He, Z., Yan, A., Chen, X., & McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation.* arXiv:2403.03952.
+![SentinelDrift Command Center dashboard](results/dashboard/command-center.png)
 
-Full BibTeX for all methods (PyABSA, PELT, CUSUM, Captum, IG, InstructABSA) is in [`references.bib`](references.bib).
+A group project for detecting product sentiment drift at the aspect level. SentinelDrift reads Amazon smartphone reviews, extracts sentiment for specific product aspects such as battery, charging, display and software, aggregates those signals into monthly time series, and flags when an aspect starts to slide. It compares deep-learning and statistical drift detectors honestly, without pretending the deep model won everywhere.
 
----
+Built for the University of Warwick WM9B7 AI and Deep Learning module, 2026, against a client brief from IntelliSys Ltd.
 
-## Project Structure
+**Stack:** Python, PyABSA, scikit-learn, PyTorch, ruptures, Captum, React, TypeScript.
+
+## The problem
+
+Star ratings tell a company that something has gone wrong. They rarely explain what changed, when it changed, or which aspect caused the shift. Two phones can both sit at four stars while one has a rising battery problem and the other a camera one. A single overall number hides too much.
+
+SentinelDrift treats this as an aspect-level monitoring problem. Find the aspect, track it over time, and surface the drift early enough that a team can act before returns spike.
+
+## The approach
+
+The pipeline runs in four stages.
+
+1. **Clean.** Filter the Amazon Reviews 2023 smartphone subset into an analysis-ready corpus of 312,100 reviews across 1,501 products.
+2. **ABSA.** Detect mentions of nine product aspects and classify the sentiment around each one, using PyABSA, with a TF-IDF and Logistic Regression baseline for comparison.
+3. **Aggregate.** Turn aspect-sentiment predictions into monthly product-level time series. Sparse months are handled with shrinkage and robust Median/MAD normalisation, rather than treating every product-month-aspect cell as equally certain.
+4. **Detect and explain.** Compare a lightweight LSTM autoencoder against CUSUM and PELT, then explain each detected event by ranking aspects on their before-and-after sentiment change.
+
+A React and TypeScript dashboard wraps the output into an analyst workflow with portfolio alerts, product pulse, root-cause evidence, and system-health views.
+
+## The dashboard
+
+Four views, built for an analyst rather than a notebook reader. Command Center is the portfolio triage screen shown above. Product Pulse plots aspect sentiment over time with the detected drift windows shaded. Root Cause ranks the aspects behind each event and pairs them with the actual review evidence. System Health holds the model scoreboard and reliability checks.
+
+![SentinelDrift Root Cause view](results/dashboard/root-cause.png)
+
+## Results
+
+We did not let the deep model win by default. The honest read is that deep learning earned its place in aspect extraction, and the statistical baseline was stronger for drift detection.
+
+**ABSA**, on the gold-labelled evaluation set (stratified grouped 5-fold cross-validation):
+
+| Model | Macro F1 | Weighted F1 |
+|-------|:--------:|:-----------:|
+| PyABSA (FAST-LSA-T-V2) | 0.82 | 0.86 |
+| TF-IDF + Logistic Regression | 0.30 | 0.44 |
+
+The gap is statistically significant (McNemar p close to 0). The baseline has no way to say "aspect not present", so it cannot reliably link sentiment to a specific aspect and falls apart on the harder classes.
+
+![ABSA model comparison](results/absa/model_comparison.png)
+
+**Drift detection**, on a 200-case synthetic benchmark covering step, gradual, transient and multi-aspect drift:
+
+| Method | Recall | Mean detection delay | Events per product |
+|--------|:------:|:--------------------:|:------------------:|
+| CUSUM | 0.57 | 1.11 | 4.71 |
+| LSTM autoencoder | 0.34 | 0.69 | 4.63 |
+| PELT | 0.16 | 0.65 | 1.10 |
+| Star rating only | 0.01 | 1.50 | 0.40 |
+
+CUSUM had the stronger recall, and we say so. The LSTM autoencoder's value was firing about 1.6 times faster when it did detect, and localising drift to specific aspects through reconstruction error. That is reported plainly, not polished into a victory lap. The result is more credible for it.
+
+![Drift detection comparison](results/drift/money_comparison.png)
+
+The pipeline surfaces the known Google Nexus 6P battery and bootloop decline and attributes it to the right aspects.
+
+![Nexus 6P case study](results/drift/trinity_Nexus_6P_drift.png)
+
+## What we would do differently
+
+We would make the gold-label process stronger. The ABSA evaluation rests on a small labelled set, so the next version should use double-labelling, inter-annotator agreement, and a larger sample across weaker aspects like build, connectivity and software.
+
+We would also test a domain-tuned ABSA model on smartphone reviews instead of relying on a model trained mostly outside this domain. PyABSA performed well, but missed aspects are still a blind spot, and aspect-detection recall matters as much as polarity classification.
+
+On the product side, we would add competitor and category baselines. If software sentiment drops across every phone in the same month, that is probably an ecosystem event, not a defect in one product. A real monitoring tool needs that distinction before it asks a team to investigate.
+
+## Project structure
 
 ```
 sentineldrift/
-├── data/
-│   ├── raw/            # raw downloads (not committed)
-│   ├── processed/      # filtered, deduplicated, density-filtered
-│   └── timeseries/     # Phase 2 aggregated monthly Parquet files
-├── notebooks/
-│   ├── 00_eda.ipynb
-│   ├── 01_absa.ipynb
-│   ├── 02_aggregation.ipynb
-│   ├── 03_drift_detection.ipynb
-│   └── 04_explainability.ipynb
+├── data/                # processed reviews and monthly time series (raw not committed)
+├── notebooks/           # 00_eda, 01_absa, 02_aggregation, 03_drift, 04_explainability
 ├── src/
-│   ├── data/           # load, preprocess, aggregate
-│   ├── absa/           # PyABSA runner + TF-IDF baseline
-│   ├── drift/          # PELT, CUSUM, LSTM-AE
-│   ├── explain/        # aspect delta, LSTM-AE recon decomposition, Captum IG, review evidence, export
-│   ├── bootstrap.py    # auto-runs upstream phases if outputs are missing
-│   └── utils.py
-├── dashboard/
-│   └── react/          # React + TypeScript dashboard (Command Center, Product Pulse, Root Cause, System Health)
-├── scripts/            # standalone utilities (export_ig_demo.py, generate_dashboard_data.py)
-├── tests/              # pytest suite (explain module)
-├── models/             # saved checkpoints (not committed)
-├── results/            # figures and metrics
-├── presentation/       # architecture diagrams and speaker notes
-├── docs/               # design docs, guides, ethics
-├── environment.yml     # conda environment spec
-├── setup_env.ps1       # automated environment setup (Windows/Anaconda)
-├── requirements.txt    # pip dependencies
-├── references.bib      # BibTeX for all cited methods
-└── workstation.md      # workstation-specific setup notes
+│   ├── data/            # load, preprocess, aggregate
+│   ├── absa/            # PyABSA runner and TF-IDF baseline
+│   ├── drift/           # lstm_ae.py, pelt.py, cusum.py
+│   └── explain/         # aspect delta, reconstruction decomposition, Captum IG, evidence, export
+├── dashboard/react/     # React and TypeScript dashboard
+├── scripts/             # standalone utilities
+├── tests/               # pytest suite for the explain module
+├── results/             # figures and metrics
+├── presentation/        # architecture diagrams and speaker notes
+├── docs/                # design docs, plans, ethics
+├── environment.yml      # conda environment spec
+├── setup_env.ps1        # automated Windows and Anaconda setup
+└── references.bib       # BibTeX for all cited methods
 ```
 
 ## Setup
 
-> **Workstation note:** Anaconda is pre-installed. Direct `pip` is blocked by Group Policy — use `python -m pip` or `conda run` as shown below. See `workstation.md` for full details.
+Model checkpoints are not committed. PyABSA downloads the English ABSA checkpoint automatically on first run, so there is nothing to fetch by hand.
 
-### Option A: Automated setup (recommended)
+Automated, on Windows with Anaconda:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup_env.ps1
 ```
 
-This creates the conda environment, installs PyTorch with CUDA 12.8, downloads NLTK data, and verifies GPU + imports.
-
-### Option B: Manual setup
-
-**1. Create the environment from `environment.yml`:**
-
-```powershell
-conda env create -f environment.yml
-```
-
-> If `conda create` fails with permission errors, redirect cache to your user space first:
-> ```powershell
-> conda config --add pkgs_dirs C:\Users\<your_username>\.conda\pkgs
-> conda config --add envs_dirs C:\Users\<your_username>\.conda\envs
-> ```
-
-**2. Install PyTorch with CUDA 12.8 (required for RTX PRO 5000 / Blackwell):**
-
-```powershell
-conda run -n sentineldrift python -m pip install torch torchvision torchaudio `
-    --index-url https://download.pytorch.org/whl/cu128 `
-    --extra-index-url https://pypi.org/simple
-```
-
-> PyTorch is not in `environment.yml` because the custom `--index-url` would break pip resolution for other packages. This step is mandatory.
-
-**3. Download NLTK data:**
-
-```powershell
-conda run -n sentineldrift python -c "import nltk; nltk.download('punkt_tab')"
-```
-
-**4. Verify GPU and imports:**
-
-```powershell
-conda run -n sentineldrift python -c "import torch; print(torch.__version__, torch.version.cuda); print('GPU:', torch.cuda.get_device_name(0))"
-conda run -n sentineldrift python -c "import torch, transformers, pyabsa, streamlit; print('All imports OK')"
-```
-
-### Activating the environment
-
-If `conda activate` leaves you on base Python in VS Code PowerShell, run the hook manually each session:
-
-```powershell
-& "C:\ProgramData\anaconda3\shell\condabin\conda-hook.ps1"
-conda activate sentineldrift
-```
-
-Or bypass activation entirely with `conda run -n sentineldrift <command>`.
-
-### Launch Jupyter
-
-In Anaconda Navigator: **Home tab → select `sentineldrift` from the "Applications on" dropdown → Launch Jupyter Notebook.**
-
-Or from the terminal:
-
-```powershell
-conda run -n sentineldrift jupyter notebook
-```
-
-## Usage
+Manual:
 
 ```bash
-# React dashboard
-cd dashboard/react && npm install && npm run dev
+conda env create -f environment.yml
+conda activate sentineldrift
+
+# PyTorch with CUDA 12.8, kept out of environment.yml so its custom index does not break pip resolution
+python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+
+python -c "import nltk; nltk.download('punkt_tab')"
 ```
 
-## Pipeline Overview
+Run the notebooks in order, from `notebooks/00_eda.ipynb` through `04_explainability.ipynb`, or rely on `src/bootstrap.py`, which runs any missing upstream phases for you.
 
-1. **Phase 1 — ABSA**: Extract aspect-sentiment pairs using PyABSA (zero-shot + fine-tuned) and a TF-IDF/LogReg baseline.
-2. **Phase 2 — Aggregation**: Group reviews into calendar months; apply shrinkage and Median/MAD normalisation per product per aspect.
-3. **Phase 3 — Drift Detection**: Run LSTM-AE (DL) and compare against PELT + CUSUM (statistical baselines).
-4. **Phase 4 — Explainability**: Rank aspects by before/after sentiment delta; decompose LSTM-AE reconstruction error by aspect.
-5. **Dashboard**: Interactive React dashboard with Command Center, Product Pulse, Root Cause, and System Health views + embedded 26-slide presentation tutorial.
+Dashboard:
+
+```bash
+cd dashboard/react
+npm install
+npm run dev
+```
+
+## Team and contributions
+
+This was a group project, and every member contributed substantially. Commit counts in this repository under-represent some of us, because a lot of the work happened on one shared workstation under GPU constraints. The table below is the accurate record.
+
+| Member | GitHub | Area | Contributions |
+|--------|--------|------|---------------|
+| Alex Young | [@Ayoung-14](https://github.com/Ayoung-14) | Data lead | EDA and cleaning, monthly aggregation, dashboard and slides |
+| Ghulam Ahmed | [@TheGhulam](https://github.com/TheGhulam) | Modelling | ABSA evaluation, gold-label validation |
+| Dilara Bayram | [@dilaraBy](https://github.com/dilaraBy) | Modelling | LSTM autoencoder architecture, threshold tuning |
+| Ubay Alshamali | [@BOBMSH](https://github.com/BOBMSH) | Baselines | PELT and CUSUM, synthetic benchmark design |
+| Adam Okeahalam | [@AdamOkeah](https://github.com/AdamOkeah) | Explainability | Aspect-delta ranking, case-study curation |
+| Nicholas Saremi | [@vm20381](https://github.com/vm20381) | Business framing | IntelliSys recommendations, risk and ethics narrative |
+
+## Dataset and citation
+
+This project uses the Amazon Reviews 2023 dataset, Cell Phones and Accessories subset, from the McAuley Lab, released under the MIT licence. If you build on this work, please cite:
+
+> Hou, Y., Li, J., He, Z., Yan, A., Chen, X., and McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation.* arXiv:2403.03952.
+
+Full BibTeX for every method, including PyABSA, PELT, CUSUM, Captum and Integrated Gradients, is in [`references.bib`](references.bib).
+
+## License
+
+Released under the [MIT License](LICENSE), 2026, the SentinelDrift team.
